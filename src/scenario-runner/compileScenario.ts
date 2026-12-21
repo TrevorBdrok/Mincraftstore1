@@ -1,0 +1,258 @@
+import { ANIMATIONS } from '../animations';
+import type { CameraCommand } from '../camera/cameraController';
+import type { TimeOfDay } from '../world/types';
+import type {
+  CameraStepValue,
+  CompiledTimeline,
+  ScenarioData,
+  ScenarioStep,
+  ScenarioWarning,
+  TimelineAction,
+  TimelineCameraCue,
+  TimelineSceneCue,
+  TimelineSubtitle,
+} from './types';
+
+function normalizeCameraCommand(value: CameraStepValue, fallbackLookAt?: unknown): CameraCommand {
+  if (typeof value === 'string') {
+    return { mode: value };
+  }
+  const mode = value.mode ?? (typeof value.x === 'number' ? 'static' : 'wide');
+  return {
+    mode,
+    actor: value.actor,
+    x: value.x,
+    y: value.y,
+    z: value.z,
+    lookAt: value.look_at ?? fallbackLookAt,
+    fov: value.fov,
+  };
+}
+
+function getDefaultDuration(step: ScenarioStep): number {
+  if (typeof step.duration === 'number' && Number.isFinite(step.duration) && step.duration >= 0) {
+    return step.duration;
+  }
+  if (step.action && ANIMATIONS[step.action]) {
+    return ANIMATIONS[step.action].defaultDuration;
+  }
+  if (step.subtitle) {
+    // Estimate reading time when duration is omitted
+    return Math.max(2.2, Math.min(6.0, step.subtitle.length * 0.08));
+  }
+  if (step.camera) {
+    return 0;
+  }
+  return 1.5;
+}
+
+/**
+ * Parses and compiles raw JSON text into a deterministic playback timeline.
+ * Unknown actions never crash playback: they emit "нужна анимация: <имя>" warnings and are skipped.
+ */
+export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
+  const warnings: ScenarioWarning[] = [];
+
+  let data: ScenarioData;
+  try {
+    data = JSON.parse(jsonText) as ScenarioData;
+  } catch (err) {
+    return {
+      title: 'Ошибка JSON',
+      duration: 0,
+      actorIds: ['mark'],
+      scenes: [],
+      actions: [],
+      subtitles: [],
+      cameraCues: [{ stepIndex: 0, startTime: 0, command: { mode: 'wide' } }],
+      warnings: [
+        {
+          id: 'parse_error',
+          kind: 'parse_error',
+          message: `Ошибка синтаксиса JSON: ${err instanceof Error ? err.message : 'неверный формат'}`,
+        },
+      ],
+    };
+  }
+
+  if (!data || !Array.isArray(data.scenes) || data.scenes.length === 0) {
+    return {
+      title: data?.title || 'Пустой сценарий',
+      chapter: data?.chapter,
+      duration: 0,
+      actorIds: ['mark'],
+      scenes: [],
+      actions: [],
+      subtitles: [],
+      cameraCues: [{ stepIndex: 0, startTime: 0, command: { mode: 'wide' } }],
+      warnings: [
+        {
+          id: 'no_scenes',
+          kind: 'invalid_step',
+          message: 'В сценарии отсутствует непустой массив "scenes".',
+        },
+      ],
+    };
+  }
+
+  const scenes: TimelineSceneCue[] = [];
+  const actions: TimelineAction[] = [];
+  const subtitles: TimelineSubtitle[] = [];
+  const cameraCues: TimelineCameraCue[] = [];
+  const actorSet = new Set<string>();
+
+  let globalTime = 0;
+  let globalStepIndex = 0;
+
+  for (const scene of data.scenes) {
+    const sceneStart = globalTime;
+    const sceneId = scene.id || `scene_${scenes.length + 1}`;
+    const mapId = scene.map || 'room_01';
+    const timeOfDay: TimeOfDay =
+      scene.time_of_day === 'day' ||
+      scene.time_of_day === 'sunset' ||
+      scene.time_of_day === 'dawn' ||
+      scene.time_of_day === 'night'
+        ? scene.time_of_day
+        : 'night';
+
+    let cursor = 0;
+    let lastStepStart = 0;
+    let sceneMaxEnd = 0;
+
+    const steps = Array.isArray(scene.steps) ? scene.steps : [];
+
+    for (const step of steps) {
+      globalStepIndex += 1;
+      const idx = globalStepIndex;
+
+      if (!step || typeof step !== 'object') {
+        warnings.push({
+          id: `invalid_${idx}`,
+          stepIndex: idx,
+          kind: 'invalid_step',
+          message: `Шаг #${idx} пропущен: ожидался объект.`,
+        });
+        continue;
+      }
+
+      const startLocal =
+        typeof step.t === 'number' && Number.isFinite(step.t) && step.t >= 0
+          ? step.t
+          : step.parallel
+            ? lastStepStart
+            : cursor;
+
+      const stepDuration = getDefaultDuration(step);
+      const stepStartAbs = sceneStart + startLocal;
+
+      // Handle camera cue
+      if (step.camera) {
+        cameraCues.push({
+          stepIndex: idx,
+          startTime: stepStartAbs,
+          command: normalizeCameraCommand(step.camera, step.look_at),
+        });
+      }
+
+      // Handle actor action
+      if (step.action) {
+        const actorId = step.actor || 'mark';
+        actorSet.add(actorId);
+
+        const def = ANIMATIONS[step.action];
+        if (!def) {
+          warnings.push({
+            id: `missing_anim_${idx}_${step.action}`,
+            stepIndex: idx,
+            kind: 'missing_animation',
+            message: `нужна анимация: ${step.action}`,
+          });
+          // Skip unknown animation step cleanly without crashing
+          // Still show subtitle if attached to the step so story context isn't lost
+          if (step.subtitle) {
+            subtitles.push({
+              stepIndex: idx,
+              text: step.subtitle,
+              speaker: step.narrator ? undefined : actorId,
+              narrator: Boolean(step.narrator),
+              startTime: stepStartAbs,
+              endTime: stepStartAbs + stepDuration,
+            });
+          }
+          if (!step.parallel && typeof step.t !== 'number') {
+            lastStepStart = startLocal;
+          }
+          continue;
+        }
+
+        actions.push({
+          stepIndex: idx,
+          sceneId,
+          actor: actorId,
+          action: step.action,
+          args: step.args,
+          startTime: stepStartAbs,
+          duration: stepDuration,
+        });
+      } else if (step.actor) {
+        actorSet.add(step.actor);
+      }
+
+      // Handle subtitle
+      if (step.subtitle && step.subtitle.trim().length > 0) {
+        subtitles.push({
+          stepIndex: idx,
+          text: step.subtitle.trim(),
+          speaker: step.narrator ? undefined : step.actor,
+          narrator: Boolean(step.narrator),
+          startTime: stepStartAbs,
+          endTime: stepStartAbs + (stepDuration > 0 ? stepDuration : 2.5),
+        });
+      }
+
+      const endLocal = startLocal + stepDuration;
+      if (endLocal > sceneMaxEnd) sceneMaxEnd = endLocal;
+
+      lastStepStart = startLocal;
+      if (!step.parallel) {
+        cursor = Math.max(cursor, endLocal);
+      }
+    }
+
+    const sceneDuration = Math.max(sceneMaxEnd, cursor, 1.0);
+    scenes.push({
+      id: sceneId,
+      map: mapId,
+      timeOfDay,
+      startTime: sceneStart,
+      endTime: sceneStart + sceneDuration,
+    });
+    globalTime += sceneDuration;
+  }
+
+  if (cameraCues.length === 0) {
+    cameraCues.push({ stepIndex: 0, startTime: 0, command: { mode: 'wide' } });
+  } else {
+    cameraCues.sort((a, b) => a.startTime - b.startTime);
+  }
+
+  actions.sort((a, b) => a.startTime - b.startTime || a.stepIndex - b.stepIndex);
+  subtitles.sort((a, b) => a.startTime - b.startTime);
+
+  if (actorSet.size === 0) {
+    actorSet.add('mark');
+  }
+
+  return {
+    chapter: data.chapter,
+    title: data.title || 'Без названия',
+    duration: Math.max(globalTime, 0.1),
+    actorIds: Array.from(actorSet),
+    scenes,
+    actions,
+    subtitles,
+    cameraCues,
+    warnings,
+  };
+}
