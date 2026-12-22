@@ -1,0 +1,88 @@
+{
+  "name": "relief_sigh",
+  "author": "StoryPlayer CC0",
+  "description": "Глубокий вдох и расслабленное опускание плеч",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 46,
+    "returnTick": 36,
+    "stopTick": 48,
+    "isLoop": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "pitch": 0,
+          "y": 0
+        },
+        "head": {
+          "pitch": 0
+        },
+        "rightArm": {
+          "pitch": 0
+        },
+        "leftArm": {
+          "pitch": 0
+        }
+      },
+      {
+        "tick": 14,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": -0.1,
+          "y": 0.6
+        },
+        "head": {
+          "pitch": -0.2
+        },
+        "rightArm": {
+          "pitch": -0.22,
+          "roll": 0.22
+        },
+        "leftArm": {
+          "pitch": -0.22,
+          "roll": -0.22
+        }
+      },
+      {
+        "tick": 32,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.12,
+          "y": -0.4
+        },
+        "head": {
+          "pitch": 0.18
+        },
+        "rightArm": {
+          "pitch": 0.1,
+          "roll": 0.1
+        },
+        "leftArm": {
+          "pitch": 0.1,
+          "roll": -0.1
+        }
+      },
+      {
+        "tick": 46,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0,
+          "y": 0
+        },
+        "head": {
+          "pitch": 0
+        },
+        "rightArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "leftArm": {
+          "pitch": 0,
+          "roll": 0
+        }
+      }
+    ]
+  }
+}

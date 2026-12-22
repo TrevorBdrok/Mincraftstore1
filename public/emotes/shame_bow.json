@@ -1,0 +1,90 @@
+{
+  "name": "shame_bow",
+  "author": "StoryPlayer CC0",
+  "description": "Опущенная голова и прижатые плечи",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 50,
+    "returnTick": 38,
+    "stopTick": 52,
+    "isLoop": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "pitch": 0,
+          "y": 0
+        },
+        "head": {
+          "pitch": 0
+        },
+        "rightArm": {
+          "roll": 0
+        },
+        "leftArm": {
+          "roll": 0
+        }
+      },
+      {
+        "tick": 16,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.26,
+          "y": -0.7
+        },
+        "head": {
+          "pitch": 0.56
+        },
+        "rightArm": {
+          "pitch": -0.18,
+          "roll": 0.12
+        },
+        "leftArm": {
+          "pitch": -0.18,
+          "roll": -0.12
+        }
+      },
+      {
+        "tick": 36,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.28,
+          "y": -0.75
+        },
+        "head": {
+          "pitch": 0.58,
+          "yaw": -0.14
+        },
+        "rightArm": {
+          "pitch": -0.2,
+          "roll": 0.14
+        },
+        "leftArm": {
+          "pitch": -0.2,
+          "roll": -0.14
+        }
+      },
+      {
+        "tick": 50,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0,
+          "y": 0
+        },
+        "head": {
+          "pitch": 0,
+          "yaw": 0
+        },
+        "rightArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "leftArm": {
+          "pitch": 0,
+          "roll": 0
+        }
+      }
+    ]
+  }
+}

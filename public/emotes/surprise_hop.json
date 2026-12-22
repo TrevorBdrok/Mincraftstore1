@@ -1,0 +1,91 @@
+{
+  "name": "surprise_hop",
+  "author": "StoryPlayer CC0",
+  "description": "Резкий отскок назад с раскрытыми руками",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 28,
+    "returnTick": 18,
+    "stopTick": 30,
+    "isLoop": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "y": 0,
+          "z": 0,
+          "pitch": 0
+        },
+        "rightArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "leftArm": {
+          "pitch": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 8,
+        "easing": "EASEOUTCUBIC",
+        "torso": {
+          "y": 2.2,
+          "z": -2.4,
+          "pitch": -0.2
+        },
+        "head": {
+          "pitch": -0.18
+        },
+        "rightArm": {
+          "pitch": -1.4,
+          "roll": 0.55
+        },
+        "leftArm": {
+          "pitch": -1.4,
+          "roll": -0.55
+        }
+      },
+      {
+        "tick": 18,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "y": 0,
+          "z": -1.6,
+          "pitch": -0.06
+        },
+        "head": {
+          "pitch": -0.06
+        },
+        "rightArm": {
+          "pitch": -0.8,
+          "roll": 0.3
+        },
+        "leftArm": {
+          "pitch": -0.8,
+          "roll": -0.3
+        }
+      },
+      {
+        "tick": 28,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "y": 0,
+          "z": 0,
+          "pitch": 0
+        },
+        "head": {
+          "pitch": 0
+        },
+        "rightArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "leftArm": {
+          "pitch": 0,
+          "roll": 0
+        }
+      }
+    ]
+  }
+}

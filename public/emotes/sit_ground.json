@@ -1,0 +1,79 @@
+{
+  "name": "sit_ground",
+  "author": "StoryPlayer CC0",
+  "description": "Посадка на пол с вытянутыми ногами",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 40,
+    "stopTick": 40,
+    "isLoop": true,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "y": -8.5,
+          "pitch": 0.08
+        },
+        "rightLeg": {
+          "pitch": -1.45,
+          "yaw": 0.12
+        },
+        "leftLeg": {
+          "pitch": -1.45,
+          "yaw": -0.12
+        },
+        "rightArm": {
+          "pitch": -0.35
+        },
+        "leftArm": {
+          "pitch": -0.35
+        }
+      },
+      {
+        "tick": 20,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "y": -8.7,
+          "pitch": 0.12
+        },
+        "rightLeg": {
+          "pitch": -1.45,
+          "yaw": 0.12
+        },
+        "leftLeg": {
+          "pitch": -1.45,
+          "yaw": -0.12
+        },
+        "rightArm": {
+          "pitch": -0.38
+        },
+        "leftArm": {
+          "pitch": -0.38
+        }
+      },
+      {
+        "tick": 40,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "y": -8.5,
+          "pitch": 0.08
+        },
+        "rightLeg": {
+          "pitch": -1.45,
+          "yaw": 0.12
+        },
+        "leftLeg": {
+          "pitch": -1.45,
+          "yaw": -0.12
+        },
+        "rightArm": {
+          "pitch": -0.35
+        },
+        "leftArm": {
+          "pitch": -0.35
+        }
+      }
+    ]
+  }
+}

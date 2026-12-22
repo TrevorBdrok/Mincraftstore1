@@ -1,0 +1,49 @@
+{
+  "part": 8,
+  "act": 1,
+  "title": "Утренний завтрак и тишина",
+  "durationSec": 30,
+  "silent": true,
+  "summary": "Старик пожимает плечами и возвращается к уборке стола. Марк садится на стул перед буханкой и кружкой — спокойная завязка перед исчезновением хлеба.",
+  "start_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 5.3, "y": 0, "z": 3.4, "rotationY": 1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 2.9, "y": 0, "z": 3.6, "rotationY": 1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null, "belt_right": "wrench" } },
+      "girl": { "x": 7.45, "y": 0, "z": 3.0, "rotationY": 1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk", "bread": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 14 } },
+    "doors": { "door": 0 }
+  },
+  "end_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 5.9, "y": 0, "z": 3.7, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 3.2, "y": 0.5, "z": 3.2, "rotationY": 3.14, "seated": true, "seatId": "chair", "slots": { "right_hand": "mug", "left_hand": null, "belt_right": "wrench" } }
+    },
+    "surfaces": { "bread": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 14 } },
+    "doors": { "door": 0 }
+  },
+  "scenes": [
+    {
+      "id": "p08_breakfast",
+      "map": "station_dining",
+      "time_of_day": "dawn",
+      "steps": [
+        { "t": 0, "actor": "oldman", "action": "walk_to", "args": { "x": 5.3, "z": 3.4 }, "duration": 0.1 },
+        { "t": 0, "actor": "mark", "action": "walk_to", "args": { "x": 2.9, "z": 3.6 }, "duration": 0.1 },
+        { "t": 0, "camera": "wide", "actor": "oldman", "action": "walk_to", "args": { "x": 5.9, "z": 3.7 }, "duration": 3.5 },
+        { "t": 3.5, "actor": "oldman", "action": "look_at", "args": { "target": "desk" }, "sound_cue": "table_wipe", "duration": 4.0 },
+        { "t": 3.5, "actor": "mark", "action": "walk_to", "args": { "x": 3.2, "z": 4.0 }, "duration": 3.5 },
+        { "t": 7.0, "actor": "mark", "action": "sit", "args": { "seat": "chair" }, "duration": 2.0 },
+        { "t": 9.0, "camera": { "mode": "static", "x": 1.95, "y": 1.46, "z": 1.05, "fov": 44, "look_at": { "x": 3.95, "y": 1.08, "z": 3.15 } }, "actor": "mark", "action": "pick_up", "args": { "item": "mug", "hand": "right" }, "sound_cue": "ceramic_mug_place", "duration": 2.5 },
+        { "t": 11.5, "actor": "mark", "action": "drink", "args": { "item": "mug" }, "duration": 4.5 },
+        { "t": 16.0, "camera": { "mode": "close_up", "actor": "mark" }, "actor": "mark", "action": "emote", "args": { "id": "relief_sigh", "expression": "smile" }, "sound_cue": "sigh_soft", "duration": 4.0 },
+        { "t": 20.0, "actor": "oldman", "action": "emote", "args": { "id": "nod", "expression": "neutral" }, "duration": 3.5 },
+        { "t": 22.0, "camera": { "mode": "pull_out", "from": [4.2, 1.52, 4.3], "to": [6.75, 1.92, 5.55], "fov": 50, "duration": 8, "look_at": { "x": 4.25, "y": 1.05, "z": 2.85 } }, "duration": 8.0 }
+      ]
+    }
+  ]
+}

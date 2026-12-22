@@ -1,16 +1,19 @@
 import { FolderOpen, Map, User } from 'lucide-react';
 import { useRef } from 'react';
+import type { SkinArmModel } from '../actors/types';
 import { BUILT_IN_TEXTURE_PACKS } from '../world/texturePacks';
 import type { TimeOfDay } from '../world/types';
 
 interface AssetToolbarProps {
   selectedPackId: string;
   customPackName: string | null;
+  armModel: SkinArmModel;
   activeTimeOfDay: TimeOfDay;
   activeMapName: string;
   onSelectBuiltInPack: (packId: string) => void;
   onUploadTextureFolder: (files: FileList) => void;
   onUploadSkin: (file: File) => void;
+  onSelectArmModel: (model: SkinArmModel) => void;
   onUploadMapJson: (file: File) => void;
   onSelectTimeOfDay: (t: TimeOfDay) => void;
 }
@@ -18,11 +21,13 @@ interface AssetToolbarProps {
 export function AssetToolbar({
   selectedPackId,
   customPackName,
+  armModel,
   activeTimeOfDay,
   activeMapName,
   onSelectBuiltInPack,
   onUploadTextureFolder,
   onUploadSkin,
+  onSelectArmModel,
   onUploadMapJson,
   onSelectTimeOfDay,
 }: AssetToolbarProps) {
@@ -91,6 +96,27 @@ export function AssetToolbar({
             e.target.value = '';
           }}
         />
+
+        {/* Classic / Slim arm model toggle */}
+        <div
+          className="flex items-center gap-0.5 bg-[#14171e] border border-[#232833] p-0.5 rounded-md"
+          title="Ширина рук модели персонажа"
+        >
+          {(['classic', 'slim'] as SkinArmModel[]).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => onSelectArmModel(m)}
+              className={`px-2 py-1 text-xs rounded-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                armModel === m
+                  ? 'bg-[#2a303e] text-amber-300 font-medium'
+                  : 'text-[#9ca3af] hover:text-[#e5e7eb]'
+              }`}
+            >
+              {m === 'classic' ? 'Classic' : 'Slim'}
+            </button>
+          ))}
+        </div>
 
         <button
           type="button"

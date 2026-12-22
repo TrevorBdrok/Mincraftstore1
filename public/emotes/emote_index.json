@@ -1,0 +1,721 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-22T10:32:31.779Z",
+  "note": "Стартовая библиотека в формате Emotecraft (CC0). Вы можете добавлять любые внешние JSON-файлы Emotecraft в public/emotes/ и нажать «Проверить все» во вкладке «Эмоции».",
+  "emotes": [
+    {
+      "id": "bow1",
+      "file": "bow1.json",
+      "label": "Поклон (bow1)",
+      "category": "greeting",
+      "mood": [
+        "calm",
+        "respect",
+        "emotion"
+      ],
+      "when_to_use": "Вежливый поклон при встрече, благодарности или извинении.",
+      "needs_free_hands": false,
+      "loop": false,
+      "duration_s": 2.4,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "wave",
+      "file": "wave.json",
+      "label": "Приветствие рукой",
+      "category": "greeting",
+      "mood": [
+        "calm",
+        "joy"
+      ],
+      "when_to_use": "Дружеское помахивание рукой при встрече или прощании.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.5,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "salute",
+      "file": "salute.json",
+      "label": "Воинское приветствие",
+      "category": "greeting",
+      "mood": [
+        "calm",
+        "tension"
+      ],
+      "when_to_use": "Страж или подчинённый чётко отдаёт честь.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.1,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "curtsy",
+      "file": "curtsy.json",
+      "label": "Лёгкий реверанс",
+      "category": "greeting",
+      "mood": [
+        "calm",
+        "shy"
+      ],
+      "when_to_use": "Девочка или гость вежливо благодарит за помощь.",
+      "needs_free_hands": false,
+      "loop": false,
+      "duration_s": 2.2,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "shame_bow",
+      "file": "shame_bow.json",
+      "label": "Стыд (опустить голову)",
+      "category": "shy",
+      "mood": [
+        "sadness",
+        "emotion",
+        "shy"
+      ],
+      "when_to_use": "Герой чувствует вину, неловкость или боится поднять взгляд.",
+      "needs_free_hands": false,
+      "loop": false,
+      "duration_s": 2.6,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "shy_fidget",
+      "file": "shy_fidget.json",
+      "label": "Неловкость (покачивание)",
+      "category": "shy",
+      "mood": [
+        "shy",
+        "comedy"
+      ],
+      "when_to_use": "Персонаж стесняется, мнётся на месте и отводит взгляд.",
+      "needs_free_hands": false,
+      "loop": false,
+      "duration_s": 2.5,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "angry_fists",
+      "file": "angry_fists.json",
+      "label": "Злость (сжатые кулаки)",
+      "category": "anger",
+      "mood": [
+        "tension",
+        "anger"
+      ],
+      "when_to_use": "Персонаж злится, напрягает плечи и потряхивает кулаками.",
+      "needs_free_hands": false,
+      "loop": false,
+      "duration_s": 2.1,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "angry_stomp",
+      "file": "angry_stomp.json",
+      "label": "Топнуть ногой от злости",
+      "category": "anger",
+      "mood": [
+        "anger",
+        "comedy",
+        "action"
+      ],
+      "when_to_use": "Каприз, возмущение или ярость в споре без слов.",
+      "needs_free_hands": false,
+      "loop": false,
+      "duration_s": 1.9,
+      "changes_position": false,
+      "problems": [
+        "Скольжение стопы на опоре (26.9 см/кадр)"
+      ],
+      "verified": false,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "arms_crossed",
+      "file": "arms_crossed.json",
+      "label": "Скрещённые руки",
+      "category": "anger",
+      "mood": [
+        "calm",
+        "tension",
+        "anger"
+      ],
+      "when_to_use": "Скептицизм, недоверие, ожидание объяснений или строгость стража.",
+      "needs_free_hands": false,
+      "loop": false,
+      "duration_s": 2.5,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "joy_jump",
+      "file": "joy_jump.json",
+      "label": "Радостный прыжок",
+      "category": "joy",
+      "mood": [
+        "joy",
+        "action"
+      ],
+      "when_to_use": "Герой празднует удачу, починку лампы или счастливую весть.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 1.7,
+      "changes_position": true,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "cheer",
+      "file": "cheer.json",
+      "label": "Победное «Ура!»",
+      "category": "joy",
+      "mood": [
+        "joy",
+        "reveal"
+      ],
+      "when_to_use": "Торжество, встреча друзей или успешное завершение сцены.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.3,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "clap",
+      "file": "clap.json",
+      "label": "Аплодисменты",
+      "category": "joy",
+      "mood": [
+        "joy",
+        "calm"
+      ],
+      "when_to_use": "Одобрение, поддержка или ироничные хлопки.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.1,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "fear_tremble",
+      "file": "fear_tremble.json",
+      "label": "Страх (дрожь)",
+      "category": "fear",
+      "mood": [
+        "tension",
+        "fear"
+      ],
+      "when_to_use": "Испуг в темноте, угроза или тревожное ожидание.",
+      "needs_free_hands": true,
+      "loop": true,
+      "duration_s": 2,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "surprise_hop",
+      "file": "surprise_hop.json",
+      "label": "Удивление (отскок назад)",
+      "category": "fear",
+      "mood": [
+        "reveal",
+        "tension",
+        "comedy"
+      ],
+      "when_to_use": "Внезапная находка, громкий звук или неожиданное появление героя.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 1.5,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "cower_cover",
+      "file": "cower_cover.json",
+      "label": "Закрыться руками",
+      "category": "fear",
+      "mood": [
+        "fear",
+        "tension"
+      ],
+      "when_to_use": "Персонаж прикрывается от вспышки, угрозы или крика.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.3,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "sad_slump",
+      "file": "sad_slump.json",
+      "label": "Грусть (опущенные плечи)",
+      "category": "sadness",
+      "mood": [
+        "sadness",
+        "emotion"
+      ],
+      "when_to_use": "Потеря, разочарование, тихая печаль у окна или пустого стола.",
+      "needs_free_hands": false,
+      "loop": false,
+      "duration_s": 2.9,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "cry_wipe",
+      "file": "cry_wipe.json",
+      "label": "Вытереть слёзы",
+      "category": "sadness",
+      "mood": [
+        "sadness",
+        "emotion"
+      ],
+      "when_to_use": "Трогательный момент обиды или сочувствия (крупный/средний план).",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.5,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "relief_sigh",
+      "file": "relief_sigh.json",
+      "label": "Облегчённый вздох",
+      "category": "sadness",
+      "mood": [
+        "calm",
+        "emotion"
+      ],
+      "when_to_use": "Напряжение спало, опасность миновала или дело удалось.",
+      "needs_free_hands": false,
+      "loop": false,
+      "duration_s": 2.4,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "think_scratch",
+      "file": "think_scratch.json",
+      "label": "Раздумье (почесать затылок)",
+      "category": "thinking",
+      "mood": [
+        "calm",
+        "thinking",
+        "comedy"
+      ],
+      "when_to_use": "Персонаж ищет решение проблемы или удивлённо озадачен.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.5,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "look_around",
+      "file": "look_around.json",
+      "label": "Оглядеться по сторонам",
+      "category": "thinking",
+      "mood": [
+        "calm",
+        "tension",
+        "reveal"
+      ],
+      "when_to_use": "Осмотр незнакомой комнаты, поиск улик или проверка, нет ли свидетелей.",
+      "needs_free_hands": false,
+      "loop": false,
+      "duration_s": 2.9,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facepalm",
+      "file": "facepalm.json",
+      "label": "Фейспалм",
+      "category": "thinking",
+      "mood": [
+        "comedy",
+        "emotion"
+      ],
+      "when_to_use": "Досада от нелепой ошибки или безнадёжной ситуации.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.3,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "nod",
+      "file": "nod.json",
+      "label": "Кивок («да»)",
+      "category": "gesture",
+      "mood": [
+        "calm",
+        "emotion"
+      ],
+      "when_to_use": "Беззвучное согласие, понимание или подтверждение плана.",
+      "needs_free_hands": false,
+      "loop": false,
+      "duration_s": 1.7,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "shake_head",
+      "file": "shake_head.json",
+      "label": "Отрицание («нет»)",
+      "category": "gesture",
+      "mood": [
+        "calm",
+        "tension",
+        "sadness"
+      ],
+      "when_to_use": "Отказ, несогласие или сожаление без слов.",
+      "needs_free_hands": false,
+      "loop": false,
+      "duration_s": 1.9,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "point",
+      "file": "point.json",
+      "label": "Указать вперёд",
+      "category": "gesture",
+      "mood": [
+        "reveal",
+        "action",
+        "calm"
+      ],
+      "when_to_use": "Направить внимание зрителя на дверь, стол, улику или выход.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.1,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "beckon",
+      "file": "beckon.json",
+      "label": "Пригласить жестом",
+      "category": "gesture",
+      "mood": [
+        "calm",
+        "tension"
+      ],
+      "when_to_use": "Поманить другого персонажа за собой или к столу.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.1,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "shrug",
+      "file": "shrug.json",
+      "label": "Пожатие плечами",
+      "category": "gesture",
+      "mood": [
+        "calm",
+        "comedy"
+      ],
+      "when_to_use": "Недоумение, незнание или фраза «не знаю, что делать».",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "yawn",
+      "file": "yawn.json",
+      "label": "Зевок",
+      "category": "gesture",
+      "mood": [
+        "calm"
+      ],
+      "when_to_use": "Утреннее пробуждение, усталость или долгая ночная смена.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.5,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "stretch",
+      "file": "stretch.json",
+      "label": "Потягивание",
+      "category": "gesture",
+      "mood": [
+        "calm",
+        "joy"
+      ],
+      "when_to_use": "После пробуждения или окончания долгой работы за столом.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.6,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "hug",
+      "file": "hug.json",
+      "label": "Объятие",
+      "category": "gesture",
+      "mood": [
+        "emotion",
+        "joy"
+      ],
+      "when_to_use": "Тёплое примирение, утешение или прощание двух героев.",
+      "needs_free_hands": true,
+      "loop": false,
+      "duration_s": 2.5,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "sit_ground",
+      "file": "sit_ground.json",
+      "label": "Сесть на пол",
+      "category": "sit",
+      "mood": [
+        "calm",
+        "sadness"
+      ],
+      "when_to_use": "Персонаж устал и опускается прямо на пол или ковёр.",
+      "needs_free_hands": false,
+      "loop": true,
+      "duration_s": 2,
+      "changes_position": true,
+      "problems": [],
+      "verified": true,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "lie_down",
+      "file": "lie_down.json",
+      "label": "Лечь на спину",
+      "category": "lie",
+      "mood": [
+        "calm",
+        "sadness"
+      ],
+      "when_to_use": "Сон, обморок или отдых на полу/кровати.",
+      "needs_free_hands": false,
+      "loop": true,
+      "duration_s": 2,
+      "changes_position": true,
+      "problems": [],
+      "verified": true,
+      "rating": 4,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "sneak_walk",
+      "file": "sneak_walk.json",
+      "label": "Крадущаяся походка",
+      "category": "movement",
+      "mood": [
+        "tension",
+        "action"
+      ],
+      "when_to_use": "Скрытное перемещение вора (Брата) или осмотр комнаты в тишине.",
+      "needs_free_hands": false,
+      "loop": true,
+      "duration_s": 1.6,
+      "changes_position": false,
+      "problems": [],
+      "verified": true,
+      "rating": 5,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "floss_dance",
+      "file": "floss_dance.json",
+      "label": "Флосс (мем-танец)",
+      "category": "meme",
+      "mood": [
+        "comedy",
+        "joy"
+      ],
+      "when_to_use": "Только для шуточных тестов (отключено в сюжете).",
+      "needs_free_hands": true,
+      "loop": true,
+      "duration_s": 1.6,
+      "changes_position": false,
+      "problems": [
+        "Правый локоть проходит сквозь корпус (7.9 см)",
+        "Правая рука проходит сквозь корпус (7.2 см)",
+        "Левая рука проходит сквозь корпус (7.2 см)",
+        "Левый локоть проходит сквозь корпус (7.5 см)"
+      ],
+      "verified": false,
+      "rating": 1,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "default_dance",
+      "file": "default_dance.json",
+      "label": "Default Dance (мем)",
+      "category": "meme",
+      "mood": [
+        "comedy",
+        "joy"
+      ],
+      "when_to_use": "Только для шуточных тестов (отключено в сюжете).",
+      "needs_free_hands": true,
+      "loop": true,
+      "duration_s": 1.8,
+      "changes_position": false,
+      "problems": [],
+      "verified": false,
+      "rating": 1,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "crab_dance",
+      "file": "crab_dance.json",
+      "label": "Танец краба (мем)",
+      "category": "meme",
+      "mood": [
+        "comedy"
+      ],
+      "when_to_use": "Только для шуточных тестов (отключено в сюжете).",
+      "needs_free_hands": true,
+      "loop": true,
+      "duration_s": 1.4,
+      "changes_position": false,
+      "problems": [],
+      "verified": false,
+      "rating": 1,
+      "author": "StoryPlayer CC0",
+      "license": "CC0-1.0"
+    }
+  ]
+}

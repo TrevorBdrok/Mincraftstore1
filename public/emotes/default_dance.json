@@ -1,0 +1,109 @@
+{
+  "name": "default_dance",
+  "author": "StoryPlayer CC0",
+  "description": "Мемный танец с прыжками и хлопком",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 36,
+    "stopTick": 36,
+    "isLoop": true,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "y": 0
+        },
+        "rightArm": {
+          "pitch": -1.1,
+          "roll": 0.4
+        },
+        "leftArm": {
+          "pitch": -1.1,
+          "roll": -0.4
+        },
+        "rightLeg": {
+          "pitch": 0
+        },
+        "leftLeg": {
+          "pitch": 0
+        }
+      },
+      {
+        "tick": 9,
+        "easing": "EASEOUTSINE",
+        "torso": {
+          "y": 1.8,
+          "roll": 0.1
+        },
+        "rightArm": {
+          "pitch": -1.35,
+          "yaw": -0.3
+        },
+        "leftArm": {
+          "pitch": -1.35,
+          "yaw": 0.3
+        },
+        "rightLeg": {
+          "pitch": -0.5
+        }
+      },
+      {
+        "tick": 18,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "y": 0,
+          "roll": -0.1
+        },
+        "rightArm": {
+          "pitch": -0.6,
+          "roll": 0.7
+        },
+        "leftArm": {
+          "pitch": -0.6,
+          "roll": -0.7
+        },
+        "leftLeg": {
+          "pitch": -0.5
+        }
+      },
+      {
+        "tick": 27,
+        "easing": "EASEOUTSINE",
+        "torso": {
+          "y": 1.6,
+          "roll": 0.1
+        },
+        "rightArm": {
+          "pitch": -2.2,
+          "roll": 0.5
+        },
+        "leftArm": {
+          "pitch": -0.4,
+          "roll": -0.5
+        }
+      },
+      {
+        "tick": 36,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "y": 0
+        },
+        "rightArm": {
+          "pitch": -1.1,
+          "roll": 0.4
+        },
+        "leftArm": {
+          "pitch": -1.1,
+          "roll": -0.4
+        },
+        "rightLeg": {
+          "pitch": 0
+        },
+        "leftLeg": {
+          "pitch": 0
+        }
+      }
+    ]
+  }
+}

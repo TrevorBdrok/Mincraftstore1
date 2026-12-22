@@ -1,16 +1,43 @@
 import type { CameraCommand } from '../camera/cameraController';
+import type { MomentMood, ShotSizePreset } from '../camera-director/types';
 import type { TimeOfDay } from '../world/types';
 
 export type CameraStepValue =
   | 'wide'
   | 'follow'
   | 'close_up'
+  | 'over_shoulder'
+  | 'two_shot'
+  | 'reaction'
+  | 'pull_out'
+  | 'pan'
+  | 'auto'
   | {
-      mode?: 'wide' | 'follow' | 'close_up' | 'static';
+      mode?:
+        | 'wide'
+        | 'follow'
+        | 'close_up'
+        | 'static'
+        | 'over_shoulder'
+        | 'two_shot'
+        | 'reaction'
+        | 'pull_out'
+        | 'pan'
+        | 'auto';
       actor?: string;
+      actor2?: string;
+      focus?: string[];
+      mood?: MomentMood;
+      shot?: ShotSizePreset;
+      delay?: number;
+      duration?: number;
       x?: number;
       y?: number;
       z?: number;
+      from?: [number, number, number];
+      to?: [number, number, number];
+      pan_from_deg?: number;
+      pan_to_deg?: number;
       look_at?: unknown;
       fov?: number;
     };
@@ -34,6 +61,8 @@ export interface ScenarioStep {
   subtitle?: string;
   /** If true, styled as narrator voice-over */
   narrator?: boolean;
+  /** Placeholder sound cue marker (audio playback added later) */
+  sound_cue?: string | { id: string; label?: string; volume?: number };
   /** Step duration in seconds */
   duration?: number;
 }
@@ -48,6 +77,9 @@ export interface ScenarioScene {
 export interface ScenarioData {
   chapter?: number;
   title?: string;
+  start_state?: {
+    surfaces?: Record<string, string>;
+  };
   scenes: ScenarioScene[];
 }
 
@@ -68,6 +100,14 @@ export interface TimelineSubtitle {
   narrator: boolean;
   startTime: number;
   endTime: number;
+}
+
+export interface TimelineSoundCue {
+  stepIndex: number;
+  id: string;
+  label?: string;
+  volume?: number;
+  time: number;
 }
 
 export interface TimelineCameraCue {
@@ -99,6 +139,8 @@ export interface CompiledTimeline {
   scenes: TimelineSceneCue[];
   actions: TimelineAction[];
   subtitles: TimelineSubtitle[];
+  soundCues?: TimelineSoundCue[];
   cameraCues: TimelineCameraCue[];
   warnings: ScenarioWarning[];
+  initialSurfaces?: Record<string, string>;
 }

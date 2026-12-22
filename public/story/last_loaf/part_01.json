@@ -1,0 +1,51 @@
+{
+  "part": 1,
+  "act": 1,
+  "title": "Холодный рассвет в столовой",
+  "durationSec": 30,
+  "silent": true,
+  "summary": "Утро на станции. В столовой холодный рассвет, мигает старая лампа в углу. Старик проверяет стол и прислушивается к тишине.",
+  "start_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 4.0, "y": 0, "z": 4.2, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 2.4, "y": 0, "z": 4.3, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 6 } },
+    "doors": { "door": 0 }
+  },
+  "end_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 4.0, "y": 0, "z": 4.1, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 2.4, "y": 0, "z": 4.3, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 6 } },
+    "doors": { "door": 0 }
+  },
+  "scenes": [
+    {
+      "id": "p01_dawn",
+      "map": "station_dining",
+      "time_of_day": "dawn",
+      "steps": [
+        { "t": 0, "camera": { "mode": "pan", "x": 6.7, "y": 1.72, "z": 5.45, "pan_from_deg": -16, "pan_to_deg": 12, "duration": 9, "fov": 46, "look_at": "desk" }, "sound_cue": "ambience_station_dawn", "duration": 9 },
+        { "t": 0, "actor": "oldman", "action": "walk_to", "args": { "x": 4.0, "z": 4.2 }, "duration": 0.1 },
+        { "t": 0, "actor": "mark", "action": "walk_to", "args": { "x": 2.4, "z": 4.3 }, "duration": 0.1 },
+        { "t": 0.2, "actor": "mark", "action": "emote", "args": { "id": "idle_breathe", "loop": true, "expression": "sleepy" }, "duration": 16 },
+        { "t": 2.0, "actor": "oldman", "action": "look_at", "args": { "target": "window" }, "duration": 4.0 },
+        { "t": 3.0, "actor": "oldman", "action": "light_shift", "args": { "id": "lamp_corner", "x": 1.2, "y": 1.5, "z": 0.35, "fromLevel": 6, "toLevel": 4, "color": "warm", "flicker": true }, "sound_cue": "lamp_buzz", "duration": 6.0 },
+        { "t": 9.0, "camera": { "mode": "close_up", "actor": "oldman" }, "actor": "oldman", "action": "emote", "args": { "id": "relief_sigh", "expression": "sad" }, "duration": 5.0 },
+        { "t": 14.0, "camera": "wide", "actor": "oldman", "action": "walk_to", "args": { "x": 4.0, "z": 4.1 }, "duration": 4.5 },
+        { "t": 18.5, "actor": "oldman", "action": "look_at", "args": { "target": "lamp_corner" }, "duration": 3.0 },
+        { "t": 20.0, "actor": "oldman", "action": "light_shift", "args": { "id": "lamp_corner", "x": 1.2, "y": 1.5, "z": 0.35, "fromLevel": 4, "toLevel": 6, "color": "warm", "flicker": true }, "duration": 4.0 },
+        { "t": 21.5, "actor": "oldman", "action": "look_at", "args": { "target": "mark" }, "duration": 4.5 },
+        { "t": 21.5, "actor": "mark", "action": "look_at", "args": { "target": "oldman" }, "duration": 4.5 },
+        { "t": 22.0, "camera": { "mode": "two_shot", "actor": "oldman", "actor2": "mark" }, "actor": "oldman", "action": "emote", "args": { "id": "shrug", "expression": "neutral" }, "duration": 3.5 },
+        { "t": 25.5, "actor": "mark", "action": "emote", "args": { "id": "yawn", "expression": "sleepy" }, "duration": 4.5 }
+      ]
+    }
+  ]
+}

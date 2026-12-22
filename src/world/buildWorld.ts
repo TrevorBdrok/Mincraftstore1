@@ -1,24 +1,26 @@
 import * as THREE from 'three';
 import { BLOCK_BUILDERS, type BlockMaterialSet } from './blockRegistry';
-import type { RoomMapData, TexturePack, TimeOfDay, WorldBuildResult, WorldPropHandle } from './types';
+import { VoxelLightingEngine } from './lighting';
+import type {
+  LightColorPreset,
+  RoomMapData,
+  SeatDef,
+  TexturePack,
+  TimeOfDay,
+  WorldBuildResult,
+  WorldPropHandle,
+} from './types';
 
-interface LightingPreset {
+interface SkyVisualPreset {
   bg: number;
   skyTop: string;
   skyBottom: string;
   moonColor: string;
   moonPosY: number;
   starsOpacity: number;
-  hemiSky: number;
-  hemiGround: number;
-  hemiIntensity: number;
-  windowLightColor: number;
-  windowLightIntensity: number;
-  lampLightIntensity: number;
-  fillIntensity: number;
 }
 
-const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
+const SKY_VISUALS: Record<TimeOfDay, SkyVisualPreset> = {
   night: {
     bg: 0x0b1020,
     skyTop: '#080c18',
@@ -26,13 +28,6 @@ const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     moonColor: '#eef4ff',
     moonPosY: 2.8,
     starsOpacity: 0.95,
-    hemiSky: 0x4b6a9c,
-    hemiGround: 0x2b2016,
-    hemiIntensity: 0.55,
-    windowLightColor: 0x7ea6e0,
-    windowLightIntensity: 1.45,
-    lampLightIntensity: 4.8,
-    fillIntensity: 0.35,
   },
   day: {
     bg: 0x7cb5eb,
@@ -41,13 +36,6 @@ const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     moonColor: '#fff6b0',
     moonPosY: 3.3,
     starsOpacity: 0.0,
-    hemiSky: 0xdbeeff,
-    hemiGround: 0x7d654d,
-    hemiIntensity: 1.05,
-    windowLightColor: 0xfff1d4,
-    windowLightIntensity: 2.4,
-    lampLightIntensity: 1.1,
-    fillIntensity: 0.65,
   },
   sunset: {
     bg: 0x3b2338,
@@ -56,13 +44,6 @@ const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     moonColor: '#ffd485',
     moonPosY: 1.65,
     starsOpacity: 0.25,
-    hemiSky: 0xd98a6c,
-    hemiGround: 0x3d281c,
-    hemiIntensity: 0.78,
-    windowLightColor: 0xff9f68,
-    windowLightIntensity: 2.1,
-    lampLightIntensity: 3.4,
-    fillIntensity: 0.45,
   },
   dawn: {
     bg: 0x2c3654,
@@ -71,17 +52,10 @@ const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     moonColor: '#ffe3bd',
     moonPosY: 1.8,
     starsOpacity: 0.35,
-    hemiSky: 0xaab7e0,
-    hemiGround: 0x403028,
-    hemiIntensity: 0.72,
-    windowLightColor: 0xf0c2c9,
-    windowLightIntensity: 1.8,
-    lampLightIntensity: 2.8,
-    fillIntensity: 0.4,
   },
 };
 
-function createSkyBackdropTexture(preset: LightingPreset): THREE.CanvasTexture {
+function createSkyBackdropTexture(preset: SkyVisualPreset): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
   canvas.height = 96;
@@ -94,7 +68,6 @@ function createSkyBackdropTexture(preset: LightingPreset): THREE.CanvasTexture {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 96);
 
-  // Pixel stars
   if (preset.starsOpacity > 0) {
     ctx.fillStyle = `rgba(255,255,255,${preset.starsOpacity})`;
     let s = 4219;
@@ -110,14 +83,12 @@ function createSkyBackdropTexture(preset: LightingPreset): THREE.CanvasTexture {
     }
   }
 
-  // Blocky Minecraft moon / sun
   const celY = Math.round((4.2 - preset.moonPosY) * 16);
   ctx.fillStyle = preset.moonColor;
   ctx.fillRect(54, celY, 16, 16);
   ctx.fillStyle = 'rgba(255,255,255,0.22)';
   ctx.fillRect(50, celY - 4, 24, 24);
 
-  // Distant voxel mountain/hill silhouette
   ctx.fillStyle = 'rgba(10, 14, 24, 0.72)';
   for (let x = 0; x < 128; x += 8) {
     const ridge = 72 + Math.round(Math.sin(x * 0.14) * 6 + Math.cos(x * 0.08) * 5);
@@ -134,13 +105,13 @@ function createSkyBackdropTexture(preset: LightingPreset): THREE.CanvasTexture {
 }
 
 /**
- * Assembles the Three.js room from block data, lighting rig, sky backdrop, and prop handles.
+ * Assembles a pure Minecraft-lit voxel world (flood-fill block/sky light + vertex AO, ZERO real shadows).
  */
 export function buildWorld(
   mapData: RoomMapData,
   initialPack: TexturePack,
   scene: THREE.Scene,
-  isSoftwareGl: boolean
+  _isSoftwareGl: boolean
 ): WorldBuildResult {
   const group = new THREE.Group();
   group.name = `world_${mapData.id}`;
@@ -148,9 +119,10 @@ export function buildWorld(
   const warnings: string[] = [];
   const props = new Map<string, WorldPropHandle>();
   const anchors = new Map<string, THREE.Vector3>();
-  const materialMap = new Map<string, THREE.MeshStandardMaterial>();
-  const emissiveMaterials: { key: string; mat: THREE.MeshStandardMaterial }[] = [];
-  let glassMat: THREE.MeshStandardMaterial | null = null;
+  const materialMap = new Map<string, THREE.MeshBasicMaterial>();
+  const flatColorMaterials = new Map<string, THREE.MeshBasicMaterial>();
+  const emissiveMaterials: { key: string; mat: THREE.MeshBasicMaterial }[] = [];
+  let glassMat: THREE.MeshBasicMaterial | null = null;
   let currentPack = initialPack;
 
   const getFallbackTexture = (key: string): THREE.Texture | null => {
@@ -163,47 +135,66 @@ export function buildWorld(
       const existing = materialMap.get(cacheKey);
       if (existing) return existing;
 
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = new THREE.MeshBasicMaterial({
         map: getFallbackTexture(key) ?? undefined,
-        roughness: key === 'mug' || key === 'mug_coffee' ? 0.35 : 0.86,
-        metalness: key === 'lamp_frame' ? 0.6 : 0.04,
+        vertexColors: true,
         ...options,
       });
       mat.userData.textureKey = key;
       materialMap.set(cacheKey, mat);
       return mat;
     },
-    getEmissiveMaterial: (key, color, intensity) => {
-      const mat = new THREE.MeshStandardMaterial({
+    getEmissiveMaterial: (key, color) => {
+      const mat = new THREE.MeshBasicMaterial({
         map: getFallbackTexture(key) ?? undefined,
-        color: 0xffffff,
-        emissive: new THREE.Color(color),
-        emissiveIntensity: intensity,
-        roughness: 0.4,
+        color: new THREE.Color(color),
+        vertexColors: true,
       });
       mat.userData.textureKey = key;
       emissiveMaterials.push({ key, mat });
       return mat;
     },
+    getFlatColorMaterial: (color, vertexColors = true) => {
+      const cacheKey = `${color}_${vertexColors}`;
+      const existing = flatColorMaterials.get(cacheKey);
+      if (existing) return existing;
+      const mat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(color),
+        vertexColors,
+      });
+      flatColorMaterials.set(cacheKey, mat);
+      return mat;
+    },
     getGlassMaterial: () => {
       if (glassMat) return glassMat;
-      glassMat = new THREE.MeshStandardMaterial({
+      glassMat = new THREE.MeshBasicMaterial({
         map: getFallbackTexture('glass') ?? undefined,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.72,
         alphaTest: 0.08,
-        roughness: 0.15,
-        metalness: 0.1,
         depthWrite: false,
       });
       return glassMat;
     },
+    getDoorMaterial: (key) => {
+      const existing = materialMap.get(key);
+      if (existing) return existing;
+      const mat = new THREE.MeshBasicMaterial({
+        map: getFallbackTexture(key) ?? undefined,
+        transparent: true,
+        alphaTest: 0.2,
+        vertexColors: true,
+      });
+      mat.userData.textureKey = key;
+      materialMap.set(key, mat);
+      return mat;
+    },
   };
 
-  // Track unique unknown block types to avoid spam
-  const unknownBlockTypes = new Set<string>();
+  const lighting = new VoxelLightingEngine(mapData.blocks, mapData.hasOpenSky !== false);
 
-  let lampWorldPos = new THREE.Vector3(2.05, 1.15, 0.95);
+  const unknownBlockTypes = new Set<string>();
+  const staticBlockMeshes: Array<{ mesh: THREE.Mesh; x: number; y: number; z: number; isEmissive: boolean }> = [];
 
   for (const block of mapData.blocks) {
     const builder = BLOCK_BUILDERS[block.type];
@@ -226,8 +217,20 @@ export function buildWorld(
 
     group.add(obj);
 
-    if (block.type === 'lamp') {
-      lampWorldPos = new THREE.Vector3(block.x, block.y + 0.25, block.z + 0.08);
+    // Register meshes for vertex-color Minecraft lighting + AO (skip dynamic pickups like mug)
+    const isMovableProp = block.type === 'mug';
+    if (!isMovableProp) {
+      obj.traverse((child) => {
+        if (child instanceof THREE.Mesh && !child.userData.skipVertexColor) {
+          staticBlockMeshes.push({
+            mesh: child,
+            x: block.x,
+            y: block.y,
+            z: block.z,
+            isEmissive: Boolean(child.userData.isEmissive),
+          });
+        }
+      });
     }
 
     if (block.id) {
@@ -244,7 +247,7 @@ export function buildWorld(
     }
   }
 
-  // Ensure standard anchor aliases exist
+  // Standard anchor aliases
   if (!anchors.has('window')) {
     anchors.set('window', new THREE.Vector3(3, 2.0, 0));
   }
@@ -255,81 +258,65 @@ export function buildWorld(
     anchors.set('chair', new THREE.Vector3(3, 0.55, 2.0));
   }
   if (!anchors.has('door')) {
-    anchors.set('door', new THREE.Vector3(5.6, 1.2, 5.5));
+    anchors.set('door', new THREE.Vector3(6.9, 1.0, 4.1));
   }
 
-  // Sky backdrop plane outside the window (z = -2.2)
-  let skyTexture = createSkyBackdropTexture(LIGHTING_PRESETS.night);
+  // Sky backdrop plane outside the window (only for maps with open sky)
+  let skyTexture = createSkyBackdropTexture(SKY_VISUALS.night);
   const skyPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(11, 7),
+    new THREE.PlaneGeometry(14, 8),
     new THREE.MeshBasicMaterial({ map: skyTexture })
   );
-  skyPlane.position.set(3.2, 2.2, -2.4);
+  skyPlane.position.set(3.2, 2.2, -2.6);
+  skyPlane.visible = mapData.hasOpenSky !== false;
   group.add(skyPlane);
 
-  // Subtle exterior voxel silhouette frame outside window
+  // Exterior ground box outside window
   const groundOutside = new THREE.Mesh(
-    new THREE.BoxGeometry(14, 0.5, 4),
-    new THREE.MeshStandardMaterial({ color: 0x16202a, roughness: 0.95 })
+    new THREE.BoxGeometry(16, 0.5, 4),
+    new THREE.MeshBasicMaterial({ color: 0x1a261c })
   );
-  groundOutside.position.set(3.5, -0.5, -2.5);
+  groundOutside.position.set(3.5, -0.5, -2.6);
+  groundOutside.visible = mapData.hasOpenSky !== false;
   group.add(groundOutside);
 
-  // Lighting rig (balanced warm lantern vs cool window light)
-  const hemiLight = new THREE.HemisphereLight(0x4b6a9c, 0x2b2016, 0.55);
-  group.add(hemiLight);
+  scene.add(group);
+  group.updateMatrixWorld(true);
 
-  // Window key light casting soft shadows inside the room
-  const windowLight = new THREE.DirectionalLight(0x7ea6e0, 1.45);
-  windowLight.position.set(3.2, 3.2, -3.5);
-  windowLight.target.position.set(3.2, 0.8, 2.5);
-  if (!isSoftwareGl) {
-    windowLight.castShadow = true;
-    windowLight.shadow.mapSize.set(1024, 1024);
-    windowLight.shadow.camera.near = 0.5;
-    windowLight.shadow.camera.far = 14;
-    windowLight.shadow.camera.left = -5;
-    windowLight.shadow.camera.right = 5;
-    windowLight.shadow.camera.top = 5;
-    windowLight.shadow.camera.bottom = -4;
-    windowLight.shadow.bias = -0.0008;
-    windowLight.shadow.normalBias = 0.025;
+  for (const item of staticBlockMeshes) {
+    lighting.registerMesh(item.mesh, item.x, item.y, item.z, item.isEmissive);
   }
-  group.add(windowLight);
-  group.add(windowLight.target);
 
-  // Warm lantern point light on the desk (primary cozy accent)
-  const lampLight = new THREE.PointLight(0xffb454, 4.8, 9.5, 1.5);
-  lampLight.position.copy(lampWorldPos);
-  if (!isSoftwareGl) {
-    lampLight.castShadow = true;
-    lampLight.shadow.mapSize.set(512, 512);
-    lampLight.shadow.bias = -0.002;
-  }
-  group.add(lampLight);
-
-  // Gentle cool rim/fill from the room interior behind the wide camera
-  const fillLight = new THREE.DirectionalLight(0x88a4cc, 0.35);
-  fillLight.position.set(6.5, 3.0, 5.5);
-  group.add(fillLight);
-
-  let baseLampIntensity = LIGHTING_PRESETS.night.lampLightIntensity;
+  // Build default seat dictionary if map didn't specify one explicitly
+  const seats: Record<string, SeatDef> = mapData.seats ?? {
+    chair: {
+      id: 'chair',
+      label: 'Стул',
+      seatPosition: { x: mapData.chairTarget.x, y: mapData.chairTarget.seatY, z: mapData.chairTarget.z },
+      seatRotationY: mapData.chairTarget.facingRotationY,
+      exitPosition: {
+        x: mapData.chairTarget.x,
+        y: 0,
+        z: mapData.chairTarget.z + 0.9,
+      },
+      exitRotationY: mapData.chairTarget.facingRotationY,
+    },
+  };
 
   const updateTimeOfDay = (timeOfDay: TimeOfDay) => {
-    const preset = LIGHTING_PRESETS[timeOfDay] ?? LIGHTING_PRESETS.night;
-    scene.background = new THREE.Color(preset.bg);
-    scene.fog = new THREE.Fog(preset.bg, 10, 26);
+    const preset = SKY_VISUALS[timeOfDay] ?? SKY_VISUALS.night;
+    scene.background = new THREE.Color(
+      mapData.hasOpenSky === false ? 0x050609 : preset.bg
+    );
+    scene.fog = new THREE.Fog(
+      mapData.hasOpenSky === false ? 0x050609 : preset.bg,
+      11,
+      28
+    );
 
-    hemiLight.color.setHex(preset.hemiSky);
-    hemiLight.groundColor.setHex(preset.hemiGround);
-    hemiLight.intensity = preset.hemiIntensity;
-
-    windowLight.color.setHex(preset.windowLightColor);
-    windowLight.intensity = preset.windowLightIntensity;
-
-    baseLampIntensity = preset.lampLightIntensity;
-    lampLight.intensity = baseLampIntensity;
-    fillLight.intensity = preset.fillIntensity;
+    lighting.setTimeOfDay(timeOfDay);
+    lighting.recompute();
+    lighting.applyToAllMeshes();
 
     const oldSky = skyTexture;
     skyTexture = createSkyBackdropTexture(preset);
@@ -338,16 +325,14 @@ export function buildWorld(
     skyMat.needsUpdate = true;
     oldSky.dispose();
 
-    for (const item of emissiveMaterials) {
-      item.mat.emissiveIntensity = timeOfDay === 'day' ? 0.55 : 2.2;
-    }
+    const groundMat = groundOutside.material as THREE.MeshBasicMaterial;
+    groundMat.color.setHex(
+      timeOfDay === 'day' ? 0x4b7d3b : timeOfDay === 'sunset' ? 0x4c4128 : 0x18211b
+    );
   };
 
   const updateAtmosphere = (elapsed: number) => {
-    // Subtle cozy lantern flicker
-    const flicker =
-      Math.sin(elapsed * 5.2) * 0.04 + Math.sin(elapsed * 11.7) * 0.02 + Math.cos(elapsed * 2.3) * 0.025;
-    lampLight.intensity = Math.max(0.2, baseLampIntensity * (1 + flicker));
+    lighting.updateFlicker(elapsed);
   };
 
   const applyTexturePack = (pack: TexturePack) => {
@@ -376,6 +361,7 @@ export function buildWorld(
       }
     });
     for (const mat of materialMap.values()) mat.dispose();
+    for (const mat of flatColorMaterials.values()) mat.dispose();
     for (const item of emissiveMaterials) item.mat.dispose();
     if (glassMat) glassMat.dispose();
     (skyPlane.material as THREE.Material).dispose();
@@ -384,12 +370,28 @@ export function buildWorld(
   };
 
   updateTimeOfDay('night');
-  scene.add(group);
+
+  const doorStates = new Map<string, number>();
+
+  const setDoorState = (doorId: string, openAmount: number) => {
+    const clamped = Math.max(0, Math.min(1, openAmount));
+    doorStates.set(doorId, clamped);
+    const prop = props.get(doorId);
+    if (!prop) return;
+    const hinge = prop.mesh.userData.doorHinge as THREE.Object3D | undefined;
+    if (hinge) {
+      hinge.rotation.y = -clamped * (Math.PI * 0.48);
+    }
+  };
+
+  const getDoorState = (doorId: string): number => doorStates.get(doorId) ?? 0;
 
   return {
     group,
     props,
     anchors,
+    colliders: mapData.colliders ?? [],
+    seats,
     bounds: mapData.bounds,
     chairTarget: mapData.chairTarget,
     spawnPoint: mapData.spawnPoint,
@@ -398,6 +400,16 @@ export function buildWorld(
     updateTimeOfDay,
     updateAtmosphere,
     applyTexturePack,
+    sampleLightAt: (x, y, z) => lighting.sampleLightAt(x, y, z),
+    recomputeLighting: () => {
+      lighting.recompute();
+      lighting.applyToAllMeshes();
+    },
+    getLightStats: () => lighting.getStats(),
+    setBlockLightLevel: (x, y, z, level, color?: LightColorPreset | string) =>
+      lighting.setBlockLightLevel(x, y, z, level, color),
+    setDoorState,
+    getDoorState,
     dispose,
   };
 }

@@ -1,16 +1,70 @@
+import { Download, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { SkinArmModel } from './actors/types';
+import type {
+  ControlCameraMode,
+  SideReference,
+  SideViewPreset,
+} from './camera/cameraController';
+import {
+  exportDiagnosticsZip,
+  type DiagnosticsSceneSpec,
+} from './diagnostics/exportDiagnostics';
+import {
+  runGripSelfCheckReport,
+  type GripSelfCheckReport,
+} from './diagnostics/gripSelfCheck';
+import {
+  downloadReportJson,
+  type SelfCheckReport,
+  type SelfCheckState,
+} from './diagnostics/selfCheck';
 import { StoryPlayerEngine, type EngineSnapshot } from './engine/StoryPlayerEngine';
-import { isMediaRecorderSupported } from './recorder/videoRecorder';
+import { gripStore } from './props/gripStore';
+import { createEmptySlotsState, type GripProfile } from './props/gripTypes';
+import type {
+  CameraOverlayOptions,
+  StoryCameraReport,
+} from './camera-director/types';
+import type { OfflineRenderProgress } from './recorder/offlineRecorder';
+import type { RecordedVideoInfo } from './recorder/videoRecorder';
 import { compileScenarioFromJson } from './scenario-runner/compileScenario';
 import { DEFAULT_SCENARIO_JSON } from './scenario-runner/defaultScenario';
+import { SHOWCASE_SCENARIO } from './scenario-runner/showcaseScenario';
+import { TEST_SCENES, type TestScenePreset } from './scenario-runner/testScenes';
 import type { ScenarioWarning } from './scenario-runner/types';
 import { AssetToolbar } from './ui/AssetToolbar';
+import { CameraToolbar } from './ui/CameraToolbar';
 import { ControlBar } from './ui/ControlBar';
 import { PlayerViewport } from './ui/PlayerViewport';
-import { ScenarioPanel } from './ui/ScenarioPanel';
+import { ScenarioPanel, type RightPanelTab } from './ui/ScenarioPanel';
+import type { StoryPartFile } from './story/storyTypes';
+import { formatPartFilename } from './story/storyLoader';
 import { parseMapJson, ROOM_01 } from './world/maps/room01';
-import { createBuiltInTexturePack, loadTexturePackFromFiles } from './world/texturePacks';
+import {
+  createBuiltInTexturePack,
+  loadBundledFinlandPack,
+  loadTexturePackFromFiles,
+} from './world/texturePacks';
 import type { TimeOfDay } from './world/types';
+
+const INITIAL_SELF_CHECK: SelfCheckState = {
+  summary: {
+    maxFootSlipM: 0,
+    avgFootSlipM: 0,
+    footSlipSamples: 0,
+    maxPropDistanceM: 0,
+    collisionCount: 0,
+    sitStandCollisionCount: 0,
+    pathBlockedCount: 0,
+    slotErrorCount: 0,
+    sceneMismatchCount: 0,
+    unknownActionCount: 0,
+    totalChecksRun: 0,
+    completedFullSweep: false,
+  },
+  issues: [],
+};
 
 export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -19,12 +73,35 @@ export default function App() {
   const [jsonText, setJsonText] = useState(DEFAULT_SCENARIO_JSON);
   const [timeline, setTimeline] = useState(() => compileScenarioFromJson(DEFAULT_SCENARIO_JSON));
   const [worldWarnings, setWorldWarnings] = useState<ScenarioWarning[]>([]);
+  const [selfCheck, setSelfCheck] = useState<SelfCheckState>(INITIAL_SELF_CHECK);
+  const [activeTestId, setActiveTestId] = useState<string | null>(null);
+  const [testReports, setTestReports] = useState<Record<string, SelfCheckReport>>({});
   const [contextError, setContextError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const [selectedPackId, setSelectedPackId] = useState('classic');
+  const [selectedPackId, setSelectedPackId] = useState('finlandpack');
   const [customPackName, setCustomPackName] = useState<string | null>(null);
+  const [armModel, setArmModel] = useState<SkinArmModel>('classic');
   const [activeMapName, setActiveMapName] = useState(ROOM_01.name);
+
+  const [rightTab, setRightTab] = useState<RightPanelTab>('tests');
+  const [gripItemId, setGripItemId] = useState('sword');
+  const gripItemIdRef = useRef('sword');
+  const [gripProfileName, setGripProfileName] = useState('idle_down');
+  const [gripProfile, setGripProfile] = useState<GripProfile>(() =>
+    gripStore.getProfile('sword', 'idle_down')
+  );
+  const [gripStackCount, setGripStackCount] = useState(1);
+  const [gripReport, setGripReport] = useState<GripSelfCheckReport | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [lastRecordedVideo, setLastRecordedVideo] = useState<RecordedVideoInfo | null>(null);
+  const [cameraReport, setCameraReport] = useState<StoryCameraReport | null>(null);
+  const [offlineProgress, setOfflineProgress] = useState<OfflineRenderProgress | null>(null);
+  const cancelOfflineRef = useRef(false);
+
+  useEffect(() => {
+    gripItemIdRef.current = gripItemId;
+  }, [gripItemId]);
 
   const [snapshot, setSnapshot] = useState<EngineSnapshot>({
     currentTime: 0,
@@ -32,19 +109,41 @@ export default function App() {
     isPlaying: false,
     activeSubtitle: timeline.subtitles[0]?.startTime === 0 ? timeline.subtitles[0] : null,
     activeCameraMode: 'wide',
+    cameraControl: {
+      controlMode: 'auto',
+      orbitFollowActor: true,
+      sidePreset: 'three_quarter',
+      sideReference: 'actor',
+    },
+    showFloorGrid: false,
+    showActorOutline: false,
     activeSceneId: timeline.scenes[0]?.id ?? 's1',
     activeTimeOfDay: timeline.scenes[0]?.timeOfDay ?? 'night',
     activeActionLabel: null,
+    activeExpression: 'neutral',
+    isRecording: false,
+    recordingElapsedSec: 0,
+    actorSlots: createEmptySlotsState(),
+    slotWarnings: [],
+    sceneItems: [],
+    showGripMarker: false,
+    lightStats: { sourceCount: 0, maxBlockLight: 0, maxSkyLight: 0, activeFlickers: 0 },
+    cameraOverlay: {
+      enabled: false,
+      showBoxes: true,
+      showThirds: true,
+      showSymmetry: true,
+      showMetrics: true,
+    },
+    liveCameraEval: null,
   });
 
-  // Auto-clear transient notices
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), 5000);
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  // Mount Three.js engine once inside dedicated isolated ref container
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -60,7 +159,30 @@ export default function App() {
           }))
         );
       },
+      onSelfCheckUpdate: (state) => setSelfCheck(state),
+      onArmModelDetected: (model) => setArmModel(model),
+      onMapChanged: (name) => setActiveMapName(name),
+      onRecordingFinished: (res) => {
+        if (res.ok && res.video) {
+          setLastRecordedVideo(res.video);
+          const mb = (res.video.sizeBytes / (1024 * 1024)).toFixed(1);
+          setNotice(
+            res.downloaded
+              ? `Запись готова (${mb} МБ). Если файл не сохранился сам, нажмите «Скачать видео» под плеером.`
+              : `Запись готова (${mb} МБ). Автоскачивание заблокировано — нажмите «Скачать видео» под плеером.`
+          );
+        } else {
+          setNotice(res.error || 'Не удалось сохранить видеофайл.');
+        }
+      },
       onContextError: (err) => setContextError(err),
+      onGripEditorOffsetDrag: (nextOffset) => {
+        setGripProfile((prev) => {
+          const updated: GripProfile = { ...prev, offset: nextOffset };
+          gripStore.upsertProfile(gripItemIdRef.current, updated);
+          return updated;
+        });
+      },
     });
 
     engineRef.current = engine;
@@ -72,7 +194,24 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keyboard shortcuts (Space: play/pause, R: restart) when not editing JSON
+  const gripEditorActiveRef = useRef(false);
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (rightTab === 'grips') {
+      if (!gripEditorActiveRef.current) {
+        gripEditorActiveRef.current = true;
+        engine.enterGripEditor(gripItemId, gripProfile, gripStackCount);
+        setGripReport((prev) => prev ?? runGripSelfCheckReport());
+      }
+    } else if (gripEditorActiveRef.current) {
+      gripEditorActiveRef.current = false;
+      engine.exitGripEditor();
+    }
+    // Only toggle editor lifecycle on tab changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rightTab]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -82,20 +221,25 @@ export default function App() {
       ) {
         return;
       }
-      if (e.code === 'Space') {
+      if (e.code === 'Space' && !snapshot.isRecording) {
         e.preventDefault();
         if (snapshot.isPlaying) {
           engineRef.current?.pause();
         } else {
           engineRef.current?.play();
         }
-      } else if (e.key === 'r' || e.key === 'R' || e.key === 'к' || e.key === 'К') {
+      } else if ((e.key === 'r' || e.key === 'R' || e.key === 'к' || e.key === 'К') && !snapshot.isRecording) {
         engineRef.current?.restart();
+      } else if (!snapshot.isRecording && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === '1') engineRef.current?.setControlCameraMode('auto');
+        else if (e.key === '2') engineRef.current?.setControlCameraMode('orbit');
+        else if (e.key === '3') engineRef.current?.setControlCameraMode('free');
+        else if (e.key === '4') engineRef.current?.setControlCameraMode('side');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [snapshot.isPlaying]);
+  }, [snapshot.isPlaying, snapshot.isRecording]);
 
   const allWarnings = useMemo(
     () => [...timeline.warnings, ...worldWarnings],
@@ -125,6 +269,7 @@ export default function App() {
 
   const handleApplyScenario = useCallback(() => {
     const compiled = compileScenarioFromJson(jsonText);
+    setActiveTestId(null);
     setTimeline(compiled);
     engineRef.current?.setTimeline(compiled, true);
     if (compiled.warnings.length > 0) {
@@ -144,41 +289,95 @@ export default function App() {
   }, [jsonText]);
 
   const handleLoadSample = useCallback(() => {
+    setActiveTestId(null);
     setJsonText(DEFAULT_SCENARIO_JSON);
     const compiled = compileScenarioFromJson(DEFAULT_SCENARIO_JSON);
     setTimeline(compiled);
     engineRef.current?.setTimeline(compiled, true);
-    setNotice('Загружен встроенный пример сценария.');
+    setNotice('Загружен базовый сценарий.');
   }, []);
 
-  const handleSelectBuiltInPack = useCallback((packId: string) => {
-    if (packId === 'custom') return;
-    const pack = createBuiltInTexturePack(packId);
-    engineRef.current?.setTexturePack(pack);
-    setSelectedPackId(packId);
-  }, []);
-
-  const handleUploadTextureFolder = useCallback(async (files: FileList) => {
-    const fallback = selectedPackId === 'custom' ? 'classic' : selectedPackId;
-    const { pack, loadedNames } = await loadTexturePackFromFiles(files, fallback);
-    if (loadedNames.length === 0) {
-      pack.dispose();
-      setNotice('В выбранной папке не найдено PNG/JPG-изображений.');
-      return;
+  const handleSelectTestScene = useCallback((preset: TestScenePreset) => {
+    const raw = JSON.stringify(preset.scenario, null, 2);
+    const compiled = compileScenarioFromJson(raw);
+    setActiveTestId(preset.id);
+    setJsonText(raw);
+    setTimeline(compiled);
+    const engine = engineRef.current;
+    if (engine) {
+      engine.setTimeline(compiled, true);
+      engine.applyTestSceneOrbit();
+      const report = engine.runFullSelfCheck();
+      setTestReports((prev) => ({ ...prev, [preset.id]: report }));
+      engine.play();
+      setNotice(
+        report.issues.length === 0
+          ? `${preset.id}: проверка пройдена (${report.summary.totalChecksRun} проверок).`
+          : `${preset.id}: найдено замечаний — ${report.issues.length}.`
+      );
     }
-    engineRef.current?.setTexturePack(pack);
-    setCustomPackName(pack.name);
-    setSelectedPackId('custom');
-    setNotice(`Загружены текстуры: ${loadedNames.join(', ')}`);
-  }, [selectedPackId]);
+  }, []);
+
+  const handleRunAllTests = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    const nextReports: Record<string, SelfCheckReport> = {};
+    let passedCount = 0;
+    let failedCount = 0;
+    for (const preset of TEST_SCENES) {
+      const compiled = compileScenarioFromJson(JSON.stringify(preset.scenario));
+      const report = engine.runFullSelfCheck(compiled);
+      nextReports[preset.id] = report;
+      if (report.issues.length === 0) passedCount++;
+      else failedCount++;
+    }
+    setTestReports(nextReports);
+    setNotice(`Прогон всех тестов завершён: ${passedCount} пройдено, ${failedCount} с замечаниями.`);
+  }, []);
+
+  const handleSelectBuiltInPack = useCallback(async (packId: string) => {
+    if (packId === 'custom') return;
+    setSelectedPackId(packId);
+    if (packId === 'finlandpack') {
+      const pack = await loadBundledFinlandPack();
+      engineRef.current?.setTexturePack(pack);
+    } else {
+      const pack = createBuiltInTexturePack(packId);
+      engineRef.current?.setTexturePack(pack);
+    }
+  }, []);
+
+  const handleUploadTextureFolder = useCallback(
+    async (files: FileList) => {
+      const fallback = selectedPackId === 'custom' ? 'classic' : selectedPackId;
+      const { pack, loadedNames } = await loadTexturePackFromFiles(files, fallback);
+      if (loadedNames.length === 0) {
+        pack.dispose();
+        setNotice('В папке не найдено подходящих текстур Minecraft (или terrain.png).');
+        return;
+      }
+      engineRef.current?.setTexturePack(pack);
+      setCustomPackName(pack.name);
+      setSelectedPackId('custom');
+      setNotice(`Загружено текстур: ${loadedNames.length}`);
+    },
+    [selectedPackId]
+  );
 
   const handleUploadSkin = useCallback(async (file: File) => {
     try {
-      await engineRef.current?.applySkinFile(file, 'mark');
-      setNotice(`Скин «${file.name}» применён к персонажу.`);
+      const detected = await engineRef.current?.applySkinFile(file, 'mark');
+      setNotice(
+        `Скин «${file.name}» применён (${detected === 'slim' ? 'Slim 3px' : 'Classic 4px'}).`
+      );
     } catch {
       setNotice('Не удалось загрузить файл скина. Используйте PNG 64×64 или 64×32.');
     }
+  }, []);
+
+  const handleSelectArmModel = useCallback((model: SkinArmModel) => {
+    setArmModel(model);
+    engineRef.current?.setArmModel(model, 'mark');
   }, []);
 
   const handleUploadMapJson = useCallback(async (file: File) => {
@@ -201,18 +400,431 @@ export default function App() {
     engineRef.current?.setTimeOfDayOverride(t);
   }, []);
 
-  const handleRecordClick = useCallback(() => {
-    const supported = isMediaRecorderSupported();
+  const handleRunFullCheck = useCallback(() => {
+    const report = engineRef.current?.runFullSelfCheck();
+    if (!report) return;
+    if (activeTestId) {
+      setTestReports((prev) => ({ ...prev, [activeTestId]: report }));
+    }
     setNotice(
-      supported
-        ? 'Запись видео (MediaRecorder + захват холста и звука) подготовлена в src/recorder/videoRecorder.ts и будет включена в следующей версии.'
-        : 'Браузер не поддерживает MediaRecorder.captureStream; заготовка находится в src/recorder/videoRecorder.ts.'
+      report.issues.length === 0
+        ? `Проверка завершена: проблем не найдено (скольжение ${(report.summary.maxFootSlipM * 100).toFixed(2)} см).`
+        : `Проверка завершена: найдено проблем — ${report.issues.length}.`
+    );
+  }, [activeTestId]);
+
+  const handleDownloadReport = useCallback(() => {
+    const report = engineRef.current?.getCurrentSelfCheckReport();
+    if (!report) return;
+    downloadReportJson(report);
+    setNotice('Отчёт самопроверки скачан в формате JSON.');
+  }, []);
+
+  const handleCancelOfflineRecord = useCallback(() => {
+    cancelOfflineRef.current = true;
+    setNotice('Остановка покадровой записи…');
+  }, []);
+
+  const handleRecordClick = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (offlineProgress) {
+      cancelOfflineRef.current = true;
+      setNotice('Остановка покадровой записи…');
+      return;
+    }
+    if (snapshot.isRecording) {
+      void engine.stopRecording();
+      return;
+    }
+    setLastRecordedVideo(null);
+    cancelOfflineRef.current = false;
+    setNotice('Покадровая запись начата (1920×1080, 30 fps, фиксированный dt = 1/30 с)…');
+    void (async () => {
+      try {
+        const res = await engine.recordTimelineOffline(
+          engine.getCurrentTimeline(),
+          activeTestId || 'minecraft-story',
+          timeline.title,
+          (p) => setOfflineProgress(p),
+          () => cancelOfflineRef.current,
+          true
+        );
+        if (!res) return;
+        if (res.cancelled) {
+          setNotice('Запись отменена.');
+        } else if (res.ok && res.blob && res.url) {
+          setLastRecordedVideo({
+            blob: res.blob,
+            url: res.url,
+            filename: res.filename,
+            sizeBytes: res.sizeBytes,
+            durationSec: res.recordedDurationSec,
+            mimeType: res.blob.type || 'video/webm',
+          });
+          setNotice(
+            `Готово: ${res.filename} (${res.frameCount} кадров, ${res.recordedDurationSec.toFixed(2)} с, ${(res.sizeBytes / (1024 * 1024)).toFixed(2)} МБ, ${res.encoder}).`
+          );
+        } else {
+          setNotice(res.error || 'Не удалось записать видео.');
+        }
+      } finally {
+        setOfflineProgress(null);
+        cancelOfflineRef.current = false;
+      }
+    })();
+  }, [activeTestId, offlineProgress, snapshot.isRecording, timeline.title]);
+
+  const handleDismissRecording = useCallback(() => {
+    engineRef.current?.clearLastRecording();
+    setLastRecordedVideo(null);
+  }, []);
+
+  const handleSelectCameraMode = useCallback((mode: ControlCameraMode) => {
+    engineRef.current?.setControlCameraMode(mode);
+  }, []);
+
+  const handleToggleOrbitFollow = useCallback((follow: boolean) => {
+    engineRef.current?.setOrbitFollowActor(follow);
+  }, []);
+
+  const handleSelectSidePreset = useCallback((preset: SideViewPreset) => {
+    engineRef.current?.setSidePreset(preset);
+  }, []);
+
+  const handleSelectSideReference = useCallback((ref: SideReference) => {
+    engineRef.current?.setSideReference(ref);
+  }, []);
+
+  const handleResetCamera = useCallback(() => {
+    engineRef.current?.resetCamera();
+  }, []);
+
+  const handleFrameEntireScene = useCallback(() => {
+    engineRef.current?.frameEntireScene();
+  }, []);
+
+  const handleToggleFloorGrid = useCallback((show: boolean) => {
+    engineRef.current?.setShowFloorGrid(show);
+  }, []);
+
+  const handleToggleActorOutline = useCallback((show: boolean) => {
+    engineRef.current?.setShowActorOutline(show);
+  }, []);
+
+  const handleSelectGripItem = useCallback((itemId: string) => {
+    const profiles = gripStore.getProfilesForItem(itemId);
+    const first = profiles[0] ?? gripStore.getProfile(itemId);
+    setGripItemId(itemId);
+    setGripProfileName(first.name);
+    setGripProfile(first);
+    setGripStackCount(1);
+    engineRef.current?.updateGripEditorPreview(itemId, first, 1);
+  }, []);
+
+  const handleSelectGripProfile = useCallback(
+    (profileName: string) => {
+      const next = gripStore.getProfile(gripItemId, profileName);
+      setGripProfileName(next.name);
+      setGripProfile(next);
+      engineRef.current?.updateGripEditorPreview(gripItemId, next, gripStackCount);
+    },
+    [gripItemId, gripStackCount]
+  );
+
+  const handleChangeGripProfile = useCallback(
+    (next: GripProfile) => {
+      setGripProfile(next);
+      setGripProfileName(next.name);
+      gripStore.upsertProfile(gripItemId, next);
+      engineRef.current?.updateGripEditorPreview(gripItemId, next, gripStackCount);
+    },
+    [gripItemId, gripStackCount]
+  );
+
+  const handleChangeGripStackCount = useCallback(
+    (count: number) => {
+      setGripStackCount(count);
+      engineRef.current?.updateGripEditorPreview(gripItemId, gripProfile, count);
+    },
+    [gripItemId, gripProfile]
+  );
+
+  const handleToggleGripMarker = useCallback((show: boolean) => {
+    engineRef.current?.setGripMarkerVisible(show);
+  }, []);
+
+  const handleRunGripSelfCheck = useCallback(() => {
+    const report = runGripSelfCheckReport();
+    setGripReport(report);
+    setNotice(
+      report.problemCount === 0
+        ? `Проверка хватов: ${report.okCount}/${report.totalProfiles} OK.`
+        : `Проверка хватов: ${report.okCount} OK, ${report.problemCount} с проблемами.`
     );
   }, []);
 
+  const handleLaunchShowcase = useCallback(() => {
+    const raw = JSON.stringify(SHOWCASE_SCENARIO, null, 2);
+    const compiled = compileScenarioFromJson(raw);
+    setActiveTestId('SHOWCASE');
+    setJsonText(raw);
+    setTimeline(compiled);
+    const engine = engineRef.current;
+    if (engine) {
+      engine.setTimeline(compiled, true);
+      engine.applyTestSceneOrbit();
+      const report = engine.runFullSelfCheck();
+      setTestReports((prev) => ({ ...prev, SHOWCASE: report }));
+      engine.play();
+      setNotice(
+        `Витрина запущена (${compiled.duration.toFixed(1)} с). Замечаний проверки: ${report.issues.length} (ожидаются ошибки both_only и занятого слота).`
+      );
+    }
+  }, []);
+
+  const handlePlayStoryPart = useCallback((part: StoryPartFile) => {
+    const raw = JSON.stringify(part, null, 2);
+    const compiled = compileScenarioFromJson(raw);
+    setActiveTestId(`PART_${String(part.part).padStart(2, '0')}`);
+    setJsonText(raw);
+    setTimeline(compiled);
+    const engine = engineRef.current;
+    if (engine) {
+      engine.setTimeline(compiled, true);
+      engine.setControlCameraMode('auto');
+      engine.play();
+    }
+    setNotice(`Часть ${part.part}: «${part.title}» (${compiled.duration.toFixed(1)} с)`);
+  }, []);
+
+  const handleCheckStoryPartEngine = useCallback(async (part: StoryPartFile): Promise<number> => {
+    const engine = engineRef.current;
+    if (!engine) return 0;
+    const compiled = compileScenarioFromJson(JSON.stringify(part));
+    const report = engine.runFullSelfCheck(compiled);
+    return report.issues.length;
+  }, []);
+
+  const handleScoreStoryPartCamera = useCallback(async (part: StoryPartFile): Promise<number> => {
+    const engine = engineRef.current;
+    if (!engine) return 0;
+    const compiled = compileScenarioFromJson(JSON.stringify(part));
+    const report = engine.evaluateTimelineCameras(compiled);
+    return report.averageScore;
+  }, []);
+
+  const handleRecordStoryPart = useCallback(async (part: StoryPartFile): Promise<boolean> => {
+    const engine = engineRef.current;
+    if (!engine) return false;
+    const compiled = compileScenarioFromJson(JSON.stringify(part));
+    const baseId = formatPartFilename(part.part).replace(/\.json$/, '');
+    cancelOfflineRef.current = false;
+    try {
+      const res = await engine.recordTimelineOffline(
+        compiled,
+        baseId,
+        `Часть ${part.part}: ${part.title}`,
+        (p) => setOfflineProgress(p),
+        () => cancelOfflineRef.current,
+        true
+      );
+      if (!res || res.cancelled || !res.ok || !res.blob || !res.url) {
+        setNotice(res?.cancelled ? `Запись части ${part.part} отменена.` : res?.error || `Не удалось записать часть ${part.part}.`);
+        return false;
+      }
+      setLastRecordedVideo({
+        blob: res.blob,
+        url: res.url,
+        filename: res.filename,
+        sizeBytes: res.sizeBytes,
+        durationSec: res.recordedDurationSec,
+        mimeType: res.blob.type || 'video/webm',
+      });
+      setNotice(
+        `Часть ${part.part} записана: ${res.filename} (${res.frameCount} кадров, ${res.recordedDurationSec.toFixed(2)} с, ${(res.sizeBytes / (1024 * 1024)).toFixed(2)} МБ).`
+      );
+      return true;
+    } finally {
+      setOfflineProgress(null);
+      cancelOfflineRef.current = false;
+    }
+  }, []);
+
+  const handleRecordStoryPartsZip = useCallback(
+    async (parts: StoryPartFile[], archiveBaseName: string): Promise<boolean> => {
+      const engine = engineRef.current;
+      if (!engine || parts.length === 0) return false;
+      cancelOfflineRef.current = false;
+      try {
+        const specs = parts.map((p) => ({
+          id: formatPartFilename(p.part).replace(/\.json$/, ''),
+          title: `Часть ${p.part}: ${p.title}`,
+          timeline: compileScenarioFromJson(JSON.stringify(p)),
+        }));
+        const res = await engine.recordPartsBatchZipOffline(
+          specs,
+          archiveBaseName,
+          (p) => setOfflineProgress(p),
+          () => cancelOfflineRef.current,
+          true
+        );
+        if (!res || res.cancelled || !res.ok) {
+          setNotice(res?.cancelled ? 'Пакетная запись отменена.' : res?.error || 'Не удалось собрать ZIP с видео.');
+          return false;
+        }
+        setNotice(
+          `ZIP готов: ${res.zipFilename} (${res.parts.length} частей, ${res.combinedFrames} кадров, ${res.combinedDurationSec.toFixed(2)} с, ${res.encoder}).`
+        );
+        return true;
+      } finally {
+        setOfflineProgress(null);
+        cancelOfflineRef.current = false;
+      }
+    },
+    []
+  );
+
+  const handleChangeCameraOverlay = useCallback((patch: Partial<CameraOverlayOptions>) => {
+    engineRef.current?.setCameraOverlayOptions(patch);
+  }, []);
+
+  const handleEvaluateAllCameras = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    const report = engine.evaluateTimelineCameras();
+    setCameraReport(report);
+    setNotice(
+      `Оценка камеры готова: средняя ${Math.round(report.averageScore * 100)}% (${report.shotCount} планов).`
+    );
+  }, []);
+
+  const handlePlayEmote = useCallback(async (emoteId: string, mirror: boolean, speed = 1.0) => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    const res = await engine.previewEmote(emoteId, { mirror, speed });
+    if (!res.ok) {
+      setNotice(res.error || `Не удалось запустить эмоцию ${emoteId}.`);
+      return;
+    }
+    const sampleJson = JSON.stringify(
+      {
+        actor: 'mark',
+        action: 'emote',
+        args: { name: emoteId, speed, mirror },
+      },
+      null,
+      2
+    );
+    setActiveTestId(`EMOTE_${emoteId}`);
+    setNotice(
+      `Эмоция «${emoteId}»${mirror ? ' (зеркально)' : ''}, скорость ${speed}×. Пример шага: ${sampleJson.replace(/\s+/g, ' ')}`
+    );
+  }, []);
+
+  const handleDiagnoseStoryPart = useCallback(async (part: StoryPartFile): Promise<void> => {
+    const engine = engineRef.current;
+    if (!engine || isExporting) return;
+    setIsExporting(true);
+    try {
+      const partLabel = `part_${String(part.part).padStart(2, '0')}`;
+      const spec: DiagnosticsSceneSpec = {
+        id: partLabel,
+        title: `Часть ${part.part}: ${part.title}`,
+        scenario: part,
+      };
+      const res = await exportDiagnosticsZip(engine, [spec], `last-loaf-${partLabel}`, {
+        includeVideo: true,
+        onStatus: setNotice,
+      });
+      setNotice(
+        `Диагностика ${partLabel} готова (${res.sizeMB.toFixed(1)} МБ${res.videoIncluded ? ', с видео' : ''}).`
+      );
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Ошибка выгрузки диагностики.');
+    } finally {
+      setIsExporting(false);
+    }
+  }, [isExporting]);
+
+  const handleExportDiagnostics = useCallback(async () => {
+    const engine = engineRef.current;
+    if (!engine || isExporting) return;
+    setIsExporting(true);
+    try {
+      const selectedPreset =
+        activeTestId === 'SHOWCASE'
+          ? {
+              id: 'SHOWCASE',
+              title: SHOWCASE_SCENARIO.title ?? 'Витрина предметов',
+              scenario: SHOWCASE_SCENARIO,
+            }
+          : TEST_SCENES.find((p) => p.id === activeTestId) ?? null;
+
+      let spec: DiagnosticsSceneSpec;
+      if (selectedPreset) {
+        spec = {
+          id: selectedPreset.id,
+          title: selectedPreset.title,
+          scenario: selectedPreset.scenario,
+        };
+      } else {
+        spec = {
+          id: 'custom',
+          title: timeline.title,
+          scenario: JSON.parse(jsonText),
+        };
+      }
+
+      const res = await exportDiagnosticsZip(engine, [spec], spec.id, {
+        includeVideo: true,
+        onStatus: (msg) => setNotice(msg),
+      });
+      setNotice(
+        res.ok
+          ? `ZIP диагностики (${spec.id}) скачан: ${res.sizeMB} МБ (${res.tileSizeUsed}px${
+              res.videoIncluded ? ', с video.webm' : ''
+            }).`
+          : 'Не удалось собрать архив диагностики.'
+      );
+    } catch {
+      setNotice('Ошибка при экспорте диагностики.');
+    } finally {
+      setIsExporting(false);
+    }
+  }, [activeTestId, isExporting, jsonText, timeline.title]);
+
+  const handleExportAllDiagnostics = useCallback(async () => {
+    const engine = engineRef.current;
+    if (!engine || isExporting) return;
+    setIsExporting(true);
+    try {
+      const specs: DiagnosticsSceneSpec[] = [
+        ...TEST_SCENES.map((p) => ({ id: p.id, title: p.title, scenario: p.scenario })),
+        {
+          id: 'SHOWCASE',
+          title: SHOWCASE_SCENARIO.title ?? 'Витрина предметов',
+          scenario: SHOWCASE_SCENARIO,
+        },
+      ];
+      const res = await exportDiagnosticsZip(engine, specs, 'all_scenes', {
+        includeVideo: false,
+        onStatus: (msg) => setNotice(msg),
+      });
+      setNotice(
+        res.ok
+          ? `ZIP всех сцен скачан: ${res.sizeMB} МБ (разрешение плиток ${res.tileSizeUsed}px).`
+          : 'Не удалось собрать общий архив диагностики.'
+      );
+    } catch {
+      setNotice('Ошибка при экспорте всех сцен.');
+    } finally {
+      setIsExporting(false);
+    }
+  }, [isExporting]);
+
   return (
     <div className="min-h-screen bg-[#0e1014] text-[#f1f3f5] flex flex-col">
-      {/* Compact single-row studio header */}
       <header className="flex items-center justify-between gap-6 px-5 sm:px-6 py-3.5 border-b border-[#202530] bg-[#111319]">
         <div className="flex items-baseline gap-3 min-w-0">
           <h1 className="text-base sm:text-lg font-semibold tracking-tight text-[#f8fafc] whitespace-nowrap shrink-0">
@@ -232,13 +844,30 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main two-column workspace: 16:9 player on left, JSON scenario editor on right */}
       <main className="flex-1 w-full max-w-[1680px] mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px] gap-5 items-start">
-        {/* Left: Dominant 16:9 viewport + timeline controls + asset switches */}
         <section className="flex flex-col gap-3 min-w-0">
+          <CameraToolbar
+            controlMode={snapshot.cameraControl.controlMode}
+            orbitFollowActor={snapshot.cameraControl.orbitFollowActor}
+            sidePreset={snapshot.cameraControl.sidePreset}
+            sideReference={snapshot.cameraControl.sideReference}
+            showFloorGrid={snapshot.showFloorGrid}
+            showActorOutline={snapshot.showActorOutline}
+            isRecording={snapshot.isRecording}
+            onSelectMode={handleSelectCameraMode}
+            onToggleOrbitFollow={handleToggleOrbitFollow}
+            onSelectSidePreset={handleSelectSidePreset}
+            onSelectSideReference={handleSelectSideReference}
+            onResetCamera={handleResetCamera}
+            onFrameEntireScene={handleFrameEntireScene}
+            onToggleFloorGrid={handleToggleFloorGrid}
+            onToggleActorOutline={handleToggleActorOutline}
+          />
+
           <PlayerViewport
             mountRef={mountRef}
-            activeSubtitle={snapshot.activeSubtitle}
+            isRecording={snapshot.isRecording}
+            recordingElapsedSec={snapshot.recordingElapsedSec}
             contextError={contextError}
           />
 
@@ -246,9 +875,15 @@ export default function App() {
             currentTime={snapshot.currentTime}
             duration={snapshot.duration}
             isPlaying={snapshot.isPlaying}
+            isRecording={snapshot.isRecording || Boolean(offlineProgress)}
+            recordingElapsedSec={offlineProgress ? offlineProgress.elapsedWallSec : snapshot.recordingElapsedSec}
             activeCameraMode={snapshot.activeCameraMode}
             activeTimeOfDay={snapshot.activeTimeOfDay}
-            activeActionLabel={snapshot.activeActionLabel}
+            activeActionLabel={
+              offlineProgress
+                ? `Рендер ${offlineProgress.overallFramesDone}/${offlineProgress.overallTotalFrames} (${Math.round(offlineProgress.percent)}%)`
+                : snapshot.activeActionLabel
+            }
             cameraMarkers={cameraMarkers}
             onPlayPause={handlePlayPause}
             onRestart={handleRestart}
@@ -256,28 +891,115 @@ export default function App() {
             onRecordClick={handleRecordClick}
           />
 
+          {lastRecordedVideo && (
+            <div className="bg-[#14171e] border border-amber-500/40 rounded-md p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs text-[#e5e7eb] space-x-2">
+                  <span className="font-semibold text-amber-300">Готовая запись</span>
+                  <span className="text-[#9ca3af] font-mono">
+                    {lastRecordedVideo.filename.endsWith('.mp4') ? 'MP4' : 'WebM'} ·{' '}
+                    {(lastRecordedVideo.sizeBytes / (1024 * 1024)).toFixed(2)} МБ ·{' '}
+                    {lastRecordedVideo.durationSec.toFixed(1)} с
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={lastRecordedVideo.url}
+                    download={lastRecordedVideo.filename}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-amber-500 hover:bg-amber-400 text-[#111318] text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Скачать видео</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleDismissRecording}
+                    className="p-1.5 rounded-sm bg-[#202530] hover:bg-[#2b3140] border border-[#2f3646] text-[#9ca3af] hover:text-[#e5e7eb] cursor-pointer"
+                    title="Закрыть и очистить"
+                    aria-label="Закрыть запись"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              <video
+                src={lastRecordedVideo.url}
+                controls
+                playsInline
+                className="w-full max-h-64 bg-black rounded-sm"
+              />
+              <p className="text-[11px] text-[#8b95a7]">
+                Если кнопка скачивания заблокирована браузером, нажмите на видео правой кнопкой мыши (или меню ⋮ в плеере) → «Сохранить видео как…».
+              </p>
+            </div>
+          )}
+
           <AssetToolbar
             selectedPackId={selectedPackId}
             customPackName={customPackName}
+            armModel={armModel}
             activeTimeOfDay={snapshot.activeTimeOfDay}
             activeMapName={activeMapName}
             onSelectBuiltInPack={handleSelectBuiltInPack}
             onUploadTextureFolder={handleUploadTextureFolder}
             onUploadSkin={handleUploadSkin}
+            onSelectArmModel={handleSelectArmModel}
             onUploadMapJson={handleUploadMapJson}
             onSelectTimeOfDay={handleSelectTimeOfDay}
           />
         </section>
 
-        {/* Right: JSON editor, warnings list, and reference */}
         <ScenarioPanel
+          activeTab={rightTab}
+          onChangeTab={setRightTab}
           jsonText={jsonText}
           warnings={allWarnings}
+          selfCheck={selfCheck}
+          actorSlots={snapshot.actorSlots}
+          slotWarnings={snapshot.slotWarnings}
+          sceneItems={snapshot.sceneItems}
+          activeTestId={activeTestId}
+          testReports={testReports}
           notice={notice}
+          isExporting={isExporting}
+          gripItemId={gripItemId}
+          gripProfileName={gripProfileName}
+          gripProfile={gripProfile}
+          gripStackCount={gripStackCount}
+          showGripMarker={snapshot.showGripMarker}
+          gripReport={gripReport}
+          onSelectGripItem={handleSelectGripItem}
+          onSelectGripProfile={handleSelectGripProfile}
+          onChangeGripProfile={handleChangeGripProfile}
+          onChangeGripStackCount={handleChangeGripStackCount}
+          onToggleGripMarker={handleToggleGripMarker}
+          onRunGripSelfCheck={handleRunGripSelfCheck}
+          onLaunchShowcase={handleLaunchShowcase}
+          onExportDiagnostics={handleExportDiagnostics}
+          onExportAllDiagnostics={handleExportAllDiagnostics}
+          onNotice={setNotice}
           onJsonChange={setJsonText}
           onApply={handleApplyScenario}
           onLoadSample={handleLoadSample}
           onFormat={handleFormatJson}
+          onRunFullCheck={handleRunFullCheck}
+          onDownloadReport={handleDownloadReport}
+          onSelectTestScene={handleSelectTestScene}
+          onRunAllTests={handleRunAllTests}
+          onPlayStoryPart={handlePlayStoryPart}
+          onCheckStoryPartEngine={handleCheckStoryPartEngine}
+          onScoreStoryPartCamera={handleScoreStoryPartCamera}
+          onRecordStoryPart={handleRecordStoryPart}
+          onRecordStoryPartsZip={handleRecordStoryPartsZip}
+          onCancelOfflineRecord={handleCancelOfflineRecord}
+          offlineProgress={offlineProgress}
+          onDiagnoseStoryPart={handleDiagnoseStoryPart}
+          cameraOverlay={snapshot.cameraOverlay}
+          liveCameraEval={snapshot.liveCameraEval}
+          cameraReport={cameraReport}
+          onChangeCameraOverlay={handleChangeCameraOverlay}
+          onEvaluateAllCameras={handleEvaluateAllCameras}
+          onPlayEmote={handlePlayEmote}
         />
       </main>
     </div>

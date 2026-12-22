@@ -1,0 +1,109 @@
+{
+  "name": "shy_fidget",
+  "author": "StoryPlayer CC0",
+  "description": "Покачивание корпуса с опущенным взглядом",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 48,
+    "returnTick": 38,
+    "stopTick": 50,
+    "isLoop": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "roll": 0
+        },
+        "head": {
+          "pitch": 0.2,
+          "yaw": 0
+        },
+        "rightArm": {
+          "pitch": -0.35,
+          "roll": 0.18
+        },
+        "leftArm": {
+          "pitch": -0.35,
+          "roll": -0.18
+        }
+      },
+      {
+        "tick": 12,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "roll": 0.08
+        },
+        "head": {
+          "pitch": 0.28,
+          "yaw": -0.25
+        },
+        "rightArm": {
+          "pitch": -0.5,
+          "roll": 0.22
+        },
+        "leftArm": {
+          "pitch": -0.42,
+          "roll": -0.22
+        }
+      },
+      {
+        "tick": 24,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "roll": -0.08
+        },
+        "head": {
+          "pitch": 0.28,
+          "yaw": 0.25
+        },
+        "rightArm": {
+          "pitch": -0.42,
+          "roll": 0.22
+        },
+        "leftArm": {
+          "pitch": -0.5,
+          "roll": -0.22
+        }
+      },
+      {
+        "tick": 36,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "roll": 0.06
+        },
+        "head": {
+          "pitch": 0.25,
+          "yaw": -0.16
+        },
+        "rightArm": {
+          "pitch": -0.45,
+          "roll": 0.2
+        },
+        "leftArm": {
+          "pitch": -0.45,
+          "roll": -0.2
+        }
+      },
+      {
+        "tick": 48,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "roll": 0
+        },
+        "head": {
+          "pitch": 0,
+          "yaw": 0
+        },
+        "rightArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "leftArm": {
+          "pitch": 0,
+          "roll": 0
+        }
+      }
+    ]
+  }
+}

@@ -1,15 +1,84 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createMinecraftActor } from '../actors/createMinecraftActor';
-import { loadSkinTextureFromFile } from '../actors/skinGenerator';
-import type { MinecraftActor } from '../actors/types';
+import { loadSkinDataFromFile, loadSkinDataFromUrl } from '../actors/skinGenerator';
+import type { MinecraftActor, SkinArmModel } from '../actors/types';
 import { ANIMATIONS, type AnimationContext } from '../animations';
-import { StoryCameraController, type CameraMode } from '../camera/cameraController';
+import {
+  StoryCameraController,
+  type CameraCommand,
+  type CameraControlState,
+  type CameraMode,
+  type ControlCameraMode,
+  type SideReference,
+  type SideViewPreset,
+} from '../camera/cameraController';
+import { resolveAutoDirectorCommand } from '../camera-director/autoDirector';
+import {
+  buildAxisSideSign,
+  evaluateCameraPose,
+  gradeForScore,
+  inferShotFromContext,
+} from '../camera-director/metrics';
+import { drawCameraDirectorOverlay } from '../camera-director/overlay';
+import { searchBestCameras } from '../camera-director/search';
+import type {
+  CameraFrameEvaluation,
+  CameraOverlayOptions,
+  CameraShotReportEntry,
+  MomentMood,
+  PreviousShotState,
+  ShotSizePreset,
+  StoryCameraReport,
+} from '../camera-director/types';
+import { cameraWeightsStore } from '../camera-director/weightsStore';
+import {
+  SelfCheckMonitor,
+  type SelfCheckReport,
+  type SelfCheckState,
+} from '../diagnostics/selfCheck';
+import { applyGripProfileToActor, enforceSingleMeshInSlot, syncPrimaryHeldPointer } from '../animations/pickUp';
+import { applyPropLightTint, buildDataItem, type BuiltItemHandle } from '../props/buildItem';
+import { gripStore } from '../props/gripStore';
+import {
+  CHARACTER_SLOT_IDS,
+  createEmptySlotsState,
+  type CharacterSlotsState,
+  type GripProfile,
+} from '../props/gripTypes';
+import {
+  OFFLINE_HEIGHT,
+  OFFLINE_WIDTH,
+  recordPartOffline,
+  recordPartsCombinedToZip,
+  triggerBlobDownload,
+  type OfflinePartSpec,
+  type OfflineRecordResult,
+  type OfflineRenderProgress,
+  type OfflineZipResult,
+} from '../recorder/offlineRecorder';
+import {
+  createVideoRecorder,
+  drawSubtitlesOnCanvas,
+  type RecordedVideoResult,
+  type VideoRecorderController,
+} from '../recorder/videoRecorder';
+import { emoteLibraryStore } from '../emotes';
+import { compileScenarioFromJson } from '../scenario-runner/compileScenario';
 import type { CompiledTimeline, TimelineSubtitle } from '../scenario-runner/types';
 import { buildWorld } from '../world/buildWorld';
 import { ROOM_01 } from '../world/maps/room01';
-import { createBuiltInTexturePack } from '../world/texturePacks';
-import type { RoomMapData, TexturePack, TimeOfDay, WorldBuildResult } from '../world/types';
+import { SHOWCASE_RACK_SPOTS } from '../world/maps/showcaseMap';
+import { BUILT_IN_MAPS } from '../world/maps/testMaps';
+import { createBuiltInTexturePack, loadBundledFinlandPack } from '../world/texturePacks';
+import type {
+  RoomMapData,
+  TexturePack,
+  TimeOfDay,
+  WorldBuildResult,
+  WorldPropHandle,
+} from '../world/types';
+
+export const BUNDLED_MARK_SKIN_URL = '/assets/aistudio/steve_0e3dbe8a.png';
 
 export interface EngineSnapshot {
   currentTime: number;
@@ -17,15 +86,38 @@ export interface EngineSnapshot {
   isPlaying: boolean;
   activeSubtitle: TimelineSubtitle | null;
   activeCameraMode: CameraMode;
+  cameraControl: CameraControlState;
+  showFloorGrid: boolean;
+  showActorOutline: boolean;
   activeSceneId: string;
   activeTimeOfDay: TimeOfDay;
   activeActionLabel: string | null;
+  activeExpression: string;
+  isRecording: boolean;
+  recordingElapsedSec: number;
+  actorSlots: CharacterSlotsState;
+  slotWarnings: string[];
+  sceneItems: Array<{ itemId: string; location: string; visible: boolean }>;
+  showGripMarker: boolean;
+  lightStats: {
+    sourceCount: number;
+    maxBlockLight: number;
+    maxSkyLight: number;
+    activeFlickers: number;
+  };
+  cameraOverlay: CameraOverlayOptions;
+  liveCameraEval: CameraFrameEvaluation | null;
 }
 
 export interface StoryPlayerEngineCallbacks {
   onSnapshot: (snapshot: EngineSnapshot) => void;
   onWorldWarnings: (warnings: string[]) => void;
+  onSelfCheckUpdate: (state: SelfCheckState) => void;
+  onArmModelDetected?: (model: SkinArmModel) => void;
+  onMapChanged?: (mapName: string) => void;
+  onRecordingFinished?: (result: RecordedVideoResult) => void;
   onContextError?: (message: string | null) => void;
+  onGripEditorOffsetDrag?: (nextOffset: [number, number, number]) => void;
 }
 
 const _tmpVec = new THREE.Vector3();
@@ -49,24 +141,70 @@ export class StoryPlayerEngine {
   private callbacks: StoryPlayerEngineCallbacks;
   private isSoftwareGl: boolean;
   private renderer: THREE.WebGLRenderer;
+  private displayCanvas: HTMLCanvasElement;
+  private displayCtx: CanvasRenderingContext2D;
+  private recorder: VideoRecorderController;
   private scene: THREE.Scene;
   private cameraCtrl: StoryCameraController;
   private world: WorldBuildResult;
   private currentPack: TexturePack;
   private currentMap: RoomMapData = ROOM_01;
   private actors = new Map<string, MinecraftActor>();
+  private dataItems = new Map<string, BuiltItemHandle>();
   private timeline: CompiledTimeline;
+  private selfCheck = new SelfCheckMonitor();
 
   private isPlaying = false;
   private currentTime = 0;
   private lastAppliedTimeOfDay: TimeOfDay = 'night';
+  private lastAppliedSceneId: string | null = null;
   private lastFrameTimestamp = 0;
   private frameId = 0;
   private disposed = false;
   private lastSnapshotEmit = 0;
+  private lastCheckEmit = 0;
   private pendingSnapCamera = true;
   private resizeObserver: ResizeObserver;
-  private envRenderTarget: THREE.WebGLRenderTarget;
+  private activeBlinkAlpha = 0;
+  private floorGrid: THREE.GridHelper | null = null;
+  private actorOutline: THREE.Box3Helper | null = null;
+  private actorOutlineBox = new THREE.Box3();
+  private showFloorGrid = false;
+  private showActorOutline = false;
+  private pressedKeys = new Set<string>();
+  private dragState: { button: number; lastX: number; lastY: number; shift?: boolean } | null = null;
+  private preRecordControlMode: ControlCameraMode | null = null;
+  private gripEditorActive = false;
+  private gripEditorItemId = 'sword';
+  private gripEditorProfile: GripProfile | null = null;
+  private gripEditorStackCount = 1;
+  private showGripMarker = false;
+  private itemAnchorMarker: THREE.Mesh | null = null;
+  private unsubscribeGripStore: (() => void) | null = null;
+  private skinDataCache: {
+    canvas: HTMLCanvasElement;
+    width: number;
+    height: number;
+    isLegacy64x32: boolean;
+    detectedArmModel: SkinArmModel;
+  } | null = null;
+  private lastLightShifts = new Map<string, { level: number; color?: string }>();
+  private cameraOverlayOptions: CameraOverlayOptions = {
+    enabled: false,
+    showBoxes: true,
+    showThirds: true,
+    showSymmetry: true,
+    showMetrics: true,
+  };
+  private liveCameraEval: CameraFrameEvaluation | null = null;
+  private lastCameraEvalEmit = 0;
+  private resolvedAutoCues = new Map<string, CameraCommand>();
+  private activeCameraEvalFocus: { focus: string[]; mood: MomentMood; shot?: ShotSizePreset } = {
+    focus: ['mark'],
+    mood: 'calm',
+    shot: undefined,
+  };
+  private offlineRecordingActive = false;
 
   constructor(
     container: HTMLElement,
@@ -81,33 +219,41 @@ export class StoryPlayerEngine {
     const width = Math.max(320, container.clientWidth || 800);
     const height = Math.max(180, container.clientHeight || 450);
 
+    // Offscreen WebGL canvas — composited onto the single visible 2D displayCanvas with burned-in subtitles!
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer: false,
+      preserveDrawingBuffer: true,
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMapping = THREE.NoToneMapping; // Authentic Minecraft color accuracy
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Strictly NO real-time shadows (Minecraft flood-fill vertex lighting + AO only!)
+    this.renderer.shadowMap.enabled = false;
     this.renderer.setSize(width, height, false);
-    this.renderer.domElement.style.width = '100%';
-    this.renderer.domElement.style.height = '100%';
-    this.renderer.domElement.style.display = 'block';
-    container.appendChild(this.renderer.domElement);
 
-    // Handle WebGL context loss safely
+    // Single visible output canvas inside viewport (draws 3D + sit/stand blink + subtitles)
+    this.displayCanvas = document.createElement('canvas');
+    this.displayCanvas.width = width;
+    this.displayCanvas.height = height;
+    this.displayCanvas.style.width = '100%';
+    this.displayCanvas.style.height = '100%';
+    this.displayCanvas.style.display = 'block';
+    this.displayCtx = this.displayCanvas.getContext('2d')!;
+    container.appendChild(this.displayCanvas);
+
+    this.recorder = createVideoRecorder({
+      sourceCanvas: this.renderer.domElement,
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      filenamePrefix: 'minecraft-story',
+    });
+
     this.renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost, false);
     this.renderer.domElement.addEventListener('webglcontextrestored', this.handleContextRestored, false);
 
     this.scene = new THREE.Scene();
-    const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
-    this.envRenderTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
-    this.scene.environment = this.envRenderTarget.texture;
-    pmremGenerator.dispose();
-
     this.currentPack = createBuiltInTexturePack('classic');
     this.world = buildWorld(this.currentMap, this.currentPack, this.scene, this.isSoftwareGl);
     this.callbacks.onWorldWarnings(this.world.warnings);
@@ -116,17 +262,85 @@ export class StoryPlayerEngine {
     this.cameraCtrl.configureRoom(this.world.bounds, this.world.defaultWideCamera);
 
     this.ensureActors(initialTimeline.actorIds);
-    this.evaluateTimeline(0, 0, true);
+    this.rebuildFloorGrid();
+    this.actorOutlineBox.setFromCenterAndSize(
+      new THREE.Vector3(0, 0.9, 0),
+      new THREE.Vector3(0.6, 1.8, 0.6)
+    );
+    this.actorOutline = new THREE.Box3Helper(this.actorOutlineBox, 0xfbbf24);
+    this.actorOutline.visible = this.showActorOutline;
+    this.scene.add(this.actorOutline);
 
-    if (!this.isSoftwareGl) {
-      this.renderer.compile(this.scene, this.cameraCtrl.camera);
-    }
+    this.displayCanvas.addEventListener('pointerdown', this.handlePointerDown);
+    this.displayCanvas.addEventListener('wheel', this.handleWheel, { passive: false });
+    this.displayCanvas.addEventListener('contextmenu', this.handleContextMenu);
+    window.addEventListener('pointermove', this.handlePointerMove);
+    window.addEventListener('pointerup', this.handlePointerUp);
+    window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('keyup', this.handleKeyUp);
+    window.addEventListener('blur', this.handleWindowBlur);
+
+    this.selfCheck.reset(initialTimeline.warnings);
+    this.evaluateTimeline(0, 0, true);
+    this.renderFrameToCanvases();
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(container);
 
+    // Subscribe to live grip updates (e.g. from grips.json import or editor sliders)
+    this.unsubscribeGripStore = gripStore.subscribe(() => {
+      if (this.disposed) return;
+      if (this.gripEditorActive && this.gripEditorProfile) {
+        this.applyGripEditorState();
+      } else {
+        this.evaluateTimeline(this.currentTime, 0, true);
+        this.renderFrameToCanvases();
+      }
+      this.emitSnapshot(true);
+    });
+
+    void this.loadInitialBundledAssets();
+
     this.emitSnapshot(true);
+    this.callbacks.onSelfCheckUpdate(this.selfCheck.getState());
     this.scheduleNextFrame();
+  }
+
+  private async loadInitialBundledAssets(): Promise<void> {
+    try {
+      const finlandPack = await loadBundledFinlandPack();
+      if (!this.disposed) {
+        this.setTexturePack(finlandPack);
+      } else {
+        finlandPack.dispose();
+      }
+    } catch {
+      // Fallback procedural pack already active
+    }
+
+    try {
+      const skinData = await loadSkinDataFromUrl(BUNDLED_MARK_SKIN_URL);
+      if (!this.disposed) {
+        this.skinDataCache = skinData;
+        const mark = this.actors.get('mark') ?? this.actors.values().next().value;
+        if (mark) {
+          mark.applySkinSource(
+            skinData.canvas,
+            skinData.width,
+            skinData.height,
+            skinData.isLegacy64x32,
+            skinData.detectedArmModel
+          );
+          this.callbacks.onArmModelDetected?.(skinData.detectedArmModel);
+        }
+      }
+    } catch {
+      // Procedural skin already active
+    }
+
+    await gripStore.loadFromPublicGripsJson();
+    await cameraWeightsStore.load();
+    await emoteLibraryStore.loadIndex();
   }
 
   private handleContextLost = (event: Event) => {
@@ -137,7 +351,7 @@ export class StoryPlayerEngine {
 
   private handleContextRestored = () => {
     this.callbacks.onContextError?.(null);
-    this.renderer.render(this.scene, this.cameraCtrl.camera);
+    this.renderFrameToCanvases();
   };
 
   private handleResize(): void {
@@ -145,17 +359,395 @@ export class StoryPlayerEngine {
     const width = Math.max(160, this.container.clientWidth);
     const height = Math.max(90, this.container.clientHeight);
     this.renderer.setSize(width, height, false);
+    this.displayCanvas.width = width;
+    this.displayCanvas.height = height;
     this.cameraCtrl.resize(width / height);
+    this.renderFrameToCanvases();
   }
 
   public getCanvas(): HTMLCanvasElement {
-    return this.renderer.domElement;
+    return this.displayCanvas;
+  }
+
+  public getAudioInputNode(): MediaStreamAudioDestinationNode | null {
+    return this.recorder.getAudioInputNode();
+  }
+
+  public isRecordingSupported(): boolean {
+    return this.recorder.isSupported;
+  }
+
+  public clearLastRecording(): void {
+    this.recorder.clearLastRecording();
+  }
+
+  public startRecording(): { ok: boolean; error?: string } {
+    if (!this.recorder.isSupported) {
+      return { ok: false, error: 'Браузер не поддерживает запись WebM (MediaRecorder.captureStream).' };
+    }
+    this.preRecordControlMode = this.cameraCtrl.getControlState().controlMode;
+    this.pressedKeys.clear();
+    this.dragState = null;
+    this.cameraCtrl.setControlMode('auto', this.getPrimaryActor());
+    this.currentTime = 0;
+    this.pendingSnapCamera = true;
+    this.selfCheck.reset(this.timeline.warnings);
+    this.evaluateTimeline(0, 0, true);
+    const res = this.recorder.start();
+    if (!res.ok) {
+      if (this.preRecordControlMode !== null) {
+        this.cameraCtrl.setControlMode(this.preRecordControlMode, this.getPrimaryActor());
+        this.preRecordControlMode = null;
+      }
+      return res;
+    }
+    this.isPlaying = true;
+    this.lastFrameTimestamp = performance.now();
+    this.renderFrameToCanvases();
+    this.emitSnapshot(true);
+    return { ok: true };
+  }
+
+  public async stopRecording(): Promise<RecordedVideoResult> {
+    if (!this.recorder.isRecording()) {
+      return { ok: false, downloaded: false, video: null, error: 'Нет активной записи.' };
+    }
+    const result = await this.recorder.stopAndDownload();
+    this.isPlaying = false;
+    if (this.preRecordControlMode !== null) {
+      this.cameraCtrl.setControlMode(this.preRecordControlMode, this.getPrimaryActor());
+      this.preRecordControlMode = null;
+      this.updateCameraAndRedraw();
+    }
+    this.emitSnapshot(true);
+    this.callbacks.onRecordingFinished?.(result);
+    return result;
+  }
+
+  private getPrimaryActor(): MinecraftActor | null {
+    return this.actors.get('mark') ?? this.actors.values().next().value ?? null;
+  }
+
+  private rebuildFloorGrid(): void {
+    if (this.floorGrid) {
+      this.scene.remove(this.floorGrid);
+      this.floorGrid.geometry.dispose();
+      const mat = this.floorGrid.material;
+      if (Array.isArray(mat)) {
+        mat.forEach((m) => m.dispose());
+      } else {
+        mat.dispose();
+      }
+      this.floorGrid = null;
+    }
+    const dx = this.world.bounds.maxX - this.world.bounds.minX;
+    const dz = this.world.bounds.maxZ - this.world.bounds.minZ;
+    const size = Math.max(4, Math.ceil(Math.max(dx, dz)) + 1);
+    const grid = new THREE.GridHelper(size, size, 0xf59e0b, 0x3b4456);
+    grid.position.set(
+      (this.world.bounds.minX + this.world.bounds.maxX) * 0.5,
+      this.world.spawnPoint.y + 0.025,
+      (this.world.bounds.minZ + this.world.bounds.maxZ) * 0.5
+    );
+    grid.visible = this.showFloorGrid;
+    this.floorGrid = grid;
+    this.scene.add(grid);
+  }
+
+  private updateCameraAndRedraw(): void {
+    this.cameraCtrl.update(0.016, this.actors, this.resolveTarget, true);
+    this.renderFrameToCanvases();
+  }
+
+  private handleContextMenu = (e: MouseEvent) => {
+    const mode = this.cameraCtrl.getControlState().controlMode;
+    if (mode === 'orbit' || mode === 'free') {
+      e.preventDefault();
+    }
+  };
+
+  private handlePointerDown = (e: PointerEvent) => {
+    if (this.recorder.isRecording()) return;
+    const mode = this.cameraCtrl.getControlState().controlMode;
+    if (mode !== 'orbit' && mode !== 'free' && !this.gripEditorActive) return;
+    this.dragState = {
+      button: e.button,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      shift: e.shiftKey,
+    };
+  };
+
+  private handlePointerMove = (e: PointerEvent) => {
+    if (!this.dragState || this.recorder.isRecording()) return;
+    const dx = e.clientX - this.dragState.lastX;
+    const dy = e.clientY - this.dragState.lastY;
+    this.dragState.lastX = e.clientX;
+    this.dragState.lastY = e.clientY;
+
+    // Shift + drag inside Grip Editor drags item offset directly in real time!
+    if (this.gripEditorActive && this.gripEditorProfile && (e.shiftKey || this.dragState.shift)) {
+      const next: [number, number, number] = [...this.gripEditorProfile.offset];
+      if (this.dragState.button === 2 || this.dragState.button === 1) {
+        next[2] = Number((next[2] - dy * 0.004).toFixed(3));
+      } else {
+        next[0] = Number((next[0] + dx * 0.003).toFixed(3));
+        next[1] = Number((next[1] - dy * 0.003).toFixed(3));
+      }
+      this.gripEditorProfile = { ...this.gripEditorProfile, offset: next };
+      this.applyGripEditorState();
+      this.callbacks.onGripEditorOffsetDrag?.(next);
+      return;
+    }
+
+    const mode = this.cameraCtrl.getControlState().controlMode;
+    if (mode === 'orbit') {
+      if (this.dragState.button === 0) {
+        this.cameraCtrl.orbitRotate(dx, dy);
+      } else if (this.dragState.button === 2 || this.dragState.button === 1) {
+        this.cameraCtrl.orbitPan(dx, dy);
+      }
+      this.updateCameraAndRedraw();
+    } else if (mode === 'free' && this.dragState.button === 0) {
+      this.cameraCtrl.freeRotate(dx, dy);
+      this.updateCameraAndRedraw();
+    }
+  };
+
+  private handlePointerUp = () => {
+    this.dragState = null;
+  };
+
+  private handleWheel = (e: WheelEvent) => {
+    if (this.recorder.isRecording()) return;
+    if (this.cameraCtrl.getControlState().controlMode !== 'orbit') return;
+    e.preventDefault();
+    this.cameraCtrl.orbitZoom(e.deltaY);
+    this.updateCameraAndRedraw();
+  };
+
+  private handleKeyDown = (e: KeyboardEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT' || target.tagName === 'SELECT')
+    ) {
+      return;
+    }
+    this.pressedKeys.add(e.code);
+  };
+
+  private handleKeyUp = (e: KeyboardEvent) => {
+    this.pressedKeys.delete(e.code);
+  };
+
+  private handleWindowBlur = () => {
+    this.pressedKeys.clear();
+    this.dragState = null;
+  };
+
+  public setControlCameraMode(mode: ControlCameraMode): void {
+    if (this.recorder.isRecording() && mode !== 'auto') return;
+    this.cameraCtrl.setControlMode(mode, this.getPrimaryActor());
+    this.updateCameraAndRedraw();
+    this.emitSnapshot(true);
+  }
+
+  public setOrbitFollowActor(follow: boolean): void {
+    this.cameraCtrl.setOrbitFollowActor(follow);
+    this.updateCameraAndRedraw();
+    this.emitSnapshot(true);
+  }
+
+  public setSidePreset(preset: SideViewPreset): void {
+    this.cameraCtrl.setSidePreset(preset);
+    this.updateCameraAndRedraw();
+    this.emitSnapshot(true);
+  }
+
+  public setSideReference(ref: SideReference): void {
+    this.cameraCtrl.setSideReference(ref);
+    this.updateCameraAndRedraw();
+    this.emitSnapshot(true);
+  }
+
+  public applyTestSceneOrbit(): void {
+    if (this.recorder.isRecording()) return;
+    this.cameraCtrl.applyTestSceneOrbit(this.getPrimaryActor());
+    this.updateCameraAndRedraw();
+    this.emitSnapshot(true);
+  }
+
+  public resetCamera(): void {
+    if (this.recorder.isRecording()) return;
+    this.cameraCtrl.resetCamera(this.getPrimaryActor());
+    this.updateCameraAndRedraw();
+    this.emitSnapshot(true);
+  }
+
+  public frameEntireScene(): void {
+    if (this.recorder.isRecording()) return;
+    this.cameraCtrl.frameEntireScene();
+    this.updateCameraAndRedraw();
+    this.emitSnapshot(true);
+  }
+
+  public setShowFloorGrid(show: boolean): void {
+    this.showFloorGrid = show;
+    if (this.floorGrid) {
+      this.floorGrid.visible = show;
+    }
+    this.renderFrameToCanvases();
+    this.emitSnapshot(true);
+  }
+
+  public setShowActorOutline(show: boolean): void {
+    this.showActorOutline = show;
+    if (this.actorOutline) {
+      this.actorOutline.visible = show;
+      const primary = this.getPrimaryActor();
+      if (show && primary) {
+        this.actorOutlineBox.setFromObject(primary.root);
+      }
+    }
+    this.renderFrameToCanvases();
+    this.emitSnapshot(true);
+  }
+
+  public setGripMarkerVisible(visible: boolean): void {
+    this.showGripMarker = visible;
+    for (const actor of this.actors.values()) {
+      actor.setGripMarkersVisible(visible);
+    }
+    if (this.itemAnchorMarker) {
+      this.itemAnchorMarker.visible = visible && this.gripEditorActive;
+    }
+    this.renderFrameToCanvases();
+    this.emitSnapshot(true);
+  }
+
+  public enterGripEditor(itemId: string, profile: GripProfile, stackCount = 1): void {
+    this.gripEditorActive = true;
+    this.gripEditorItemId = itemId;
+    this.gripEditorProfile = profile;
+    this.gripEditorStackCount = stackCount;
+    this.isPlaying = false;
+    this.lastAppliedTimeOfDay = 'day';
+    this.world.updateTimeOfDay('day');
+    this.applyGripEditorState();
+    this.cameraCtrl.applyTestSceneOrbit(this.getPrimaryActor());
+    this.updateCameraAndRedraw();
+    this.emitSnapshot(true);
+  }
+
+  public updateGripEditorPreview(itemId: string, profile: GripProfile, stackCount = 1): void {
+    this.gripEditorItemId = itemId;
+    this.gripEditorProfile = profile;
+    this.gripEditorStackCount = stackCount;
+    if (!this.gripEditorActive) return;
+    this.applyGripEditorState();
+    this.renderFrameToCanvases();
+    this.emitSnapshot(true);
+  }
+
+  public exitGripEditor(): void {
+    if (!this.gripEditorActive) return;
+    this.gripEditorActive = false;
+    this.gripEditorProfile = null;
+    if (this.itemAnchorMarker) {
+      this.itemAnchorMarker.parent?.remove(this.itemAnchorMarker);
+      this.itemAnchorMarker.visible = false;
+    }
+    this.evaluateTimeline(this.currentTime, 0, true);
+    this.renderFrameToCanvases();
+    this.emitSnapshot(true);
+  }
+
+  private applyGripEditorState(): void {
+    const profile = this.gripEditorProfile;
+    if (!profile) return;
+    this.resetWorldAndActors();
+    const actor = this.getPrimaryActor();
+    if (!actor) return;
+
+    const sp = this.world.spawnPoint;
+    actor.resetPose(sp.x, sp.y, sp.z, 0);
+    actor.setExpression('neutral', false);
+    actor.setGripMarkersVisible(this.showGripMarker);
+
+    const ctx: AnimationContext = {
+      elapsedTime: 0,
+      props: this.world.props,
+      resolveTarget: this.resolveTarget,
+      chairTarget: this.world.chairTarget,
+      seats: this.world.seats,
+      colliders: this.world.colliders,
+      bounds: this.world.bounds,
+      walkableSurfaceY: this.currentMap.walkableSurfaceY,
+      ensureItemProp: this.ensureItemProp,
+      setBreadBites: this.setBreadBites,
+      setItemStackCount: this.setItemStackCount,
+    };
+
+    const prop = applyGripProfileToActor(
+      actor,
+      this.gripEditorItemId,
+      profile,
+      ctx,
+      this.gripEditorStackCount
+    );
+
+    if (profile.hand === 'right') {
+      actor.slotState.right_hand = {
+        itemId: this.gripEditorItemId,
+        count: this.gripEditorStackCount,
+        profileName: profile.name,
+      };
+    } else if (profile.hand === 'left') {
+      actor.slotState.left_hand = {
+        itemId: this.gripEditorItemId,
+        count: this.gripEditorStackCount,
+        profileName: profile.name,
+      };
+    } else {
+      actor.slotState.right_hand = {
+        itemId: this.gripEditorItemId,
+        count: this.gripEditorStackCount,
+        profileName: profile.name,
+      };
+      actor.slotState.left_hand = {
+        itemId: this.gripEditorItemId,
+        count: this.gripEditorStackCount,
+        profileName: profile.name,
+        occupiedByBothFrom: 'right_hand',
+      };
+    }
+    syncPrimaryHeldPointer(actor);
+
+    if (prop) {
+      if (!this.itemAnchorMarker) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, depthTest: false });
+        this.itemAnchorMarker = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.055), mat);
+        this.itemAnchorMarker.renderOrder = 1000;
+      }
+      prop.mesh.add(this.itemAnchorMarker);
+      this.itemAnchorMarker.position.set(
+        profile.itemAnchor[0],
+        profile.itemAnchor[1],
+        profile.itemAnchor[2]
+      );
+      this.itemAnchorMarker.visible = this.showGripMarker;
+    }
+
+    const s = this.world.sampleLightAt(actor.root.position.x, actor.root.position.y + 1.0, actor.root.position.z);
+    actor.setLightTint(Math.max(0.85, s.r), Math.max(0.85, s.g), Math.max(0.85, s.b));
   }
 
   public play(): void {
     if (this.currentTime >= this.timeline.duration) {
       this.currentTime = 0;
       this.pendingSnapCamera = true;
+      this.selfCheck.reset(this.timeline.warnings);
     }
     this.isPlaying = true;
     this.lastFrameTimestamp = performance.now();
@@ -165,6 +757,7 @@ export class StoryPlayerEngine {
   public pause(): void {
     this.isPlaying = false;
     this.emitSnapshot(true);
+    this.callbacks.onSelfCheckUpdate(this.selfCheck.getState());
   }
 
   public restart(): void {
@@ -172,20 +765,37 @@ export class StoryPlayerEngine {
     this.pendingSnapCamera = true;
     this.isPlaying = true;
     this.lastFrameTimestamp = performance.now();
+    this.disposeDynamicItemsForReset();
+    this.selfCheck.reset(this.timeline.warnings);
     this.evaluateTimeline(0, 0, true);
+    this.renderFrameToCanvases();
     this.emitSnapshot(true);
+    this.callbacks.onSelfCheckUpdate(this.selfCheck.getState());
   }
 
   public seek(timeSec: number): void {
     this.currentTime = THREE.MathUtils.clamp(timeSec, 0, this.timeline.duration);
     this.pendingSnapCamera = true;
     this.evaluateTimeline(this.currentTime, 0, true);
+    this.renderFrameToCanvases();
     this.emitSnapshot(true);
+  }
+
+  public getCurrentTimeline(): CompiledTimeline {
+    return this.timeline;
   }
 
   public setTimeline(timeline: CompiledTimeline, autoReset = true): void {
     this.timeline = timeline;
+    this.resolvedAutoCues.clear();
+    this.disposeDynamicItemsForReset();
+    this.lastAppliedSceneId = null;
+    const targetMapId = timeline.scenes[0]?.map;
+    if (targetMapId && BUILT_IN_MAPS[targetMapId] && this.currentMap.id !== targetMapId) {
+      this.setMap(BUILT_IN_MAPS[targetMapId]);
+    }
     this.ensureActors(timeline.actorIds);
+    this.selfCheck.reset(timeline.warnings);
     if (autoReset) {
       this.currentTime = 0;
       this.pendingSnapCamera = true;
@@ -193,7 +803,60 @@ export class StoryPlayerEngine {
       this.currentTime = Math.min(this.currentTime, timeline.duration);
     }
     this.evaluateTimeline(this.currentTime, 0, true);
+    this.renderFrameToCanvases();
     this.emitSnapshot(true);
+    this.callbacks.onSelfCheckUpdate(this.selfCheck.getState());
+  }
+
+  public async previewEmote(
+    emoteId: string,
+    options?: { mirror?: boolean; speed?: number }
+  ): Promise<{ ok: boolean; durationSec?: number; error?: string }> {
+    const def = await emoteLibraryStore.ensureEmoteLoaded(emoteId);
+    if (!def) {
+      return { ok: false, error: `нужна эмоция: ${emoteId} (файл не найден или ошибка импорта)` };
+    }
+    const speed = Math.max(0.25, Math.min(3.0, options?.speed ?? 1.0));
+    const mirror = Boolean(options?.mirror);
+    const durationSec = Math.max(1.2, Math.min(8.0, (def.defaultDuration / speed) * (def.loop ? 2 : 1)));
+
+    const previewScenario = {
+      chapter: 0,
+      title: `Эмоция: ${def.label}${mirror ? ' (зеркально)' : ''}`,
+      scenes: [
+        {
+          id: 'emote_preview',
+          map: 'room_01',
+          time_of_day: 'day',
+          steps: [
+            {
+              t: 0,
+              camera: 'wide',
+              pos: [2.2, 1.55, 5.2],
+              lookAt: [3.2, 0.95, 2.5],
+              focus: ['mark'],
+              mood: 'calm',
+            },
+            {
+              actor: 'mark',
+              action: 'emote',
+              duration: Number(durationSec.toFixed(2)),
+              args: {
+                name: emoteId,
+                speed,
+                mirror,
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const compiled = compileScenarioFromJson(JSON.stringify(previewScenario));
+    this.setTimeline(compiled, true);
+    this.setControlCameraMode('auto');
+    this.play();
+    return { ok: true, durationSec };
   }
 
   public setTexturePack(pack: TexturePack): void {
@@ -207,35 +870,705 @@ export class StoryPlayerEngine {
 
   public setMap(mapData: RoomMapData): void {
     this.currentMap = mapData;
+    this.disposeDataItems();
     this.scene.remove(this.world.group);
     this.world.dispose();
 
     this.world = buildWorld(mapData, this.currentPack, this.scene, this.isSoftwareGl);
     this.cameraCtrl.configureRoom(this.world.bounds, this.world.defaultWideCamera);
+    this.rebuildFloorGrid();
+    if (mapData.id === 'showcase_room') {
+      this.populateShowcaseRack();
+    }
     this.callbacks.onWorldWarnings(this.world.warnings);
+    this.callbacks.onMapChanged?.(mapData.name);
     this.lastAppliedTimeOfDay = 'night';
+    this.lastLightShifts.clear();
     this.pendingSnapCamera = true;
     this.evaluateTimeline(this.currentTime, 0, true);
+    this.renderFrameToCanvases();
     this.emitSnapshot(true);
   }
 
-  public async applySkinFile(file: File, actorId = 'mark'): Promise<void> {
-    const { texture, isLegacy64x32 } = await loadSkinTextureFromFile(file);
-    let actor = this.actors.get(actorId);
-    if (!actor) {
-      actor = this.actors.values().next().value;
+  private populateShowcaseRack(): void {
+    for (const spot of SHOWCASE_RACK_SPOTS) {
+      const handle = this.ensureItemProp(spot.itemId);
+      if (handle) {
+        handle.homePosition.set(spot.x, spot.y, spot.z);
+        handle.homeRotation.set(0, spot.rotationY ?? 0, 0);
+        handle.mesh.position.copy(handle.homePosition);
+        handle.mesh.rotation.copy(handle.homeRotation);
+        handle.mesh.visible = true;
+      }
     }
+  }
+
+  public async applySkinFile(file: File, actorId = 'mark'): Promise<SkinArmModel> {
+    const skinData = await loadSkinDataFromFile(file);
+    this.skinDataCache = skinData;
+    const actor = this.actors.get(actorId) ?? this.actors.values().next().value;
     if (actor) {
-      actor.applySkinTexture(texture, isLegacy64x32);
-    } else {
-      texture.dispose();
+      actor.applySkinSource(
+        skinData.canvas,
+        skinData.width,
+        skinData.height,
+        skinData.isLegacy64x32,
+        skinData.detectedArmModel
+      );
+      this.callbacks.onArmModelDetected?.(skinData.detectedArmModel);
+      return skinData.detectedArmModel;
+    }
+    return 'classic';
+  }
+
+  public setArmModel(model: SkinArmModel, actorId = 'mark'): void {
+    const actor = this.actors.get(actorId) ?? this.actors.values().next().value;
+    if (actor) {
+      actor.setArmModel(model);
     }
   }
 
   public setTimeOfDayOverride(timeOfDay: TimeOfDay): void {
     this.lastAppliedTimeOfDay = timeOfDay;
     this.world.updateTimeOfDay(timeOfDay);
+    this.renderFrameToCanvases();
     this.emitSnapshot(true);
+  }
+
+  public runFullSelfCheck(targetTimeline?: CompiledTimeline): SelfCheckReport {
+    const prevTime = this.currentTime;
+    const prevPlaying = this.isPlaying;
+    const prevTimeline = this.timeline;
+    const prevMap = this.currentMap;
+
+    this.isPlaying = false;
+    const tl = targetTimeline ?? this.timeline;
+    if (targetTimeline) {
+      const targetMapId = tl.scenes[0]?.map;
+      if (targetMapId && BUILT_IN_MAPS[targetMapId] && this.currentMap.id !== targetMapId) {
+        this.setMap(BUILT_IN_MAPS[targetMapId]);
+      }
+      this.timeline = tl;
+      this.ensureActors(tl.actorIds);
+    }
+
+    const monitor = new SelfCheckMonitor();
+    monitor.reset(tl.warnings);
+
+    const stepDt = 0.05;
+    for (let t = 0; t <= tl.duration + 0.001; t += stepDt) {
+      const clampedT = Math.min(t, tl.duration);
+      this.evaluateTimeline(clampedT, stepDt, true);
+      monitor.sample(
+        clampedT,
+        this.actors,
+        this.world.props,
+        this.world.colliders,
+        this.auditSceneItems()
+      );
+    }
+    monitor.markFullSweepDone();
+
+    const report = monitor.buildReport(tl.title, tl.duration);
+
+    if (targetTimeline) {
+      if (prevMap.id !== this.currentMap.id) {
+        this.setMap(prevMap);
+      }
+      this.timeline = prevTimeline;
+      this.ensureActors(prevTimeline.actorIds);
+    } else {
+      this.selfCheck = monitor;
+      this.callbacks.onSelfCheckUpdate(this.selfCheck.getState());
+    }
+
+    this.currentTime = prevTime;
+    this.isPlaying = prevPlaying;
+    this.evaluateTimeline(prevTime, 0, true);
+    this.renderFrameToCanvases();
+    return report;
+  }
+
+  public getCurrentSelfCheckReport(): SelfCheckReport {
+    return this.selfCheck.buildReport(this.timeline.title, this.timeline.duration);
+  }
+
+  /**
+   * Renders 4 orthogonal views (front, side, back, top) of the actor at timeSec into one contact row canvas.
+   */
+  public renderContactTile = (
+    timeline: CompiledTimeline,
+    timeSec: number,
+    tileSize: number
+  ): { canvas: HTMLCanvasElement; actionLabel: string } => {
+    const prevTime = this.currentTime;
+    const prevTimeline = this.timeline;
+    const prevMap = this.currentMap;
+    const prevPlaying = this.isPlaying;
+    const prevSize = new THREE.Vector2();
+    this.renderer.getSize(prevSize);
+
+    this.isPlaying = false;
+    const targetMapId = timeline.scenes[0]?.map;
+    if (targetMapId && BUILT_IN_MAPS[targetMapId] && this.currentMap.id !== targetMapId) {
+      this.setMap(BUILT_IN_MAPS[targetMapId]);
+    }
+    this.timeline = timeline;
+    this.ensureActors(timeline.actorIds);
+    this.evaluateTimeline(timeSec, 0, true);
+
+    const primary = this.getPrimaryActor();
+    const target = primary
+      ? new THREE.Vector3(primary.root.position.x, primary.root.position.y + 0.95, primary.root.position.z)
+      : new THREE.Vector3(3.0, 0.95, 2.0);
+    const yaw = primary ? primary.root.rotation.y : 0;
+
+    const views: Array<{ label: string; pos: THREE.Vector3 }> = [
+      {
+        label: 'Спереди',
+        pos: new THREE.Vector3(target.x + Math.sin(yaw) * 2.8, target.y + 0.25, target.z + Math.cos(yaw) * 2.8),
+      },
+      {
+        label: 'Сбоку',
+        pos: new THREE.Vector3(target.x + Math.cos(yaw) * 2.8, target.y + 0.25, target.z - Math.sin(yaw) * 2.8),
+      },
+      {
+        label: 'Сзади',
+        pos: new THREE.Vector3(target.x - Math.sin(yaw) * 2.8, target.y + 0.25, target.z - Math.cos(yaw) * 2.8),
+      },
+      {
+        label: 'Сверху',
+        pos: new THREE.Vector3(target.x + 0.01, target.y + 3.4, target.z + 0.25),
+      },
+    ];
+
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = tileSize * 4;
+    outCanvas.height = tileSize;
+    const ctx = outCanvas.getContext('2d')!;
+    const cam = new THREE.PerspectiveCamera(42, 1, 0.08, 60);
+    const actionLabel = this.getActiveActionLabel(timeSec) ?? 'idle';
+
+    this.renderer.setSize(tileSize, tileSize, false);
+    for (let i = 0; i < views.length; i++) {
+      cam.position.copy(views[i].pos);
+      cam.lookAt(target);
+      this.renderer.render(this.scene, cam);
+      const x0 = i * tileSize;
+      ctx.drawImage(this.renderer.domElement, x0, 0, tileSize, tileSize);
+
+      // Clean dark header strip with view label, timecode, and action
+      ctx.fillStyle = 'rgba(10, 12, 16, 0.72)';
+      ctx.fillRect(x0, 0, tileSize, 22);
+      ctx.font = `600 ${Math.max(10, Math.round(tileSize * 0.032))}px monospace`;
+      ctx.fillStyle = '#fbbf24';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(views[i].label, x0 + 6, 11);
+      ctx.fillStyle = '#f3f4f6';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${timeSec.toFixed(2)}s`, x0 + tileSize - 6, 11);
+      ctx.textAlign = 'left';
+
+      if (i === 0) {
+        ctx.fillStyle = 'rgba(10, 12, 16, 0.72)';
+        ctx.fillRect(x0, tileSize - 20, tileSize, 20);
+        ctx.fillStyle = '#e5e7eb';
+        ctx.font = `500 ${Math.max(9, Math.round(tileSize * 0.03))}px monospace`;
+        ctx.fillText(actionLabel.slice(0, 32), x0 + 6, tileSize - 10);
+      }
+
+      ctx.strokeStyle = '#252b37';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x0 + 0.5, 0.5, tileSize - 1, tileSize - 1);
+    }
+
+    this.renderer.setSize(prevSize.x, prevSize.y, false);
+    if (prevMap.id !== this.currentMap.id) {
+      this.setMap(prevMap);
+    }
+    this.timeline = prevTimeline;
+    this.ensureActors(prevTimeline.actorIds);
+    this.currentTime = prevTime;
+    this.isPlaying = prevPlaying;
+    this.evaluateTimeline(prevTime, 0, true);
+    this.renderFrameToCanvases();
+
+    return { canvas: outCanvas, actionLabel };
+  };
+
+  /**
+   * Fast offscreen WebM recorder for single-scene diagnostics ZIP export.
+   */
+  public recordScenarioToWebm = async (timeline: CompiledTimeline): Promise<Blob | null> => {
+    if (typeof MediaRecorder === 'undefined') return null;
+    const prevTime = this.currentTime;
+    const prevTimeline = this.timeline;
+    const prevMap = this.currentMap;
+    const prevPlaying = this.isPlaying;
+    const prevSize = new THREE.Vector2();
+    this.renderer.getSize(prevSize);
+
+    const w = 640;
+    const h = 360;
+    const recCanvas = document.createElement('canvas');
+    recCanvas.width = w;
+    recCanvas.height = h;
+    if (typeof recCanvas.captureStream !== 'function') return null;
+
+    const rCtx = recCanvas.getContext('2d')!;
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8')
+      ? 'video/webm;codecs=vp8'
+      : 'video/webm';
+
+    const stream = recCanvas.captureStream(15);
+    let recorder: MediaRecorder;
+    try {
+      recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 900_000 });
+    } catch {
+      return null;
+    }
+
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+    };
+
+    const done = new Promise<Blob | null>((resolve) => {
+      recorder.onstop = () => resolve(chunks.length > 0 ? new Blob(chunks, { type: mime }) : null);
+      recorder.onerror = () => resolve(null);
+    });
+
+    this.isPlaying = false;
+    const targetMapId = timeline.scenes[0]?.map;
+    if (targetMapId && BUILT_IN_MAPS[targetMapId] && this.currentMap.id !== targetMapId) {
+      this.setMap(BUILT_IN_MAPS[targetMapId]);
+    }
+    this.timeline = timeline;
+    this.ensureActors(timeline.actorIds);
+    this.renderer.setSize(w, h, false);
+
+    recorder.start();
+    const step = 0.2;
+    const maxSec = Math.min(timeline.duration, 45);
+    for (let t = 0; t <= maxSec; t += step) {
+      this.evaluateTimeline(t, step, true);
+      this.renderer.render(this.scene, this.cameraCtrl.camera);
+      rCtx.drawImage(this.renderer.domElement, 0, 0, w, h);
+      drawSubtitlesOnCanvas(rCtx, w, h, this.getActiveSubtitle(t));
+      await new Promise((r) => window.setTimeout(r, 15));
+    }
+    recorder.stop();
+    const blob = await done;
+
+    this.renderer.setSize(prevSize.x, prevSize.y, false);
+    if (prevMap.id !== this.currentMap.id) {
+      this.setMap(prevMap);
+    }
+    this.timeline = prevTimeline;
+    this.ensureActors(prevTimeline.actorIds);
+    this.currentTime = prevTime;
+    this.isPlaying = prevPlaying;
+    this.evaluateTimeline(prevTime, 0, true);
+    this.renderFrameToCanvases();
+
+    return blob;
+  };
+
+  // --- Camera Director API ---
+
+  public getCameraOverlayOptions(): CameraOverlayOptions {
+    return { ...this.cameraOverlayOptions };
+  }
+
+  public setCameraOverlayOptions(patch: Partial<CameraOverlayOptions>): void {
+    this.cameraOverlayOptions = { ...this.cameraOverlayOptions, ...patch };
+    if (this.cameraOverlayOptions.enabled) {
+      this.liveCameraEval = this.evaluateCurrentFrameCamera();
+    }
+    this.renderFrameToCanvases();
+    this.emitSnapshot(true);
+  }
+
+  private getCurrentCueFocusInput(cmd?: CameraCommand) {
+    const visibleIds = Array.from(this.actors.values())
+      .filter((a) => a.root.visible)
+      .map((a) => a.id);
+    const defaultFocus =
+      cmd?.focus && cmd.focus.length > 0
+        ? cmd.focus
+        : cmd?.actor2
+          ? [cmd.actor ?? visibleIds[0] ?? 'mark', cmd.actor2]
+          : cmd?.actor
+            ? [cmd.actor]
+            : visibleIds.slice(0, 2);
+    const mood: MomentMood = cmd?.mood ?? 'calm';
+    const shot: ShotSizePreset = cmd?.shot ?? inferShotFromContext(cmd?.mode, mood);
+    return {
+      primary: defaultFocus[0],
+      focus: defaultFocus.length > 0 ? defaultFocus : ['mark'],
+      mood,
+      shot,
+    };
+  }
+
+  public evaluateCurrentFrameCamera(): CameraFrameEvaluation {
+    const look = new THREE.Vector3(0, 0, -1)
+      .applyQuaternion(this.cameraCtrl.camera.quaternion)
+      .add(this.cameraCtrl.camera.position);
+    return evaluateCameraPose(
+      this.cameraCtrl.camera.position,
+      look,
+      this.cameraCtrl.camera.fov,
+      this.cameraCtrl.camera.aspect || 16 / 9,
+      {
+        actors: this.actors,
+        props: this.world.props,
+        colliders: this.world.colliders,
+        bounds: this.world.bounds,
+        weights: cameraWeightsStore.get(),
+        focusInput: {
+          primary: this.activeCameraEvalFocus.focus[0],
+          focus: this.activeCameraEvalFocus.focus,
+          mood: this.activeCameraEvalFocus.mood,
+          shot: this.activeCameraEvalFocus.shot,
+        },
+      }
+    );
+  }
+
+  /**
+   * Evaluates every camera cue in a timeline at start/mid/end, verifies continuity,
+   * searches top 3 alternatives for each shot, and returns a StoryCameraReport.
+   */
+  public evaluateTimelineCameras(targetTimeline?: CompiledTimeline): StoryCameraReport {
+    const tl = targetTimeline ?? this.timeline;
+    const prevTime = this.currentTime;
+    const prevTimeline = this.timeline;
+    const prevMap = this.currentMap;
+    const prevPlaying = this.isPlaying;
+    const prevControlMode = this.cameraCtrl.getControlState().controlMode;
+
+    const targetMapId = tl.scenes[0]?.map;
+    if (targetMapId && BUILT_IN_MAPS[targetMapId] && this.currentMap.id !== targetMapId) {
+      this.setMap(BUILT_IN_MAPS[targetMapId]);
+    }
+
+    this.isPlaying = false;
+    this.timeline = tl;
+    this.resolvedAutoCues.clear();
+    this.ensureActors(tl.actorIds);
+    this.cameraCtrl.setControlMode('auto', this.getPrimaryActor());
+
+    const weights = cameraWeightsStore.get();
+    const cues = tl.cameraCues.length > 0 ? tl.cameraCues : [{ stepIndex: 0, startTime: 0, command: { mode: 'wide' as const } }];
+    const shots: CameraShotReportEntry[] = [];
+    let prevShot: PreviousShotState | null = null;
+
+    for (let i = 0; i < cues.length; i++) {
+      const cue = cues[i];
+      const nextCueStart = i + 1 < cues.length ? cues[i + 1].startTime : tl.duration;
+      const startTime = cue.startTime;
+      const endTime = Math.max(startTime + 0.05, Math.min(tl.duration, nextCueStart));
+      const dur = endTime - startTime;
+      const midTime = startTime + dur * 0.5;
+
+      const sampleTimes = [startTime + Math.min(0.05, dur * 0.1), midTime, Math.max(startTime, endTime - 0.05)];
+      const evals: CameraFrameEvaluation[] = [];
+      let midAltResult: ReturnType<typeof searchBestCameras> | null = null;
+      let resolvedCmd = cue.command;
+
+      for (let si = 0; si < sampleTimes.length; si++) {
+        const t = sampleTimes[si];
+        this.evaluateTimeline(t, 0.033, true);
+        const key = `${cue.stepIndex}`;
+        resolvedCmd = this.resolvedAutoCues.get(key) ?? cue.command;
+        const focusInput = this.getCurrentCueFocusInput(resolvedCmd);
+
+        const look = new THREE.Vector3(0, 0, -1)
+          .applyQuaternion(this.cameraCtrl.camera.quaternion)
+          .add(this.cameraCtrl.camera.position);
+
+        const ctx = {
+          actors: this.actors,
+          props: this.world.props,
+          colliders: this.world.colliders,
+          bounds: this.world.bounds,
+          weights,
+          focusInput,
+          previousShot: prevShot,
+        };
+
+        const ev = evaluateCameraPose(
+          this.cameraCtrl.camera.position,
+          look,
+          this.cameraCtrl.camera.fov,
+          16 / 9,
+          ctx
+        );
+        evals.push(ev);
+
+        if (si === 1) {
+          midAltResult = searchBestCameras(ctx, 16 / 9);
+        }
+      }
+
+      const startScore = evals[0].score;
+      const midScore = evals[1].score;
+      const endScore = evals[2].score;
+      const avgScore = (startScore + midScore + endScore) / 3;
+      const midEval = evals[1];
+
+      shots.push({
+        cueIndex: i,
+        stepIndex: cue.stepIndex,
+        startTime: Number(startTime.toFixed(2)),
+        endTime: Number(endTime.toFixed(2)),
+        durationSec: Number(dur.toFixed(2)),
+        mode: cue.command.mode,
+        autoDirected: Boolean(resolvedCmd.resolvedByDirector || cue.command.mode === 'auto'),
+        mood: midEval.mood,
+        shot: midEval.requestedShot,
+        focus: this.getCurrentCueFocusInput(resolvedCmd).focus,
+        score: Number(avgScore.toFixed(3)),
+        grade: gradeForScore(avgScore, weights),
+        metrics: midEval.metrics,
+        reasons: midEval.reasons,
+        startScore: Number(startScore.toFixed(3)),
+        midScore: Number(midScore.toFixed(3)),
+        endScore: Number(endScore.toFixed(3)),
+        alternatives: midAltResult?.alternatives ?? [],
+        currentCameraJson: JSON.stringify({
+          camera: {
+            mode: 'static',
+            x: midEval.cameraPos[0],
+            y: midEval.cameraPos[1],
+            z: midEval.cameraPos[2],
+            look_at: midEval.lookAt,
+            fov: midEval.fov,
+          },
+        }),
+      });
+
+      const endCamPos = new THREE.Vector3(...evals[2].cameraPos);
+      const focusIds = this.getCurrentCueFocusInput(resolvedCmd).focus;
+      prevShot = {
+        cameraPos: evals[2].cameraPos,
+        lookAt: evals[2].lookAt,
+        shotSize: evals[2].detectedShot,
+        holdDurationSec: dur,
+        actorAxisSideSign: buildAxisSideSign(endCamPos, focusIds, this.actors),
+        actorIds: focusIds,
+        cueIndex: i,
+      };
+    }
+
+    // Restore engine preview state cleanly
+    if (prevMap.id !== this.currentMap.id) {
+      this.setMap(prevMap);
+    }
+    this.timeline = prevTimeline;
+    this.resolvedAutoCues.clear();
+    this.ensureActors(prevTimeline.actorIds);
+    this.cameraCtrl.setControlMode(prevControlMode, this.getPrimaryActor());
+    this.currentTime = prevTime;
+    this.isPlaying = prevPlaying;
+    this.evaluateTimeline(prevTime, 0, true);
+    this.renderFrameToCanvases();
+
+    const avg =
+      shots.length > 0 ? shots.reduce((s, x) => s + x.score, 0) / shots.length : 0;
+    const weakest = [...shots].sort((a, b) => a.score - b.score).slice(0, 5);
+
+    return {
+      title: tl.title,
+      generatedAt: new Date().toISOString(),
+      averageScore: Number(avg.toFixed(3)),
+      grade: gradeForScore(avg, weights),
+      shotCount: shots.length,
+      weakestShots: weakest,
+      shots,
+    };
+  }
+
+  // --- Deterministic Frame-by-Frame Offline Recorder API (1920x1080 @ 30fps) ---
+
+  private renderOfflineFrameToCanvas = (
+    targetCanvas: HTMLCanvasElement,
+    timeSec: number,
+    dt: number,
+    snap: boolean
+  ): void => {
+    this.evaluateTimeline(timeSec, dt, snap);
+    this.renderer.render(this.scene, this.cameraCtrl.camera);
+
+    const ctx = targetCanvas.getContext('2d');
+    if (!ctx) return;
+    const w = targetCanvas.width;
+    const h = targetCanvas.height;
+    ctx.fillStyle = '#050608';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(this.renderer.domElement, 0, 0, w, h);
+
+    if (this.activeBlinkAlpha > 0.01) {
+      ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(0.92, this.activeBlinkAlpha)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Burn subtitles onto recorded video; NEVER draw camera-director overlay here!
+    drawSubtitlesOnCanvas(ctx, w, h, this.getActiveSubtitle(timeSec));
+  };
+
+  public async recordTimelineOffline(
+    timeline: CompiledTimeline,
+    baseId: string,
+    title: string,
+    onProgress?: (p: OfflineRenderProgress) => void,
+    shouldCancel?: () => boolean,
+    autoDownload = true
+  ): Promise<OfflineRecordResult | null> {
+    if (this.offlineRecordingActive) return null;
+    this.offlineRecordingActive = true;
+
+    const prevTime = this.currentTime;
+    const prevTimeline = this.timeline;
+    const prevMap = this.currentMap;
+    const prevPlaying = this.isPlaying;
+    const prevControlMode = this.cameraCtrl.getControlState().controlMode;
+    const prevSize = new THREE.Vector2();
+    const prevPixelRatio = this.renderer.getPixelRatio();
+    this.renderer.getSize(prevSize);
+
+    try {
+      this.isPlaying = false;
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(OFFLINE_WIDTH, OFFLINE_HEIGHT, false);
+
+      const spec: OfflinePartSpec = {
+        id: baseId,
+        title,
+        durationSec: timeline.duration,
+        prepare: () => {
+          const targetMapId = timeline.scenes[0]?.map;
+          if (targetMapId && BUILT_IN_MAPS[targetMapId] && this.currentMap.id !== targetMapId) {
+            this.setMap(BUILT_IN_MAPS[targetMapId]);
+          }
+          this.timeline = timeline;
+          this.resolvedAutoCues.clear();
+          this.lastAppliedSceneId = null;
+          this.disposeDynamicItemsForReset();
+          this.ensureActors(timeline.actorIds);
+          this.cameraCtrl.setControlMode('auto', this.getPrimaryActor());
+          this.lastLightShifts.clear();
+        },
+        renderFrame: (targetCanvas, timeSec, dt, snap) => {
+          this.renderOfflineFrameToCanvas(targetCanvas, timeSec, dt, snap);
+        },
+      };
+
+      const res = await recordPartOffline(spec, {
+        width: OFFLINE_WIDTH,
+        height: OFFLINE_HEIGHT,
+        onProgress,
+        shouldCancel,
+      });
+
+      if (autoDownload && res.ok && res.blob) {
+        triggerBlobDownload(res.blob, res.filename);
+      }
+      return res;
+    } finally {
+      this.renderer.setPixelRatio(prevPixelRatio);
+      this.renderer.setSize(prevSize.x, prevSize.y, false);
+      if (prevMap.id !== this.currentMap.id) {
+        this.setMap(prevMap);
+      }
+      this.timeline = prevTimeline;
+      this.resolvedAutoCues.clear();
+      this.ensureActors(prevTimeline.actorIds);
+      this.cameraCtrl.setControlMode(prevControlMode, this.getPrimaryActor());
+      this.currentTime = prevTime;
+      this.isPlaying = prevPlaying;
+      this.evaluateTimeline(prevTime, 0, true);
+      this.renderFrameToCanvases();
+      this.offlineRecordingActive = false;
+      this.emitSnapshot(true);
+    }
+  }
+
+  public async recordPartsBatchZipOffline(
+    parts: Array<{ id: string; title: string; timeline: CompiledTimeline }>,
+    archiveBaseName: string,
+    onProgress?: (p: OfflineRenderProgress) => void,
+    shouldCancel?: () => boolean,
+    autoDownload = true
+  ): Promise<OfflineZipResult | null> {
+    if (this.offlineRecordingActive || parts.length === 0) return null;
+    this.offlineRecordingActive = true;
+
+    const prevTime = this.currentTime;
+    const prevTimeline = this.timeline;
+    const prevMap = this.currentMap;
+    const prevPlaying = this.isPlaying;
+    const prevControlMode = this.cameraCtrl.getControlState().controlMode;
+    const prevSize = new THREE.Vector2();
+    const prevPixelRatio = this.renderer.getPixelRatio();
+    this.renderer.getSize(prevSize);
+
+    try {
+      this.isPlaying = false;
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(OFFLINE_WIDTH, OFFLINE_HEIGHT, false);
+
+      const specs: OfflinePartSpec[] = parts.map((p) => ({
+        id: p.id,
+        title: p.title,
+        durationSec: p.timeline.duration,
+        prepare: () => {
+          const targetMapId = p.timeline.scenes[0]?.map;
+          if (targetMapId && BUILT_IN_MAPS[targetMapId] && this.currentMap.id !== targetMapId) {
+            this.setMap(BUILT_IN_MAPS[targetMapId]);
+          }
+          this.timeline = p.timeline;
+          this.resolvedAutoCues.clear();
+          this.lastAppliedSceneId = null;
+          this.disposeDynamicItemsForReset();
+          this.ensureActors(p.timeline.actorIds);
+          this.cameraCtrl.setControlMode('auto', this.getPrimaryActor());
+          this.lastLightShifts.clear();
+        },
+        renderFrame: (targetCanvas, timeSec, dt, snap) => {
+          this.renderOfflineFrameToCanvas(targetCanvas, timeSec, dt, snap);
+        },
+      }));
+
+      const res = await recordPartsCombinedToZip(specs, archiveBaseName, {
+        width: OFFLINE_WIDTH,
+        height: OFFLINE_HEIGHT,
+        onProgress,
+        shouldCancel,
+      });
+
+      if (autoDownload && res.ok && res.zipBlob) {
+        triggerBlobDownload(res.zipBlob, res.zipFilename);
+      }
+      return res;
+    } finally {
+      this.renderer.setPixelRatio(prevPixelRatio);
+      this.renderer.setSize(prevSize.x, prevSize.y, false);
+      if (prevMap.id !== this.currentMap.id) {
+        this.setMap(prevMap);
+      }
+      this.timeline = prevTimeline;
+      this.resolvedAutoCues.clear();
+      this.ensureActors(prevTimeline.actorIds);
+      this.cameraCtrl.setControlMode(prevControlMode, this.getPrimaryActor());
+      this.currentTime = prevTime;
+      this.isPlaying = prevPlaying;
+      this.evaluateTimeline(prevTime, 0, true);
+      this.renderFrameToCanvases();
+      this.offlineRecordingActive = false;
+      this.emitSnapshot(true);
+    }
   }
 
   private ensureActors(actorIds: string[]): void {
@@ -249,17 +1582,198 @@ export class StoryPlayerEngine {
       }
     }
 
-    let index = 0;
     for (const id of required) {
       if (!this.actors.has(id)) {
         const displayName = id.charAt(0).toUpperCase() + id.slice(1);
         const actor = createMinecraftActor(id, displayName);
+        if (this.skinDataCache && id === 'mark') {
+          actor.applySkinSource(
+            this.skinDataCache.canvas,
+            this.skinDataCache.width,
+            this.skinDataCache.height,
+            this.skinDataCache.isLegacy64x32,
+            this.skinDataCache.detectedArmModel
+          );
+        }
         this.scene.add(actor.root);
         this.actors.set(id, actor);
       }
-      index++;
     }
-    void index;
+  }
+
+  private ensureItemProp = (itemId: string): WorldPropHandle | null => {
+    const existingProp = this.world.props.get(itemId);
+    if (existingProp) return existingProp;
+
+    const built = buildDataItem(itemId);
+    if (!built) return null;
+
+    this.dataItems.set(itemId, built);
+    this.world.group.add(built.group);
+    built.group.visible = false;
+
+    const handle: WorldPropHandle = {
+      id: itemId,
+      type: itemId,
+      mesh: built.group,
+      homeParent: this.world.group,
+      homePosition: new THREE.Vector3(3.2, 0.9, 0.95),
+      homeRotation: new THREE.Euler(),
+      homeScale: new THREE.Vector3(1, 1, 1),
+    };
+    this.world.props.set(itemId, handle);
+    return handle;
+  };
+
+  private setBreadBites = (itemId: string, bites: number): void => {
+    const built = this.dataItems.get(itemId);
+    if (built) {
+      built.setBitesConsumed(bites);
+    }
+  };
+
+  private setItemStackCount = (itemId: string, count: number): void => {
+    const built = this.dataItems.get(itemId);
+    if (built) {
+      built.setStackCount(count);
+    }
+  };
+
+  private disposeDataItems(): void {
+    for (const [id, item] of this.dataItems.entries()) {
+      item.group.parent?.remove(item.group);
+      item.dispose();
+      this.world.props.delete(id);
+    }
+    this.dataItems.clear();
+  }
+
+  private disposeDynamicItemsForReset(): void {
+    for (const actor of this.actors.values()) {
+      for (const slotId of CHARACTER_SLOT_IDS) {
+        enforceSingleMeshInSlot(actor, slotId, null);
+        actor.slotState[slotId] = null;
+      }
+      actor.placedProps.clear();
+    }
+    this.disposeDataItems();
+    if (this.currentMap.id === 'showcase_room') {
+      this.populateShowcaseRack();
+    }
+  }
+
+  private disposeUnusedDataItems(): void {
+    if (this.gripEditorActive || this.currentMap.id === 'showcase_room') return;
+
+    const referenced = new Set<string>();
+    if (this.timeline.initialSurfaces) {
+      for (const k of Object.keys(this.timeline.initialSurfaces)) {
+        referenced.add(k);
+      }
+    }
+    for (const actor of this.actors.values()) {
+      for (const slotId of CHARACTER_SLOT_IDS) {
+        const entry = actor.slotState[slotId];
+        if (entry) referenced.add(entry.itemId);
+      }
+      for (const placedId of actor.placedProps.keys()) {
+        referenced.add(placedId);
+      }
+    }
+
+    for (const [id, item] of [...this.dataItems.entries()]) {
+      if (!referenced.has(id)) {
+        item.group.parent?.remove(item.group);
+        item.dispose();
+        this.dataItems.delete(id);
+        this.world.props.delete(id);
+      }
+    }
+  }
+
+  private getSceneItemsList(): Array<{ itemId: string; location: string; visible: boolean }> {
+    const out: Array<{ itemId: string; location: string; visible: boolean }> = [];
+    const seen = new Set<THREE.Object3D>();
+
+    for (const actor of this.actors.values()) {
+      for (const slotId of CHARACTER_SLOT_IDS) {
+        const slotGroup = actor.slots[slotId];
+        for (const child of slotGroup.children) {
+          if (child === actor.rightGripMarker || child === actor.leftGripMarker) continue;
+          if (!child.userData?.isItemObject && child.name !== 'mug') continue;
+          seen.add(child);
+          const itemId = (child.userData?.itemId as string | undefined) ?? child.name.replace(/^item_/, '');
+          out.push({ itemId, location: `${actor.id}.${slotId}`, visible: child.visible });
+        }
+      }
+    }
+
+    for (const prop of this.world.props.values()) {
+      if (seen.has(prop.mesh)) continue;
+      if (this.dataItems.has(prop.id) || prop.type === 'mug') {
+        if (prop.mesh.visible) {
+          out.push({
+            itemId: prop.id,
+            location: this.currentMap.id === 'showcase_room' ? 'витрина/поверхность' : 'поверхность',
+            visible: true,
+          });
+        }
+      }
+    }
+    return out;
+  }
+
+  private auditSceneItems(): {
+    visibleItemObjectsCount: number;
+    expectedSlotAndSurfaceCount: number;
+    duplicateHandMeshes: string[];
+  } {
+    const duplicateHandMeshes: string[] = [];
+    const slotIdsSet = new Set<string>();
+    const surfaceIdsSet = new Set<string>();
+
+    for (const actor of this.actors.values()) {
+      for (const handSlot of ['right_hand', 'left_hand'] as const) {
+        const group = actor.slots[handSlot];
+        const itemsHere = group.children.filter(
+          (c) => c !== actor.rightGripMarker && c !== actor.leftGripMarker && c.visible
+        );
+        if (itemsHere.length > 1) {
+          duplicateHandMeshes.push(
+            `${handSlot}: ${itemsHere.map((c) => c.name || 'obj').join('+')}`
+          );
+        }
+      }
+      for (const slotId of CHARACTER_SLOT_IDS) {
+        const entry = actor.slotState[slotId];
+        if (entry) slotIdsSet.add(entry.itemId);
+      }
+      for (const pId of actor.placedProps.keys()) {
+        surfaceIdsSet.add(pId);
+      }
+    }
+
+    // World static-home movable mug always sits on surface if not held/stowed
+    if (this.world.props.has('mug') && !slotIdsSet.has('mug')) {
+      surfaceIdsSet.add('mug');
+    }
+    if (this.timeline.initialSurfaces) {
+      for (const itemId of Object.keys(this.timeline.initialSurfaces)) {
+        if (!slotIdsSet.has(itemId)) surfaceIdsSet.add(itemId);
+      }
+    }
+    if (this.currentMap.id === 'showcase_room') {
+      for (const spot of SHOWCASE_RACK_SPOTS) {
+        if (!slotIdsSet.has(spot.itemId)) surfaceIdsSet.add(spot.itemId);
+      }
+    }
+
+    const visibleItems = this.getSceneItemsList().filter((it) => it.visible);
+    return {
+      visibleItemObjectsCount: visibleItems.length,
+      expectedSlotAndSurfaceCount: slotIdsSet.size + surfaceIdsSet.size,
+      duplicateHandMeshes,
+    };
   }
 
   private resolveTarget = (target: unknown): THREE.Vector3 | null => {
@@ -289,7 +1803,12 @@ export class StoryPlayerEngine {
   };
 
   private resetWorldAndActors(): void {
-    // Return any held props back to their original world positions
+    for (const actor of this.actors.values()) {
+      for (const slotId of CHARACTER_SLOT_IDS) {
+        enforceSingleMeshInSlot(actor, slotId, null);
+      }
+    }
+
     for (const prop of this.world.props.values()) {
       if (prop.mesh.parent !== prop.homeParent) {
         prop.homeParent.add(prop.mesh);
@@ -297,14 +1816,26 @@ export class StoryPlayerEngine {
       prop.mesh.position.copy(prop.homePosition);
       prop.mesh.rotation.copy(prop.homeRotation);
       prop.mesh.scale.copy(prop.homeScale);
+      const isDynamicDataItem = this.dataItems.has(prop.id);
+      if (isDynamicDataItem) {
+        prop.mesh.visible = this.currentMap.id === 'showcase_room';
+        this.dataItems.get(prop.id)?.setBitesConsumed(0);
+        this.dataItems.get(prop.id)?.setStackCount(1);
+      } else {
+        prop.mesh.visible = true;
+      }
     }
 
     const sp = this.world.spawnPoint;
     let i = 0;
     for (const actor of this.actors.values()) {
       actor.resetPose(sp.x - i * 0.9, sp.y, sp.z - i * 0.35, sp.rotationY);
+      actor.setExpression('neutral', false);
       i++;
     }
+    this.world.setDoorState('door', 0);
+    this.world.setDoorState('door_east', 0);
+    this.activeBlinkAlpha = 0;
   }
 
   private getActiveScene(timeSec: number) {
@@ -320,6 +1851,14 @@ export class StoryPlayerEngine {
 
   private evaluateTimeline(timeSec: number, dt: number, snapCamera: boolean): void {
     const activeScene = this.getActiveScene(timeSec);
+    if (activeScene && this.lastAppliedSceneId !== null && activeScene.id !== this.lastAppliedSceneId) {
+      // Scene switched: clean up old dynamic items & dispose geometries/materials
+      this.disposeDynamicItemsForReset();
+    }
+    if (activeScene) {
+      this.lastAppliedSceneId = activeScene.id;
+    }
+
     if (activeScene && activeScene.timeOfDay !== this.lastAppliedTimeOfDay) {
       this.lastAppliedTimeOfDay = activeScene.timeOfDay;
       this.world.updateTimeOfDay(activeScene.timeOfDay);
@@ -332,9 +1871,22 @@ export class StoryPlayerEngine {
       props: this.world.props,
       resolveTarget: this.resolveTarget,
       chairTarget: this.world.chairTarget,
+      seats: this.world.seats,
+      colliders: this.world.colliders,
+      bounds: this.world.bounds,
+      walkableSurfaceY: this.currentMap.walkableSurfaceY,
+      ensureItemProp: this.ensureItemProp,
+      setBreadBites: this.setBreadBites,
+      setItemStackCount: this.setItemStackCount,
+      setDoorState: (doorId, openAmount) => this.world.setDoorState(doorId, openAmount),
+      setLightShift: (targetId, x, y, z, level, color) => {
+        const prev = this.lastLightShifts.get(targetId);
+        if (prev && Math.abs(prev.level - level) < 0.12 && prev.color === color) return;
+        this.lastLightShifts.set(targetId, { level, color });
+        this.world.setBlockLightLevel(x, y, z, level, color);
+      },
     };
 
-    // Replay all started actions deterministically in chronological order
     for (const act of this.timeline.actions) {
       if (timeSec < act.startTime) break;
       const actor = this.actors.get(act.actor);
@@ -346,23 +1898,101 @@ export class StoryPlayerEngine {
       def.apply(actor, progress, localTime, act.duration, act.args, ctx);
     }
 
-    // Apply subtle breathing/blink even when between explicit actions
+    // Immediately remove & dispose any dynamic item no longer referenced in any slot or surface
+    const initialSurfaces = this.timeline.initialSurfaces;
+    if (initialSurfaces) {
+      for (const [itemId, surfaceName] of Object.entries(initialSurfaces)) {
+        if (itemId === 'mug' && this.world.props.has('mug')) continue;
+        let heldOrPlaced = false;
+        for (const actor of this.actors.values()) {
+          if (actor.placedProps.has(itemId)) {
+            heldOrPlaced = true;
+            break;
+          }
+          for (const slotId of CHARACTER_SLOT_IDS) {
+            if (actor.slotState[slotId]?.itemId === itemId) {
+              heldOrPlaced = true;
+              break;
+            }
+          }
+          if (heldOrPlaced) break;
+        }
+        if (heldOrPlaced) continue;
+        const prop = this.ensureItemProp(itemId);
+        if (prop) {
+          prop.homeParent.add(prop.mesh);
+          prop.mesh.visible = true;
+          if (surfaceName === 'desk') {
+            prop.mesh.position.set(4.05, 0.9, 2.15);
+            prop.mesh.rotation.set(0, 0.25, 0);
+          }
+        }
+      }
+    }
+    this.disposeUnusedDataItems();
+
     const idleDef = ANIMATIONS.idle;
     if (idleDef) {
       for (const actor of this.actors.values()) {
-        const hasActiveAction = this.timeline.actions.some(
+        const hasActiveMove = this.timeline.actions.some(
           (a) =>
             a.actor === actor.id &&
+            a.action !== 'expression' &&
+            a.action !== 'sound_cue' &&
+            a.action !== 'door' &&
+            a.action !== 'light_shift' &&
             timeSec >= a.startTime &&
             timeSec <= a.startTime + a.duration
         );
-        if (!hasActiveAction) {
+        if (!hasActiveMove) {
           idleDef.apply(actor, 0.5, timeSec, 2.0, undefined, ctx);
         }
       }
     }
 
-    // Pick most recent camera cue started at or before timeSec
+    // Update voxel lighting flicker & tint actors AND items (min 35% item brightness!)
+    this.world.updateAtmosphere(timeSec);
+    let maxBlink = 0;
+    for (const actor of this.actors.values()) {
+      const s = this.world.sampleLightAt(actor.root.position.x, actor.root.position.y + 1.0, actor.root.position.z);
+      actor.setLightTint(s.r, s.g, s.b);
+      if (actor.blinkAlpha > maxBlink) maxBlink = actor.blinkAlpha;
+
+      // Apply min-35% light tint to every item in this actor's slots
+      for (const slotId of CHARACTER_SLOT_IDS) {
+        const entry = actor.slotState[slotId];
+        if (!entry) continue;
+        const built = this.dataItems.get(entry.itemId);
+        if (built) {
+          built.setLightTint(s.r, s.g, s.b);
+        } else {
+          const prop = this.world.props.get(entry.itemId);
+          if (prop) applyPropLightTint(prop.mesh, s.r, s.g, s.b);
+        }
+      }
+    }
+
+    // Apply min-35% light tint to world mug / surface items too
+    const worldMug = this.world.props.get('mug');
+    if (worldMug && worldMug.mesh.parent === this.world.group) {
+      const ms = this.world.sampleLightAt(
+        worldMug.mesh.position.x,
+        worldMug.mesh.position.y + 0.1,
+        worldMug.mesh.position.z
+      );
+      applyPropLightTint(worldMug.mesh, ms.r, ms.g, ms.b);
+    }
+
+    this.activeBlinkAlpha = maxBlink;
+
+    if (this.showActorOutline && this.actorOutline) {
+      const primary = this.getPrimaryActor();
+      if (primary) {
+        this.actorOutlineBox.setFromObject(primary.root);
+      }
+      this.actorOutline.visible = primary !== null;
+    }
+
     let activeCue = this.timeline.cameraCues[0];
     for (const cue of this.timeline.cameraCues) {
       if (cue.startTime <= timeSec) {
@@ -372,11 +2002,73 @@ export class StoryPlayerEngine {
       }
     }
     if (activeCue) {
-      this.cameraCtrl.setCommand(activeCue.command, false);
+      let effectiveCmd = activeCue.command;
+      if (effectiveCmd.mode === 'auto') {
+        const cacheKey = `${activeCue.stepIndex}`;
+        const cached = this.resolvedAutoCues.get(cacheKey);
+        if (cached) {
+          effectiveCmd = cached;
+        } else {
+          effectiveCmd = resolveAutoDirectorCommand(
+            effectiveCmd,
+            {
+              actors: this.actors,
+              props: this.world.props,
+              colliders: this.world.colliders,
+              bounds: this.world.bounds,
+              weights: cameraWeightsStore.get(),
+            },
+            this.cameraCtrl.camera.aspect || 16 / 9
+          );
+          this.resolvedAutoCues.set(cacheKey, effectiveCmd);
+        }
+      }
+      this.activeCameraEvalFocus = this.getCurrentCueFocusInput(effectiveCmd);
+      this.cameraCtrl.setCommand(effectiveCmd, false);
     }
 
-    this.world.updateAtmosphere(performance.now() * 0.001);
-    this.cameraCtrl.update(dt || 0.016, this.actors, this.resolveTarget, snapCamera);
+    const cueElapsedSec = activeCue ? Math.max(0, timeSec - activeCue.startTime) : 0;
+    this.cameraCtrl.update(
+      dt || 0.016,
+      this.actors,
+      this.resolveTarget,
+      snapCamera,
+      cueElapsedSec
+    );
+  }
+
+  private renderFrameToCanvases(): void {
+    this.renderer.render(this.scene, this.cameraCtrl.camera);
+
+    const w = this.displayCanvas.width;
+    const h = this.displayCanvas.height;
+    const sub = this.getActiveSubtitle(this.currentTime);
+
+    this.displayCtx.fillStyle = '#050608';
+    this.displayCtx.fillRect(0, 0, w, h);
+    this.displayCtx.drawImage(this.renderer.domElement, 0, 0, w, h);
+
+    if (this.activeBlinkAlpha > 0.01) {
+      this.displayCtx.fillStyle = `rgba(0, 0, 0, ${Math.min(0.92, this.activeBlinkAlpha)})`;
+      this.displayCtx.fillRect(0, 0, w, h);
+    }
+
+    // Draw subtitles directly onto the canvas itself (no separate HTML subtitle layer)
+    drawSubtitlesOnCanvas(this.displayCtx, w, h, sub);
+
+    // Preview-only camera director overlay (never burned into recorded video)
+    if (this.cameraOverlayOptions.enabled) {
+      const now = performance.now();
+      if (!this.liveCameraEval || now - this.lastCameraEvalEmit > 140) {
+        this.lastCameraEvalEmit = now;
+        this.liveCameraEval = this.evaluateCurrentFrameCamera();
+      }
+      drawCameraDirectorOverlay(this.displayCtx, w, h, this.liveCameraEval, this.cameraOverlayOptions);
+    }
+
+    if (this.recorder.isRecording()) {
+      this.recorder.compositeFrame(sub, this.activeBlinkAlpha);
+    }
   }
 
   private getActiveSubtitle(timeSec: number): TimelineSubtitle | null {
@@ -401,19 +2093,33 @@ export class StoryPlayerEngine {
 
   private emitSnapshot(force = false): void {
     const now = performance.now();
-    if (!force && now - this.lastSnapshotEmit < 50) return;
+    if (!force && now - this.lastSnapshotEmit < 60) return;
     this.lastSnapshotEmit = now;
 
     const activeScene = this.getActiveScene(this.currentTime);
+    const primaryActor = this.actors.get('mark') ?? this.actors.values().next().value;
     this.callbacks.onSnapshot({
       currentTime: this.currentTime,
       duration: this.timeline.duration,
       isPlaying: this.isPlaying,
       activeSubtitle: this.getActiveSubtitle(this.currentTime),
       activeCameraMode: this.cameraCtrl.getActiveMode(),
+      cameraControl: this.cameraCtrl.getControlState(),
+      showFloorGrid: this.showFloorGrid,
+      showActorOutline: this.showActorOutline,
       activeSceneId: activeScene?.id ?? 's1',
       activeTimeOfDay: this.lastAppliedTimeOfDay,
       activeActionLabel: this.getActiveActionLabel(this.currentTime),
+      activeExpression: primaryActor?.activeExpression ?? 'neutral',
+      isRecording: this.recorder.isRecording(),
+      recordingElapsedSec: this.recorder.getElapsedSec(),
+      actorSlots: primaryActor ? { ...primaryActor.slotState } : createEmptySlotsState(),
+      slotWarnings: primaryActor ? [...primaryActor.slotWarnings] : [],
+      sceneItems: this.getSceneItemsList(),
+      showGripMarker: this.showGripMarker,
+      lightStats: this.world.getLightStats(),
+      cameraOverlay: { ...this.cameraOverlayOptions },
+      liveCameraEval: this.liveCameraEval,
     });
   }
 
@@ -449,27 +2155,63 @@ export class StoryPlayerEngine {
 
   private tick = () => {
     if (this.disposed) return;
+    if (this.offlineRecordingActive) {
+      this.scheduleNextFrame();
+      return;
+    }
 
     const now = performance.now();
-    const dt = this.lastFrameTimestamp > 0 ? Math.min(0.1, (now - this.lastFrameTimestamp) / 1000) : 0.016;
+    const dt =
+      this.lastFrameTimestamp > 0 ? Math.min(0.1, (now - this.lastFrameTimestamp) / 1000) : 0.016;
     this.lastFrameTimestamp = now;
 
+    let endedThisFrame = false;
     if (this.isPlaying) {
       this.currentTime += dt;
       if (this.currentTime >= this.timeline.duration) {
         this.currentTime = this.timeline.duration;
         this.isPlaying = false;
-        this.emitSnapshot(true);
+        endedThisFrame = true;
       }
+    }
+
+    if (
+      !this.recorder.isRecording() &&
+      this.cameraCtrl.getControlState().controlMode === 'free' &&
+      this.pressedKeys.size > 0
+    ) {
+      this.cameraCtrl.applyFreeMove(this.pressedKeys, dt);
     }
 
     const snap = this.pendingSnapCamera;
     this.pendingSnapCamera = false;
-    this.evaluateTimeline(this.currentTime, dt, snap);
-    this.renderer.render(this.scene, this.cameraCtrl.camera);
+    if (this.gripEditorActive) {
+      this.cameraCtrl.update(dt || 0.016, this.actors, this.resolveTarget, snap);
+    } else {
+      this.evaluateTimeline(this.currentTime, dt, snap);
+    }
 
-    if (this.isPlaying) {
-      this.emitSnapshot(false);
+    if (this.isPlaying || endedThisFrame) {
+      this.selfCheck.sample(
+        this.currentTime,
+        this.actors,
+        this.world.props,
+        this.world.colliders,
+        this.auditSceneItems()
+      );
+      if (now - this.lastCheckEmit > 250 || endedThisFrame) {
+        this.lastCheckEmit = now;
+        this.callbacks.onSelfCheckUpdate(this.selfCheck.getState());
+      }
+    }
+
+    this.renderFrameToCanvases();
+
+    // Auto-stop and download WebM recording at end of scenario
+    if (endedThisFrame && this.recorder.isRecording()) {
+      void this.stopRecording();
+    } else if (this.isPlaying || endedThisFrame || this.recorder.isRecording()) {
+      this.emitSnapshot(endedThisFrame);
     }
 
     this.scheduleNextFrame();
@@ -480,8 +2222,50 @@ export class StoryPlayerEngine {
     cancelAnimationFrame(this.frameId);
     window.clearTimeout(this.frameId);
     this.resizeObserver.disconnect();
+    this.displayCanvas.removeEventListener('pointerdown', this.handlePointerDown);
+    this.displayCanvas.removeEventListener('wheel', this.handleWheel);
+    this.displayCanvas.removeEventListener('contextmenu', this.handleContextMenu);
+    window.removeEventListener('pointermove', this.handlePointerMove);
+    window.removeEventListener('pointerup', this.handlePointerUp);
+    window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('keyup', this.handleKeyUp);
+    window.removeEventListener('blur', this.handleWindowBlur);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
     this.renderer.domElement.removeEventListener('webglcontextrestored', this.handleContextRestored);
+
+    if (this.floorGrid) {
+      this.scene.remove(this.floorGrid);
+      this.floorGrid.geometry.dispose();
+      const mat = this.floorGrid.material;
+      if (Array.isArray(mat)) {
+        mat.forEach((m) => m.dispose());
+      } else {
+        mat.dispose();
+      }
+      this.floorGrid = null;
+    }
+
+    if (this.actorOutline) {
+      this.scene.remove(this.actorOutline);
+      this.actorOutline.geometry.dispose();
+      (this.actorOutline.material as THREE.Material).dispose();
+      this.actorOutline = null;
+    }
+
+    if (this.unsubscribeGripStore) {
+      this.unsubscribeGripStore();
+      this.unsubscribeGripStore = null;
+    }
+
+    if (this.itemAnchorMarker) {
+      this.itemAnchorMarker.parent?.remove(this.itemAnchorMarker);
+      this.itemAnchorMarker.geometry.dispose();
+      (this.itemAnchorMarker.material as THREE.Material).dispose();
+      this.itemAnchorMarker = null;
+    }
+
+    this.recorder.dispose();
+    this.disposeDataItems();
 
     for (const actor of this.actors.values()) {
       actor.dispose();
@@ -490,11 +2274,10 @@ export class StoryPlayerEngine {
 
     this.world.dispose();
     this.currentPack.dispose();
-    this.envRenderTarget.dispose();
     this.renderer.dispose();
 
-    if (this.renderer.domElement.parentNode === this.container) {
-      this.container.removeChild(this.renderer.domElement);
+    if (this.displayCanvas.parentNode === this.container) {
+      this.container.removeChild(this.displayCanvas);
     }
   }
 }

@@ -1,0 +1,92 @@
+{
+  "name": "bow1",
+  "author": "StoryPlayer CC0",
+  "description": "Глубокий вежливый поклон вперёд",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 44,
+    "returnTick": 32,
+    "stopTick": 48,
+    "isLoop": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0,
+          "y": 0
+        },
+        "head": {
+          "pitch": 0
+        },
+        "rightArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "leftArm": {
+          "pitch": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 14,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.62,
+          "y": -1.1
+        },
+        "head": {
+          "pitch": 0.25
+        },
+        "rightArm": {
+          "pitch": -0.25,
+          "roll": 0.14
+        },
+        "leftArm": {
+          "pitch": -0.25,
+          "roll": -0.14
+        }
+      },
+      {
+        "tick": 30,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.62,
+          "y": -1.1
+        },
+        "head": {
+          "pitch": 0.25
+        },
+        "rightArm": {
+          "pitch": -0.25,
+          "roll": 0.14
+        },
+        "leftArm": {
+          "pitch": -0.25,
+          "roll": -0.14
+        }
+      },
+      {
+        "tick": 44,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0,
+          "y": 0
+        },
+        "head": {
+          "pitch": 0
+        },
+        "rightArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "leftArm": {
+          "pitch": 0,
+          "roll": 0
+        }
+      }
+    ]
+  }
+}

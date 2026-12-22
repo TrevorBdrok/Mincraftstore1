@@ -1,0 +1,101 @@
+{
+  "name": "cheer",
+  "author": "StoryPlayer CC0",
+  "description": "Двойной взмах руками вверх в знак победы",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 44,
+    "returnTick": 34,
+    "stopTick": 46,
+    "isLoop": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "rightArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "leftArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "torso": {
+          "y": 0
+        }
+      },
+      {
+        "tick": 10,
+        "easing": "EASEOUTBACK",
+        "rightArm": {
+          "pitch": -2.8,
+          "roll": 0.28
+        },
+        "leftArm": {
+          "pitch": -2.8,
+          "roll": -0.28
+        },
+        "torso": {
+          "y": 0.9
+        },
+        "head": {
+          "pitch": -0.2
+        }
+      },
+      {
+        "tick": 20,
+        "easing": "EASEINOUTSINE",
+        "rightArm": {
+          "pitch": -2.35,
+          "roll": 0.38
+        },
+        "leftArm": {
+          "pitch": -2.35,
+          "roll": -0.38
+        },
+        "torso": {
+          "y": 0.2
+        },
+        "head": {
+          "pitch": -0.1
+        }
+      },
+      {
+        "tick": 30,
+        "easing": "EASEOUTBACK",
+        "rightArm": {
+          "pitch": -2.82,
+          "roll": 0.28
+        },
+        "leftArm": {
+          "pitch": -2.82,
+          "roll": -0.28
+        },
+        "torso": {
+          "y": 1
+        },
+        "head": {
+          "pitch": -0.22
+        }
+      },
+      {
+        "tick": 44,
+        "easing": "EASEINOUTSINE",
+        "rightArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "leftArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "torso": {
+          "y": 0
+        },
+        "head": {
+          "pitch": 0
+        }
+      }
+    ]
+  }
+}

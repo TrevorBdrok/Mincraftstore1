@@ -1,4 +1,4 @@
-import { Pause, Play, RotateCcw, Video } from 'lucide-react';
+import { Pause, Play, RotateCcw, Square, Video } from 'lucide-react';
 import type { CameraMode } from '../camera/cameraController';
 import type { TimeOfDay } from '../world/types';
 
@@ -6,6 +6,8 @@ interface ControlBarProps {
   currentTime: number;
   duration: number;
   isPlaying: boolean;
+  isRecording: boolean;
+  recordingElapsedSec: number;
   activeCameraMode: CameraMode;
   activeTimeOfDay: TimeOfDay;
   activeActionLabel: string | null;
@@ -28,6 +30,12 @@ const CAMERA_LABEL: Record<CameraMode, string> = {
   follow: 'за персонажем',
   close_up: 'крупный план',
   static: 'статичная',
+  over_shoulder: 'через плечо',
+  two_shot: 'двое в кадре',
+  reaction: 'реакция',
+  pull_out: 'отъезд',
+  pan: 'панорама',
+  auto: 'авто-режиссёр',
 };
 
 const TIME_LABEL: Record<TimeOfDay, string> = {
@@ -41,6 +49,8 @@ export function ControlBar({
   currentTime,
   duration,
   isPlaying,
+  isRecording,
+  recordingElapsedSec,
   activeCameraMode,
   activeTimeOfDay,
   activeActionLabel,
@@ -63,7 +73,6 @@ export function ControlBar({
             style={{ width: `${pct}%` }}
           />
         </div>
-        {/* Subtle camera cue markers */}
         {cameraMarkers.map((m, i) => {
           const leftPct = Math.min(100, Math.max(0, (m.time / safeDuration) * 100));
           return (
@@ -82,8 +91,9 @@ export function ControlBar({
           step={0.05}
           value={Math.min(currentTime, safeDuration)}
           onChange={(e) => onSeek(Number(e.target.value))}
+          disabled={isRecording}
           aria-label="Полоска времени"
-          className="timeline-slider relative z-10 w-full h-6"
+          className="timeline-slider relative z-10 w-full h-6 disabled:opacity-50"
         />
       </div>
 
@@ -93,7 +103,8 @@ export function ControlBar({
           <button
             type="button"
             onClick={onPlayPause}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-amber-500 hover:bg-amber-400 text-[#111318] text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
+            disabled={isRecording}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-[#111318] text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
           >
             {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
             <span>{isPlaying ? 'Пауза' : 'Пуск'}</span>
@@ -102,7 +113,8 @@ export function ControlBar({
           <button
             type="button"
             onClick={onRestart}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#202530] hover:bg-[#2b3140] text-[#e5e7eb] text-sm font-medium border border-[#2f3646] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
+            disabled={isRecording}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#202530] hover:bg-[#2b3140] disabled:opacity-50 text-[#e5e7eb] text-sm font-medium border border-[#2f3646] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
           >
             <RotateCcw className="w-4 h-4" />
             <span>Сначала</span>
@@ -131,11 +143,24 @@ export function ControlBar({
           <button
             type="button"
             onClick={onRecordClick}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#1d212b] hover:bg-[#252b38] text-[#cbd5e1] text-sm font-medium border border-[#2f3646] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400"
-            title="Заготовка экспорта через MediaRecorder + captureStream"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-sm font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-400 ${
+              isRecording
+                ? 'bg-red-950 hover:bg-red-900 border-red-500/60 text-red-100'
+                : 'bg-[#1d212b] hover:bg-[#252b38] text-[#cbd5e1] border-[#2f3646]'
+            }`}
+            title="Запись WebM 1920×1080 30fps со встроенными субтитрами"
           >
-            <Video className="w-4 h-4 text-[#94a3b8]" />
-            <span>Записать видео</span>
+            {isRecording ? (
+              <>
+                <Square className="w-3.5 h-3.5 fill-red-400 text-red-400" />
+                <span className="tabular-nums">Стоп ({formatTime(recordingElapsedSec)})</span>
+              </>
+            ) : (
+              <>
+                <Video className="w-4 h-4 text-[#94a3b8]" />
+                <span>Записать сценарий</span>
+              </>
+            )}
           </button>
         </div>
       </div>

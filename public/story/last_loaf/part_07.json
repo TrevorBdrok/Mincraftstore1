@@ -1,0 +1,51 @@
+{
+  "part": 7,
+  "act": 1,
+  "title": "Бегство голодной девочки",
+  "durationSec": 30,
+  "silent": true,
+  "summary": "Испугавшись, что её заметили, девочка отшатывается и убегает за дверь. Старик успевает обернуться лишь к закрывающейся двери.",
+  "start_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 4.6, "y": 0, "z": 3.5, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 1.5, "y": 0, "z": 3.3, "rotationY": 1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null, "belt_right": "wrench" } },
+      "girl": { "x": 6.65, "y": 0, "z": 3.0, "rotationY": -1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk", "bread": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 14 } },
+    "doors": { "door": 0.7 }
+  },
+  "end_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 5.3, "y": 0, "z": 3.4, "rotationY": 1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 2.9, "y": 0, "z": 3.6, "rotationY": 1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null, "belt_right": "wrench" } },
+      "girl": { "x": 7.45, "y": 0, "z": 3.0, "rotationY": 1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk", "bread": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 14 } },
+    "doors": { "door": 0 }
+  },
+  "scenes": [
+    {
+      "id": "p07_escape",
+      "map": "station_dining",
+      "time_of_day": "dawn",
+      "steps": [
+        { "t": 0, "actor": "oldman", "action": "walk_to", "args": { "x": 4.6, "z": 3.5 }, "duration": 0.1 },
+        { "t": 0, "actor": "mark", "action": "walk_to", "args": { "x": 1.5, "z": 3.3 }, "duration": 0.1 },
+        { "t": 0, "actor": "girl", "action": "walk_to", "args": { "x": 6.65, "z": 3.0 }, "duration": 0.1 },
+        { "t": 0.1, "actor": "girl", "action": "door", "args": { "id": "door", "from": 0.7, "to": 0.7 }, "duration": 0.2 },
+        { "t": 0.5, "camera": "wide", "actor": "girl", "action": "emote", "args": { "id": "fear_tremble", "expression": "scared" }, "duration": 3.5 },
+        { "t": 4.0, "actor": "girl", "action": "walk_to", "args": { "x": 7.45, "z": 3.0, "mode": "run" }, "sound_cue": "footsteps_run", "duration": 3.0 },
+        { "t": 6.5, "actor": "girl", "action": "door", "args": { "id": "door", "from": 0.7, "to": 0 }, "sound_cue": "door_close_soft", "duration": 3.0 },
+        { "t": 7.5, "camera": { "mode": "two_shot", "actor": "mark", "actor2": "oldman" }, "actor": "oldman", "action": "look_at", "args": { "target": "door" }, "duration": 4.5 },
+        { "t": 12.0, "actor": "oldman", "action": "walk_to", "args": { "x": 5.3, "z": 3.4 }, "duration": 4.0 },
+        { "t": 16.0, "actor": "mark", "action": "walk_to", "args": { "x": 2.9, "z": 3.6 }, "duration": 4.5 },
+        { "t": 20.5, "camera": { "mode": "close_up", "actor": "oldman" }, "actor": "oldman", "action": "emote", "args": { "id": "think_scratch", "expression": "neutral" }, "duration": 4.5 },
+        { "t": 25.0, "actor": "mark", "action": "emote", "args": { "id": "shrug", "expression": "neutral" }, "duration": 5.0 }
+      ]
+    }
+  ]
+}

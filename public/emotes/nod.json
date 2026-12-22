@@ -1,0 +1,49 @@
+{
+  "name": "nod",
+  "author": "StoryPlayer CC0",
+  "description": "Два спокойных кивка головой",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 32,
+    "returnTick": 26,
+    "stopTick": 34,
+    "isLoop": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "head": {
+          "pitch": 0
+        }
+      },
+      {
+        "tick": 8,
+        "easing": "EASEINOUTSINE",
+        "head": {
+          "pitch": 0.36
+        }
+      },
+      {
+        "tick": 16,
+        "easing": "EASEINOUTSINE",
+        "head": {
+          "pitch": -0.05
+        }
+      },
+      {
+        "tick": 24,
+        "easing": "EASEINOUTSINE",
+        "head": {
+          "pitch": 0.32
+        }
+      },
+      {
+        "tick": 32,
+        "easing": "EASEINOUTSINE",
+        "head": {
+          "pitch": 0
+        }
+      }
+    ]
+  }
+}

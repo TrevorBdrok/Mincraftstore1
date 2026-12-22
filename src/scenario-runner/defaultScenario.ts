@@ -1,12 +1,13 @@
 import type { ScenarioData } from './types';
 
 /**
- * Built-in ~32-second demo scenario showcasing all 9 actions, parallel steps,
- * subtitles (narrator + dialogue), and all 4 camera modes (wide, follow, close_up, static).
+ * 28-second test scene verifying base character locomotion and props:
+ * idle + look at window -> walk_to desk (follow cam) -> pick_up mug -> drink ->
+ * sit -> smile + talk (close_up cam) -> stand -> put_down mug -> walk_to door (wide cam).
  */
 export const DEFAULT_SCENARIO: ScenarioData = {
   chapter: 1,
-  title: 'Три прыжка до рассвета',
+  title: 'Проверка движения и реквизита',
   scenes: [
     {
       id: 's1',
@@ -16,16 +17,17 @@ export const DEFAULT_SCENARIO: ScenarioData = {
         { t: 0, camera: 'wide' },
         {
           actor: 'mark',
-          action: 'idle',
-          subtitle: 'Поздняя ночь. За окном станции медленно плывут звёзды.',
+          action: 'look_at',
+          args: { target: 'window' },
+          subtitle: 'Поздняя ночь. Марк смотрит в окно.',
           narrator: true,
           duration: 3.0,
         },
         {
           actor: 'mark',
           action: 'walk_to',
-          args: { x: 3.0, z: 2.55 },
-          duration: 3.2,
+          args: { x: 3.65, z: 2.0 },
+          duration: 3.6,
         },
         {
           camera: 'follow',
@@ -33,43 +35,29 @@ export const DEFAULT_SCENARIO: ScenarioData = {
         },
         {
           actor: 'mark',
-          action: 'sit',
-          duration: 1.4,
-        },
-        {
-          subtitle: 'Марк устало опустился на стул.',
-          narrator: true,
-          duration: 2.8,
-        },
-        {
-          camera: { mode: 'static', x: 5.2, y: 1.75, z: 1.75, look_at: 'mark' },
-          parallel: true,
-        },
-        {
-          actor: 'mark',
-          action: 'look_at',
-          args: { target: 'window' },
-          duration: 1.8,
-        },
-        {
-          actor: 'mark',
           action: 'pick_up',
           args: { item: 'mug' },
-          subtitle: 'Кофе почти остыл, но ночь ещё длинная.',
+          subtitle: 'Он подходит к столу и берёт кружку.',
           narrator: true,
-          duration: 2.2,
+          duration: 1.6,
         },
         {
           actor: 'mark',
           action: 'drink',
-          duration: 2.8,
+          duration: 2.6,
         },
         {
           actor: 'mark',
-          action: 'think',
-          subtitle: 'Он ещё раз проверил расчёты в голове...',
+          action: 'sit',
+          subtitle: 'Марк садится на стул.',
           narrator: true,
-          duration: 2.8,
+          duration: 1.8,
+        },
+        {
+          actor: 'mark',
+          action: 'expression',
+          args: { type: 'smile' },
+          duration: 1.0,
         },
         {
           camera: 'close_up',
@@ -78,14 +66,20 @@ export const DEFAULT_SCENARIO: ScenarioData = {
         {
           actor: 'mark',
           action: 'talk',
-          subtitle: 'Топлива хватит ровно на три прыжка.',
-          duration: 4.0,
+          subtitle: 'Кофе остыл, но расчёты сошлись. Пора в путь.',
+          duration: 4.2,
         },
         {
           actor: 'mark',
-          action: 'talk',
-          subtitle: 'Если ошибёмся с курсом — останемся здесь навсегда.',
-          duration: 3.8,
+          action: 'expression',
+          args: { type: 'smile' },
+          duration: 1.2,
+        },
+        {
+          actor: 'mark',
+          action: 'expression',
+          args: { type: 'neutral' },
+          duration: 0.3,
         },
         {
           actor: 'mark',
@@ -98,11 +92,19 @@ export const DEFAULT_SCENARIO: ScenarioData = {
         },
         {
           actor: 'mark',
-          action: 'look_at',
-          args: { target: 'window' },
-          subtitle: 'Где-то там, за стеклом, начинался новый путь.',
+          action: 'put_down',
+          args: { item: 'mug' },
+          subtitle: 'Кружка возвращается на стол.',
           narrator: true,
-          duration: 3.2,
+          duration: 1.4,
+        },
+        {
+          actor: 'mark',
+          action: 'walk_to',
+          args: { x: 5.9, z: 4.1 },
+          subtitle: 'Марк направляется к двери.',
+          narrator: true,
+          duration: 4.2,
         },
       ],
     },

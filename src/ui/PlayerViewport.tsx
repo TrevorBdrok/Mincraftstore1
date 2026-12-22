@@ -1,51 +1,51 @@
-import type { TimelineSubtitle } from '../scenario-runner/types';
-
 interface PlayerViewportProps {
   mountRef: React.RefObject<HTMLDivElement | null>;
-  activeSubtitle: TimelineSubtitle | null;
+  isRecording: boolean;
+  recordingElapsedSec: number;
   contextError: string | null;
 }
 
+function formatRecTime(sec: number): string {
+  const clamped = Math.max(0, sec);
+  const mins = Math.floor(clamped / 60);
+  const rem = Math.floor(clamped % 60);
+  return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+}
+
 /**
- * 16:9 viewport hosting the isolated WebGL canvas and large bottom subtitles on a black backdrop.
- * Avoids backdrop-filter over WebGL so software WebGL stays fast and crisp.
+ * 16:9 viewport hosting the composited canvas (3D + blink + burned-in subtitles).
+ * Strictly maintains 16:9 aspect ratio inside available height so bottom of frame is never clipped.
  */
 export function PlayerViewport({
   mountRef,
-  activeSubtitle,
+  isRecording,
+  recordingElapsedSec,
   contextError,
 }: PlayerViewportProps) {
   return (
-    <div className="relative w-full aspect-video bg-[#080a0d] border border-[#232833] rounded-md overflow-hidden select-none">
-      {/* Isolated Three.js WebGL mount node */}
-      <div ref={mountRef} className="w-full h-full" />
+    <div className="w-full flex justify-center bg-[#080a0d] border border-[#232833] rounded-md overflow-hidden select-none">
+      <div className="relative w-full aspect-video max-h-[calc(100vh-280px)] min-h-[260px] flex items-center justify-center">
+        {/* Isolated composited canvas mount node scaled cleanly at 16:9 */}
+        <div
+          ref={mountRef}
+          className="h-full max-w-full aspect-video flex items-center justify-center cursor-grab active:cursor-grabbing"
+        />
 
-      {/* WebGL error fallback */}
-      {contextError && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/85 p-6 text-center z-20">
-          <p className="text-sm text-amber-200 max-w-md">{contextError}</p>
-        </div>
-      )}
-
-      {/* Subtitles overlay at bottom of frame with solid dark backing and large font */}
-      {activeSubtitle && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 sm:bottom-6 flex justify-center px-4 sm:px-8 z-10">
-          <div className="max-w-[92%] bg-black/88 px-5 py-2.5 sm:px-6 sm:py-3 rounded-sm border border-white/10 text-center">
-            {!activeSubtitle.narrator && activeSubtitle.speaker && (
-              <span className="text-amber-400 font-semibold text-base sm:text-xl mr-2 capitalize">
-                {activeSubtitle.speaker}:
-              </span>
-            )}
-            <span
-              className={`text-white text-base sm:text-xl lg:text-2xl leading-snug tracking-[0.01em] ${
-                activeSubtitle.narrator ? 'italic text-[#f5f3ee]' : 'font-medium'
-              }`}
-            >
-              {activeSubtitle.text}
-            </span>
+        {/* Crisp static recording indicator (no pulsing animations) */}
+        {isRecording && (
+          <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 bg-black/82 border border-red-500/50 px-2.5 py-1 rounded-sm text-xs font-mono text-red-200 z-10">
+            <span className="inline-block w-2 h-2 bg-red-500 rounded-sm" aria-hidden="true" />
+            <span>REC 1920×1080 · {formatRecTime(recordingElapsedSec)}</span>
           </div>
-        </div>
-      )}
+        )}
+
+        {/* WebGL error fallback */}
+        {contextError && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/85 p-6 text-center z-20">
+            <p className="text-sm text-amber-200 max-w-md">{contextError}</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

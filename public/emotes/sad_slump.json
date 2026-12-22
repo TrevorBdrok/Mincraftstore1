@@ -1,0 +1,88 @@
+{
+  "name": "sad_slump",
+  "author": "StoryPlayer CC0",
+  "description": "Опущенные голова и плечи с тяжёлым дыханием",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 56,
+    "returnTick": 44,
+    "stopTick": 58,
+    "isLoop": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "pitch": 0,
+          "y": 0
+        },
+        "head": {
+          "pitch": 0
+        },
+        "rightArm": {
+          "pitch": 0
+        },
+        "leftArm": {
+          "pitch": 0
+        }
+      },
+      {
+        "tick": 18,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.22,
+          "y": -0.8
+        },
+        "head": {
+          "pitch": 0.45
+        },
+        "rightArm": {
+          "pitch": 0.14,
+          "roll": 0.08
+        },
+        "leftArm": {
+          "pitch": 0.14,
+          "roll": -0.08
+        }
+      },
+      {
+        "tick": 42,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.26,
+          "y": -1
+        },
+        "head": {
+          "pitch": 0.5
+        },
+        "rightArm": {
+          "pitch": 0.16,
+          "roll": 0.08
+        },
+        "leftArm": {
+          "pitch": 0.16,
+          "roll": -0.08
+        }
+      },
+      {
+        "tick": 56,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0,
+          "y": 0
+        },
+        "head": {
+          "pitch": 0
+        },
+        "rightArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "leftArm": {
+          "pitch": 0,
+          "roll": 0
+        }
+      }
+    ]
+  }
+}

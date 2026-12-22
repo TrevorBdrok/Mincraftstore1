@@ -1,0 +1,107 @@
+{
+  "name": "angry_fists",
+  "author": "StoryPlayer CC0",
+  "description": "Резкое напряжение и сжатые кулаки",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 40,
+    "returnTick": 32,
+    "stopTick": 42,
+    "isLoop": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "pitch": 0
+        },
+        "head": {
+          "pitch": 0
+        },
+        "rightArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "leftArm": {
+          "pitch": 0,
+          "roll": 0
+        }
+      },
+      {
+        "tick": 10,
+        "easing": "EASEOUTCUBIC",
+        "torso": {
+          "pitch": 0.2
+        },
+        "head": {
+          "pitch": 0.14
+        },
+        "rightArm": {
+          "pitch": -0.82,
+          "roll": 0.24
+        },
+        "leftArm": {
+          "pitch": -0.82,
+          "roll": -0.24
+        }
+      },
+      {
+        "tick": 18,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.24,
+          "roll": 0.04
+        },
+        "head": {
+          "pitch": 0.16
+        },
+        "rightArm": {
+          "pitch": -0.94,
+          "roll": 0.28
+        },
+        "leftArm": {
+          "pitch": -0.94,
+          "roll": -0.28
+        }
+      },
+      {
+        "tick": 26,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.24,
+          "roll": -0.04
+        },
+        "head": {
+          "pitch": 0.16
+        },
+        "rightArm": {
+          "pitch": -0.85,
+          "roll": 0.24
+        },
+        "leftArm": {
+          "pitch": -0.85,
+          "roll": -0.24
+        }
+      },
+      {
+        "tick": 40,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "head": {
+          "pitch": 0
+        },
+        "rightArm": {
+          "pitch": 0,
+          "roll": 0
+        },
+        "leftArm": {
+          "pitch": 0,
+          "roll": 0
+        }
+      }
+    ]
+  }
+}

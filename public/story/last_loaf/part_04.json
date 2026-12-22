@@ -1,0 +1,47 @@
+{
+  "part": 4,
+  "act": 1,
+  "title": "Неисправная лампа в углу",
+  "durationSec": 30,
+  "silent": true,
+  "summary": "Марк берёт гаечный ключ, идёт к мигающей угловой лампе и осматривает её. Старик следит за ним с лёгким беспокойством.",
+  "start_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 4.6, "y": 0, "z": 3.5, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 2.6, "y": 0, "z": 3.3, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk", "bread": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 4 } },
+    "doors": { "door": 0 }
+  },
+  "end_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 4.6, "y": 0, "z": 3.5, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 1.35, "y": 0, "z": 1.15, "rotationY": 3.14, "seated": false, "slots": { "right_hand": "wrench", "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk", "bread": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 3 } },
+    "doors": { "door": 0 }
+  },
+  "scenes": [
+    {
+      "id": "p04_lamp_check",
+      "map": "station_dining",
+      "time_of_day": "dawn",
+      "steps": [
+        { "t": 0, "actor": "oldman", "action": "walk_to", "args": { "x": 4.6, "z": 3.5 }, "duration": 0.1 },
+        { "t": 0, "actor": "mark", "action": "walk_to", "args": { "x": 2.6, "z": 3.3 }, "duration": 0.1 },
+        { "t": 0, "camera": "wide", "actor": "mark", "action": "pick_up", "args": { "item": "wrench", "hand": "right" }, "sound_cue": "wrench_clink", "duration": 2.5 },
+        { "t": 2.5, "actor": "mark", "action": "walk_to", "args": { "x": 1.5, "z": 3.3 }, "duration": 4.0 },
+        { "t": 6.5, "camera": "follow", "actor": "mark", "action": "walk_to", "args": { "x": 1.35, "z": 1.15 }, "duration": 5.5 },
+        { "t": 8.0, "actor": "oldman", "action": "emote", "args": { "id": "arms_crossed", "expression": "neutral" }, "duration": 10.0 },
+        { "t": 12.0, "camera": { "mode": "close_up", "actor": "mark" }, "actor": "mark", "action": "look_at", "args": { "target": "lamp_corner" }, "duration": 3.5 },
+        { "t": 15.5, "actor": "mark", "action": "light_shift", "args": { "id": "lamp_corner", "x": 1.2, "y": 1.5, "z": 0.35, "fromLevel": 4, "toLevel": 3, "color": "warm", "flicker": true }, "sound_cue": "lamp_buzz", "duration": 5.5 },
+        { "t": 21.0, "actor": "mark", "action": "use", "args": { "item": "wrench", "mode": "inspect", "hand": "right" }, "duration": 4.5 },
+        { "t": 25.5, "camera": { "mode": "two_shot", "actor": "mark", "actor2": "oldman" }, "actor": "mark", "action": "emote", "args": { "id": "shrug", "expression": "neutral" }, "duration": 4.5 }
+      ]
+    }
+  ]
+}

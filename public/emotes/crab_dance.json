@@ -1,0 +1,61 @@
+{
+  "name": "crab_dance",
+  "author": "StoryPlayer CC0",
+  "description": "Боковой мемный танец с клешнями",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 28,
+    "stopTick": 28,
+    "isLoop": true,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "y": -1.2,
+          "x": -2
+        },
+        "rightArm": {
+          "pitch": -1.5,
+          "roll": 0.9
+        },
+        "leftArm": {
+          "pitch": -1.5,
+          "roll": -0.9
+        }
+      },
+      {
+        "tick": 14,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "y": -0.5,
+          "x": 2
+        },
+        "rightArm": {
+          "pitch": -1.8,
+          "roll": 0.6
+        },
+        "leftArm": {
+          "pitch": -1.8,
+          "roll": -0.6
+        }
+      },
+      {
+        "tick": 28,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "y": -1.2,
+          "x": -2
+        },
+        "rightArm": {
+          "pitch": -1.5,
+          "roll": 0.9
+        },
+        "leftArm": {
+          "pitch": -1.5,
+          "roll": -0.9
+        }
+      }
+    ]
+  }
+}

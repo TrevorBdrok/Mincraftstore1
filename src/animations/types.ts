@@ -1,12 +1,28 @@
 import type * as THREE from 'three';
 import type { MinecraftActor } from '../actors/types';
-import type { WorldPropHandle } from '../world/types';
+import type { RoomBounds, SeatDef, SolidCollider, WorldPropHandle } from '../world/types';
 
 export interface AnimationContext {
   elapsedTime: number;
   props: Map<string, WorldPropHandle>;
   resolveTarget: (target: unknown) => THREE.Vector3 | null;
   chairTarget: { x: number; seatY: number; z: number; facingRotationY: number };
+  seats: Record<string, SeatDef>;
+  colliders: SolidCollider[];
+  bounds: RoomBounds;
+  walkableSurfaceY?: (x: number, z: number) => number;
+  ensureItemProp: (itemId: string) => WorldPropHandle | null;
+  setBreadBites: (itemId: string, bites: number) => void;
+  setItemStackCount?: (itemId: string, count: number) => void;
+  setDoorState?: (doorId: string, openAmount: number) => void;
+  setLightShift?: (
+    targetId: string,
+    x: number,
+    y: number,
+    z: number,
+    level: number,
+    color?: string
+  ) => void;
 }
 
 export interface AnimationDefinition {
@@ -18,15 +34,6 @@ export interface AnimationDefinition {
   defaultDuration: number;
   /** Hint for JSON arguments shown in reference panel */
   argsHint?: string;
-  /**
-   * Deterministic evaluation function called for every started step up to current time `T`.
-   * @param actor Target character rig
-   * @param progress Normalized progress 0..1 (1 when step already finished before current time)
-   * @param localTime Seconds elapsed since step started (clamped to duration)
-   * @param duration Total step duration in seconds
-   * @param args Optional JSON args object
-   * @param ctx World context (props, target resolver, chair coordinates)
-   */
   apply: (
     actor: MinecraftActor,
     progress: number,

@@ -1,0 +1,109 @@
+{
+  "name": "curtsy",
+  "author": "StoryPlayer CC0",
+  "description": "Скромный поклон с приседанием",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 42,
+    "returnTick": 30,
+    "stopTick": 44,
+    "isLoop": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "y": 0,
+          "pitch": 0
+        },
+        "rightArm": {
+          "roll": 0
+        },
+        "leftArm": {
+          "roll": 0
+        },
+        "rightLeg": {
+          "pitch": 0
+        },
+        "leftLeg": {
+          "pitch": 0
+        }
+      },
+      {
+        "tick": 14,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "y": -2,
+          "pitch": 0.22
+        },
+        "head": {
+          "pitch": 0.18
+        },
+        "rightArm": {
+          "roll": 0.35,
+          "pitch": -0.2
+        },
+        "leftArm": {
+          "roll": -0.35,
+          "pitch": -0.2
+        },
+        "rightLeg": {
+          "pitch": -0.35
+        },
+        "leftLeg": {
+          "pitch": 0.25
+        }
+      },
+      {
+        "tick": 28,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "y": -2,
+          "pitch": 0.22
+        },
+        "head": {
+          "pitch": 0.18
+        },
+        "rightArm": {
+          "roll": 0.35,
+          "pitch": -0.2
+        },
+        "leftArm": {
+          "roll": -0.35,
+          "pitch": -0.2
+        },
+        "rightLeg": {
+          "pitch": -0.35
+        },
+        "leftLeg": {
+          "pitch": 0.25
+        }
+      },
+      {
+        "tick": 42,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "y": 0,
+          "pitch": 0
+        },
+        "head": {
+          "pitch": 0
+        },
+        "rightArm": {
+          "roll": 0,
+          "pitch": 0
+        },
+        "leftArm": {
+          "roll": 0,
+          "pitch": 0
+        },
+        "rightLeg": {
+          "pitch": 0
+        },
+        "leftLeg": {
+          "pitch": 0
+        }
+      }
+    ]
+  }
+}

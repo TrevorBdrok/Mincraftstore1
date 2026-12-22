@@ -1,0 +1,49 @@
+{
+  "part": 2,
+  "act": 1,
+  "title": "Последняя буханка на стол",
+  "durationSec": 30,
+  "silent": true,
+  "summary": "Старик осторожно достаёт последнюю буханку хлеба, любуется ею с лёгкой грустью и ставит на середину стола рядом с кружкой.",
+  "start_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 4.0, "y": 0, "z": 4.1, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 2.4, "y": 0, "z": 4.3, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 6 } },
+    "doors": { "door": 0 }
+  },
+  "end_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 4.6, "y": 0, "z": 3.5, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 2.4, "y": 0, "z": 4.3, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk", "bread": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 6 } },
+    "doors": { "door": 0 }
+  },
+  "scenes": [
+    {
+      "id": "p02_loaf",
+      "map": "station_dining",
+      "time_of_day": "dawn",
+      "steps": [
+        { "t": 0, "actor": "oldman", "action": "walk_to", "args": { "x": 4.0, "z": 4.1 }, "duration": 0.1 },
+        { "t": 0, "actor": "mark", "action": "walk_to", "args": { "x": 2.4, "z": 4.3 }, "duration": 0.1 },
+        { "t": 0, "camera": "wide", "actor": "oldman", "action": "walk_to", "args": { "x": 1.6, "z": 3.6 }, "duration": 4.0 },
+        { "t": 0.1, "actor": "mark", "action": "emote", "args": { "id": "idle_breathe", "loop": true, "expression": "sleepy" }, "duration": 18.0 },
+        { "t": 4.0, "actor": "oldman", "action": "walk_to", "args": { "x": 1.6, "z": 1.4 }, "duration": 4.0 },
+        { "t": 8.0, "camera": { "mode": "close_up", "actor": "oldman" }, "actor": "oldman", "action": "pick_up", "args": { "item": "bread", "hand": "right" }, "duration": 2.5 },
+        { "t": 10.5, "actor": "oldman", "action": "emote", "args": { "id": "nod", "expression": "smile" }, "duration": 3.0 },
+        { "t": 13.5, "camera": "follow", "actor": "oldman", "action": "walk_to", "args": { "x": 4.0, "z": 3.5 }, "duration": 5.5 },
+        { "t": 19.0, "camera": { "mode": "static", "x": 5.6, "y": 2.0, "z": 4.2, "look_at": "desk" }, "actor": "oldman", "action": "put_down", "args": { "item": "bread", "x": 4.05, "y": 0.9, "z": 2.15 }, "sound_cue": "bread_place", "duration": 2.5 },
+        { "t": 21.5, "actor": "oldman", "action": "emote", "args": { "id": "relief_sigh", "expression": "neutral" }, "duration": 3.0 },
+        { "t": 24.5, "camera": "wide", "actor": "oldman", "action": "walk_to", "args": { "x": 4.6, "z": 3.5 }, "duration": 2.5 },
+        { "t": 27.0, "actor": "oldman", "action": "look_at", "args": { "target": "bread" }, "duration": 3.0 }
+      ]
+    }
+  ]
+}

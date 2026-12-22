@@ -1,0 +1,49 @@
+{
+  "part": 5,
+  "act": 1,
+  "title": "Починка светом и ключом",
+  "durationSec": 30,
+  "silent": true,
+  "summary": "Марк чинит угловую лампу гаечным ключом. Свет вспыхивает ровным тёплым сиянием, Марк довольно кивает и убирает ключ на пояс.",
+  "start_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 4.6, "y": 0, "z": 3.5, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 1.35, "y": 0, "z": 1.15, "rotationY": 3.14, "seated": false, "slots": { "right_hand": "wrench", "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk", "bread": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 3 } },
+    "doors": { "door": 0 }
+  },
+  "end_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 4.6, "y": 0, "z": 3.5, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 1.5, "y": 0, "z": 3.3, "rotationY": 0.0, "seated": false, "slots": { "right_hand": null, "left_hand": null, "belt_right": "wrench" } },
+      "girl": { "x": 7.35, "y": 0, "z": 3.0, "rotationY": -1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk", "bread": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 14 } },
+    "doors": { "door": 0 }
+  },
+  "scenes": [
+    {
+      "id": "p05_lamp_fix",
+      "map": "station_dining",
+      "time_of_day": "dawn",
+      "steps": [
+        { "t": 0, "actor": "oldman", "action": "walk_to", "args": { "x": 4.6, "z": 3.5 }, "duration": 0.1 },
+        { "t": 0, "actor": "mark", "action": "walk_to", "args": { "x": 1.35, "z": 1.15 }, "duration": 0.1 },
+        { "t": 0.1, "actor": "mark", "action": "pick_up", "args": { "item": "wrench", "hand": "right" }, "duration": 0.2 },
+        { "t": 0.5, "camera": { "mode": "close_up", "actor": "mark" }, "actor": "mark", "action": "use", "args": { "item": "wrench", "mode": "swing", "hand": "right" }, "sound_cue": "wrench_clink", "duration": 6.0 },
+        { "t": 4.0, "actor": "mark", "action": "light_shift", "args": { "id": "lamp_corner", "x": 1.2, "y": 1.5, "z": 0.35, "fromLevel": 3, "toLevel": 14, "color": "warm", "flicker": false }, "sound_cue": "lamp_click_fixed", "duration": 4.5 },
+        { "t": 8.5, "camera": "wide", "actor": "mark", "action": "stow", "args": { "item": "wrench", "slot": "belt_right" }, "duration": 2.5 },
+        { "t": 11.0, "actor": "mark", "action": "emote", "args": { "id": "relief_sigh", "expression": "smile" }, "duration": 3.5 },
+        { "t": 11.5, "actor": "oldman", "action": "emote", "args": { "id": "nod", "expression": "smile" }, "duration": 3.5 },
+        { "t": 14.5, "camera": "follow", "actor": "mark", "action": "walk_to", "args": { "x": 1.5, "z": 3.3 }, "duration": 6.0 },
+        { "t": 20.5, "actor": "mark", "action": "turn", "args": { "angle": 0 }, "duration": 2.0 },
+        { "t": 22.5, "camera": { "mode": "two_shot", "actor": "mark", "actor2": "oldman" }, "actor": "mark", "action": "emote", "args": { "id": "idle_breathe", "loop": true, "expression": "smile" }, "duration": 7.5 }
+      ]
+    }
+  ]
+}

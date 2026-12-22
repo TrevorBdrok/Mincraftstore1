@@ -1,0 +1,69 @@
+{
+  "name": "look_around",
+  "author": "StoryPlayer CC0",
+  "description": "Плавные повороты головы влево и вправо",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 56,
+    "returnTick": 46,
+    "stopTick": 58,
+    "isLoop": false,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "head": {
+          "yaw": 0,
+          "pitch": 0
+        },
+        "torso": {
+          "yaw": 0
+        }
+      },
+      {
+        "tick": 16,
+        "easing": "EASEINOUTSINE",
+        "head": {
+          "yaw": 0.72,
+          "pitch": 0.05
+        },
+        "torso": {
+          "yaw": 0.16
+        }
+      },
+      {
+        "tick": 34,
+        "easing": "EASEINOUTSINE",
+        "head": {
+          "yaw": -0.72,
+          "pitch": 0.06
+        },
+        "torso": {
+          "yaw": -0.16
+        }
+      },
+      {
+        "tick": 46,
+        "easing": "EASEINOUTSINE",
+        "head": {
+          "yaw": 0.18,
+          "pitch": 0
+        },
+        "torso": {
+          "yaw": 0.04
+        }
+      },
+      {
+        "tick": 56,
+        "easing": "EASEINOUTSINE",
+        "head": {
+          "yaw": 0,
+          "pitch": 0
+        },
+        "torso": {
+          "yaw": 0
+        }
+      }
+    ]
+  }
+}

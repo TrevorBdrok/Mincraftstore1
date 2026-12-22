@@ -1,0 +1,148 @@
+{
+  "name": "fear_tremble",
+  "author": "StoryPlayer CC0",
+  "description": "Мелкая дрожь с поднятыми защитными руками",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 40,
+    "stopTick": 40,
+    "isLoop": true,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "pitch": 0.12,
+          "roll": -0.04,
+          "y": -0.6
+        },
+        "head": {
+          "pitch": 0.1,
+          "yaw": -0.08
+        },
+        "rightArm": {
+          "pitch": -1.15,
+          "roll": 0.3
+        },
+        "leftArm": {
+          "pitch": -1.15,
+          "roll": -0.3
+        },
+        "rightElbow": {
+          "pitch": -1.15
+        },
+        "leftElbow": {
+          "pitch": -1.15
+        }
+      },
+      {
+        "tick": 10,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.14,
+          "roll": 0.04,
+          "y": -0.75
+        },
+        "head": {
+          "pitch": 0.12,
+          "yaw": 0.08
+        },
+        "rightArm": {
+          "pitch": -1.2,
+          "roll": 0.34
+        },
+        "leftArm": {
+          "pitch": -1.2,
+          "roll": -0.34
+        },
+        "rightElbow": {
+          "pitch": -1.22
+        },
+        "leftElbow": {
+          "pitch": -1.22
+        }
+      },
+      {
+        "tick": 20,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.12,
+          "roll": -0.04,
+          "y": -0.6
+        },
+        "head": {
+          "pitch": 0.1,
+          "yaw": -0.07
+        },
+        "rightArm": {
+          "pitch": -1.15,
+          "roll": 0.3
+        },
+        "leftArm": {
+          "pitch": -1.15,
+          "roll": -0.3
+        },
+        "rightElbow": {
+          "pitch": -1.15
+        },
+        "leftElbow": {
+          "pitch": -1.15
+        }
+      },
+      {
+        "tick": 30,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.14,
+          "roll": 0.04,
+          "y": -0.75
+        },
+        "head": {
+          "pitch": 0.12,
+          "yaw": 0.07
+        },
+        "rightArm": {
+          "pitch": -1.2,
+          "roll": 0.34
+        },
+        "leftArm": {
+          "pitch": -1.2,
+          "roll": -0.34
+        },
+        "rightElbow": {
+          "pitch": -1.22
+        },
+        "leftElbow": {
+          "pitch": -1.22
+        }
+      },
+      {
+        "tick": 40,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "pitch": 0.12,
+          "roll": -0.04,
+          "y": -0.6
+        },
+        "head": {
+          "pitch": 0.1,
+          "yaw": -0.08
+        },
+        "rightArm": {
+          "pitch": -1.15,
+          "roll": 0.3
+        },
+        "leftArm": {
+          "pitch": -1.15,
+          "roll": -0.3
+        },
+        "rightElbow": {
+          "pitch": -1.15
+        },
+        "leftElbow": {
+          "pitch": -1.15
+        }
+      }
+    ]
+  }
+}

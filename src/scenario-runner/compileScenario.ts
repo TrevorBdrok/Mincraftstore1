@@ -1,5 +1,6 @@
 import { ANIMATIONS } from '../animations';
 import type { CameraCommand } from '../camera/cameraController';
+import { emoteLibraryStore, emoteRegistry } from '../emotes';
 import type { TimeOfDay } from '../world/types';
 import type {
   CameraStepValue,
@@ -10,6 +11,7 @@ import type {
   TimelineAction,
   TimelineCameraCue,
   TimelineSceneCue,
+  TimelineSoundCue,
   TimelineSubtitle,
 } from './types';
 
@@ -17,13 +19,27 @@ function normalizeCameraCommand(value: CameraStepValue, fallbackLookAt?: unknown
   if (typeof value === 'string') {
     return { mode: value };
   }
-  const mode = value.mode ?? (typeof value.x === 'number' ? 'static' : 'wide');
+  const mode = value.mode ?? (typeof value.x === 'number' ? 'static' : value.focus ? 'auto' : 'wide');
   return {
     mode,
     actor: value.actor,
+    actor2: value.actor2,
+    focus: Array.isArray(value.focus) ? value.focus.filter((f): f is string => typeof f === 'string') : undefined,
+    mood: value.mood,
+    shot: value.shot,
+    delay: value.delay,
+    duration: value.duration,
     x: value.x,
     y: value.y,
     z: value.z,
+    fromX: value.from?.[0],
+    fromY: value.from?.[1],
+    fromZ: value.from?.[2],
+    toX: value.to?.[0],
+    toY: value.to?.[1],
+    toZ: value.to?.[2],
+    panYawStart: typeof value.pan_from_deg === 'number' ? (value.pan_from_deg * Math.PI) / 180 : undefined,
+    panYawEnd: typeof value.pan_to_deg === 'number' ? (value.pan_to_deg * Math.PI) / 180 : undefined,
     lookAt: value.look_at ?? fallbackLookAt,
     fov: value.fov,
   };
@@ -98,6 +114,7 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
   const scenes: TimelineSceneCue[] = [];
   const actions: TimelineAction[] = [];
   const subtitles: TimelineSubtitle[] = [];
+  const soundCues: TimelineSoundCue[] = [];
   const cameraCues: TimelineCameraCue[] = [];
   const actorSet = new Set<string>();
 
@@ -186,6 +203,44 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
           continue;
         }
 
+        if (step.action === 'emote') {
+          const reqName =
+            typeof step.args?.name === 'string'
+              ? step.args.name
+              : typeof step.args?.id === 'string'
+                ? step.args.id
+                : '';
+          const idxLoaded = emoteLibraryStore.getIndex() !== null;
+          if (reqName && idxLoaded) {
+            const check = emoteLibraryStore.canUseInStory(reqName);
+            if (!check.ok && !emoteRegistry.get(reqName)) {
+              warnings.push({
+                id: `missing_emote_${idx}_${reqName}`,
+                stepIndex: idx,
+                kind: 'missing_animation',
+                message: check.reason || `нужна эмоция: ${reqName}`,
+              });
+            } else if (!check.ok) {
+              const entry = emoteLibraryStore.getEntry(reqName);
+              if (entry && (entry.category === 'meme' || !entry.verified)) {
+                warnings.push({
+                  id: `unverified_emote_${idx}_${reqName}`,
+                  stepIndex: idx,
+                  kind: 'missing_animation',
+                  message: check.reason || `нужна эмоция: ${reqName}`,
+                });
+              }
+            }
+          } else if (reqName && !emoteRegistry.get(reqName)) {
+            warnings.push({
+              id: `missing_emote_${idx}_${reqName}`,
+              stepIndex: idx,
+              kind: 'missing_animation',
+              message: `нужна эмоция: ${reqName}`,
+            });
+          }
+        }
+
         actions.push({
           stepIndex: idx,
           sceneId,
@@ -197,6 +252,21 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
         });
       } else if (step.actor) {
         actorSet.add(step.actor);
+      }
+
+      // Handle placeholder sound cue marker
+      if (step.sound_cue) {
+        if (typeof step.sound_cue === 'string') {
+          soundCues.push({ stepIndex: idx, id: step.sound_cue, time: stepStartAbs });
+        } else {
+          soundCues.push({
+            stepIndex: idx,
+            id: step.sound_cue.id,
+            label: step.sound_cue.label,
+            volume: step.sound_cue.volume,
+            time: stepStartAbs,
+          });
+        }
       }
 
       // Handle subtitle
@@ -252,7 +322,9 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
     scenes,
     actions,
     subtitles,
+    soundCues,
     cameraCues,
     warnings,
+    initialSurfaces: data.start_state?.surfaces,
   };
 }

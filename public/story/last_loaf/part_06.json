@@ -1,0 +1,49 @@
+{
+  "part": 6,
+  "act": 1,
+  "title": "Тень у приоткрытой двери",
+  "durationSec": 30,
+  "silent": true,
+  "summary": "Дверь в коридор тихо приоткрывается. В щели показывается маленькая девочка, она робко смотрит на буханку хлеба и прижимает руку к животу.",
+  "start_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 4.6, "y": 0, "z": 3.5, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 1.5, "y": 0, "z": 3.3, "rotationY": 0.0, "seated": false, "slots": { "right_hand": null, "left_hand": null, "belt_right": "wrench" } },
+      "girl": { "x": 7.35, "y": 0, "z": 3.0, "rotationY": -1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk", "bread": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 14 } },
+    "doors": { "door": 0 }
+  },
+  "end_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": { "x": 4.6, "y": 0, "z": 3.5, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 1.5, "y": 0, "z": 3.3, "rotationY": 1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null, "belt_right": "wrench" } },
+      "girl": { "x": 6.65, "y": 0, "z": 3.0, "rotationY": -1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "surfaces": { "mug": "desk", "bread": "desk" },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 14 } },
+    "doors": { "door": 0.7 }
+  },
+  "scenes": [
+    {
+      "id": "p06_peek",
+      "map": "station_dining",
+      "time_of_day": "dawn",
+      "steps": [
+        { "t": 0, "actor": "oldman", "action": "walk_to", "args": { "x": 4.6, "z": 3.5 }, "duration": 0.1 },
+        { "t": 0, "actor": "mark", "action": "walk_to", "args": { "x": 1.5, "z": 3.3 }, "duration": 0.1 },
+        { "t": 0, "actor": "girl", "action": "walk_to", "args": { "x": 7.35, "z": 3.0 }, "duration": 0.1 },
+        { "t": 0.2, "camera": { "mode": "static", "x": 4.55, "y": 1.48, "z": 4.95, "fov": 44, "look_at": { "x": 7.55, "y": 1.15, "z": 3.0 } }, "actor": "girl", "action": "door", "args": { "id": "door", "from": 0, "to": 0.7 }, "sound_cue": "door_creak_open", "duration": 4.5 },
+        { "t": 4.5, "actor": "girl", "action": "walk_to", "args": { "x": 6.65, "z": 3.0 }, "duration": 4.5 },
+        { "t": 9.0, "camera": { "mode": "close_up", "actor": "girl" }, "actor": "girl", "action": "expression", "args": { "type": "shy" }, "sound_cue": "stomach_rumble", "duration": 4.0 },
+        { "t": 13.0, "actor": "girl", "action": "look_at", "args": { "target": "bread" }, "duration": 4.5 },
+        { "t": 17.5, "actor": "girl", "action": "emote", "args": { "id": "sad_slump", "expression": "sad" }, "duration": 4.5 },
+        { "t": 22.0, "camera": { "mode": "over_shoulder", "actor": "girl", "actor2": "mark" }, "actor": "mark", "action": "look_at", "args": { "target": "girl" }, "duration": 4.0 },
+        { "t": 26.0, "camera": { "mode": "reaction", "actor": "girl", "delay": 0.4 }, "actor": "girl", "action": "emote", "args": { "id": "surprise_hop", "expression": "scared" }, "duration": 4.0 }
+      ]
+    }
+  ]
+}

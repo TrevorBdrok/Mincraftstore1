@@ -1,0 +1,88 @@
+{
+  "name": "floss_dance",
+  "author": "StoryPlayer CC0",
+  "description": "Мемный танец флосс",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 32,
+    "stopTick": 32,
+    "isLoop": true,
+    "moves": [
+      {
+        "tick": 0,
+        "easing": "LINEAR",
+        "torso": {
+          "roll": 0.14
+        },
+        "rightArm": {
+          "pitch": -0.25,
+          "roll": 0.85
+        },
+        "leftArm": {
+          "pitch": 0.25,
+          "roll": 0.65
+        }
+      },
+      {
+        "tick": 8,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "roll": -0.14
+        },
+        "rightArm": {
+          "pitch": 0.25,
+          "roll": -0.65
+        },
+        "leftArm": {
+          "pitch": -0.25,
+          "roll": -0.85
+        }
+      },
+      {
+        "tick": 16,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "roll": 0.14
+        },
+        "rightArm": {
+          "pitch": 0.25,
+          "roll": 0.85
+        },
+        "leftArm": {
+          "pitch": -0.25,
+          "roll": 0.65
+        }
+      },
+      {
+        "tick": 24,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "roll": -0.14
+        },
+        "rightArm": {
+          "pitch": -0.25,
+          "roll": -0.65
+        },
+        "leftArm": {
+          "pitch": 0.25,
+          "roll": -0.85
+        }
+      },
+      {
+        "tick": 32,
+        "easing": "EASEINOUTSINE",
+        "torso": {
+          "roll": 0.14
+        },
+        "rightArm": {
+          "pitch": -0.25,
+          "roll": 0.85
+        },
+        "leftArm": {
+          "pitch": 0.25,
+          "roll": 0.65
+        }
+      }
+    ]
+  }
+}
