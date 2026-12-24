@@ -99,15 +99,37 @@ export function verifyEmote(def: EmoteDefinition): EmoteVerificationReport {
     const timeSec = tNorm * duration;
     const pose = sampleEmotePose(def, tNorm);
 
-    bodyPivot.position.set(pose.bodyX, pose.bodyY, pose.bodyZ);
-    bodyPivot.rotation.set(pose.bones.body?.x ?? 0, (pose.bones.body?.y ?? 0) + pose.turn, pose.bones.body?.z ?? 0);
+    const bodyPitch = pose.bones.body?.x ?? 0;
+    const isLying = Math.abs(bodyPitch) >= 1.1;
+    const isSittingOnGround = pose.bodyY <= -0.35;
+    const needsHipPivotComp = Math.abs(bodyPitch) > 0.001;
+    const applyWaistBend = !isLying && !isSittingOnGround && needsHipPivotComp;
+    const effBodyY = applyWaistBend ? Math.max(0, pose.bodyY) : pose.bodyY;
+    const yaw = (pose.bones.body?.y ?? 0) + pose.turn;
+
+    let bx = pose.bodyX;
+    let by = effBodyY;
+    let bz = pose.bodyZ;
+    if (needsHipPivotComp) {
+      const legLen = 12 * PX;
+      const dy = legLen * (1 - Math.cos(bodyPitch));
+      const dzLocal = -legLen * Math.sin(bodyPitch);
+      by += dy;
+      bx += Math.sin(yaw) * dzLocal;
+      bz += Math.cos(yaw) * dzLocal;
+    }
+
+    bodyPivot.position.set(bx, by, bz);
+    bodyPivot.rotation.set(bodyPitch, yaw, pose.bones.body?.z ?? 0);
     headPivot.rotation.set(pose.bones.head?.x ?? 0, pose.bones.head?.y ?? 0, pose.bones.head?.z ?? 0);
     rightArmPivot.rotation.set(pose.bones.rightArm?.x ?? 0, pose.bones.rightArm?.y ?? 0, pose.bones.rightArm?.z ?? 0);
     leftArmPivot.rotation.set(pose.bones.leftArm?.x ?? 0, pose.bones.leftArm?.y ?? 0, pose.bones.leftArm?.z ?? 0);
     rightElbowPivot.rotation.set(pose.bones.rightElbow?.x ?? 0, pose.bones.rightElbow?.y ?? 0, pose.bones.rightElbow?.z ?? 0);
     leftElbowPivot.rotation.set(pose.bones.leftElbow?.x ?? 0, pose.bones.leftElbow?.y ?? 0, pose.bones.leftElbow?.z ?? 0);
-    rightLegPivot.rotation.set(pose.bones.rightLeg?.x ?? 0, pose.bones.rightLeg?.y ?? 0, pose.bones.rightLeg?.z ?? 0);
-    leftLegPivot.rotation.set(pose.bones.leftLeg?.x ?? 0, pose.bones.leftLeg?.y ?? 0, pose.bones.leftLeg?.z ?? 0);
+    const rLegX = (pose.bones.rightLeg?.x ?? 0) - (applyWaistBend && !pose.bones.rightLeg ? bodyPitch : 0);
+    const lLegX = (pose.bones.leftLeg?.x ?? 0) - (applyWaistBend && !pose.bones.leftLeg ? bodyPitch : 0);
+    rightLegPivot.rotation.set(rLegX, pose.bones.rightLeg?.y ?? 0, pose.bones.rightLeg?.z ?? 0);
+    leftLegPivot.rotation.set(lLegX, pose.bones.leftLeg?.y ?? 0, pose.bones.leftLeg?.z ?? 0);
 
     root.updateMatrixWorld(true);
     invBody.copy(bodyPivot.matrixWorld).invert();

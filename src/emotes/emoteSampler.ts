@@ -102,16 +102,36 @@ export interface SampledEmotePose {
   bones: Partial<Record<EmoteBone, SampledBonePose>>;
 }
 
-function getLastKeyValue(
+function getLastBoneChannel(
   keyframes: EmoteKeyframe[],
   bone: EmoteBone,
+  channel: keyof BonePoseEuler,
   endIdx: number
-): BonePoseEuler | undefined {
+): number | undefined {
   for (let i = endIdx; i >= 0; i--) {
-    const p = keyframes[i].bones[bone];
-    if (p) return p;
+    const val = keyframes[i].bones[bone]?.[channel];
+    if (val !== undefined) return val;
   }
   return undefined;
+}
+
+function getLastBodyChannel(
+  keyframes: EmoteKeyframe[],
+  channel: 'bodyX' | 'bodyY' | 'bodyZ' | 'turn',
+  endIdx: number
+): number {
+  for (let i = endIdx; i >= 0; i--) {
+    const val = keyframes[i][channel];
+    if (val !== undefined) return val;
+  }
+  return 0;
+}
+
+function boneEverKeyed(keyframes: EmoteKeyframe[], bone: EmoteBone): boolean {
+  for (let i = 0; i < keyframes.length; i++) {
+    if (keyframes[i].bones[bone]) return true;
+  }
+  return false;
 }
 
 /**
@@ -131,19 +151,27 @@ export function sampleEmotePose(
 
   let a = kfs[0];
   let b = kfs[kfs.length - 1];
+  let idxA = 0;
+  let idxB = kfs.length - 1;
   let alpha = 0;
 
   if (t <= kfs[0].t) {
     a = kfs[0];
     b = kfs[0];
+    idxA = 0;
+    idxB = 0;
   } else if (t >= kfs[kfs.length - 1].t) {
     a = kfs[kfs.length - 1];
     b = kfs[kfs.length - 1];
+    idxA = kfs.length - 1;
+    idxB = kfs.length - 1;
   } else {
     for (let i = 0; i < kfs.length - 1; i++) {
       if (t >= kfs[i].t && t <= kfs[i + 1].t) {
         a = kfs[i];
         b = kfs[i + 1];
+        idxA = i;
+        idxB = i + 1;
         const span = Math.max(0.0001, b.t - a.t);
         alpha = applyEmoteEasing((t - a.t) / span, b.easing ?? 'easeInOut');
         break;
@@ -169,28 +197,46 @@ export function sampleEmotePose(
   const mirror = Boolean(options?.mirror);
   const flip = mirror ? -1 : 1;
 
-  result.bodyX = lerpNum(a.bodyX ?? 0, b.bodyX ?? 0, alpha) * returnScale * flip;
-  result.bodyY = lerpNum(a.bodyY ?? 0, b.bodyY ?? 0, alpha) * returnScale;
-  result.bodyZ = lerpNum(a.bodyZ ?? 0, b.bodyZ ?? 0, alpha) * returnScale;
-  result.turn = lerpNum(a.turn ?? 0, b.turn ?? 0, alpha) * returnScale * flip;
-
-  const idxA = kfs.indexOf(a);
-  const idxB = kfs.indexOf(b);
+  result.bodyX =
+    lerpNum(a.bodyX ?? getLastBodyChannel(kfs, 'bodyX', idxA), b.bodyX ?? getLastBodyChannel(kfs, 'bodyX', idxB), alpha) *
+    returnScale *
+    flip;
+  result.bodyY =
+    lerpNum(a.bodyY ?? getLastBodyChannel(kfs, 'bodyY', idxA), b.bodyY ?? getLastBodyChannel(kfs, 'bodyY', idxB), alpha) *
+    returnScale;
+  result.bodyZ =
+    lerpNum(a.bodyZ ?? getLastBodyChannel(kfs, 'bodyZ', idxA), b.bodyZ ?? getLastBodyChannel(kfs, 'bodyZ', idxB), alpha) *
+    returnScale;
+  result.turn =
+    lerpNum(a.turn ?? getLastBodyChannel(kfs, 'turn', idxA), b.turn ?? getLastBodyChannel(kfs, 'turn', idxB), alpha) *
+    returnScale *
+    flip;
 
   for (const bone of ALL_EMOTE_BONES) {
-    const poseA = a.bones[bone] ?? getLastKeyValue(kfs, bone, Math.max(0, idxA));
-    const poseB = b.bones[bone] ?? getLastKeyValue(kfs, bone, Math.max(0, idxB));
     // Leave unkeyed bones (especially elbows when omitted in Emotecraft) untouched!
-    if (!poseA && !poseB) continue;
+    if (!boneEverKeyed(kfs, bone)) continue;
+
+    const ax = a.bones[bone]?.x ?? getLastBoneChannel(kfs, bone, 'x', idxA) ?? 0;
+    const bx = b.bones[bone]?.x ?? getLastBoneChannel(kfs, bone, 'x', idxB) ?? 0;
+    const ay = a.bones[bone]?.y ?? getLastBoneChannel(kfs, bone, 'y', idxA) ?? 0;
+    const by = b.bones[bone]?.y ?? getLastBoneChannel(kfs, bone, 'y', idxB) ?? 0;
+    const az = a.bones[bone]?.z ?? getLastBoneChannel(kfs, bone, 'z', idxA) ?? 0;
+    const bz = b.bones[bone]?.z ?? getLastBoneChannel(kfs, bone, 'z', idxB) ?? 0;
+    const apx = a.bones[bone]?.posX ?? getLastBoneChannel(kfs, bone, 'posX', idxA) ?? 0;
+    const bpx = b.bones[bone]?.posX ?? getLastBoneChannel(kfs, bone, 'posX', idxB) ?? 0;
+    const apy = a.bones[bone]?.posY ?? getLastBoneChannel(kfs, bone, 'posY', idxA) ?? 0;
+    const bpy = b.bones[bone]?.posY ?? getLastBoneChannel(kfs, bone, 'posY', idxB) ?? 0;
+    const apz = a.bones[bone]?.posZ ?? getLastBoneChannel(kfs, bone, 'posZ', idxA) ?? 0;
+    const bpz = b.bones[bone]?.posZ ?? getLastBoneChannel(kfs, bone, 'posZ', idxB) ?? 0;
 
     const targetBone = mirror ? mirrorBoneName(bone) : bone;
     result.bones[targetBone] = {
-      x: lerpNum(poseA?.x ?? 0, poseB?.x ?? 0, alpha) * returnScale,
-      y: lerpNum(poseA?.y ?? 0, poseB?.y ?? 0, alpha) * returnScale * flip,
-      z: lerpNum(poseA?.z ?? 0, poseB?.z ?? 0, alpha) * returnScale * flip,
-      posX: lerpNum(poseA?.posX ?? 0, poseB?.posX ?? 0, alpha) * returnScale * flip,
-      posY: lerpNum(poseA?.posY ?? 0, poseB?.posY ?? 0, alpha) * returnScale,
-      posZ: lerpNum(poseA?.posZ ?? 0, poseB?.posZ ?? 0, alpha) * returnScale,
+      x: lerpNum(ax, bx, alpha) * returnScale,
+      y: lerpNum(ay, by, alpha) * returnScale * flip,
+      z: lerpNum(az, bz, alpha) * returnScale * flip,
+      posX: lerpNum(apx, bpx, alpha) * returnScale * flip,
+      posY: lerpNum(apy, bpy, alpha) * returnScale,
+      posZ: lerpNum(apz, bpz, alpha) * returnScale,
     };
   }
 

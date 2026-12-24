@@ -147,7 +147,11 @@ class EmoteLibraryStore {
       else errorCount++;
     }
 
-    this.index.generated_at = new Date().toISOString();
+    this.index = {
+      ...this.index,
+      generated_at: new Date().toISOString(),
+      emotes: [...this.index.emotes],
+    };
     this.emit();
     return { verifiedCount, failedCount, errorCount };
   }

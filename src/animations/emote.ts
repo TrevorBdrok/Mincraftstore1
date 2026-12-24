@@ -61,7 +61,25 @@ export const emoteAnimation: AnimationDefinition = {
 
     let tNorm: number;
     if (shouldLoop) {
-      tNorm = ((scaledLocal / effectiveDur) % 1 + 1) % 1;
+      if (
+        typeof def.returnTick === 'number' &&
+        typeof def.endTick === 'number' &&
+        def.endTick > def.returnTick &&
+        def.returnTick > 0
+      ) {
+        const totalEnd = Math.max(1, def.endTick);
+        const loopStartSec = def.returnTick / 20;
+        const loopEndSec = totalEnd / 20;
+        if (scaledLocal <= loopEndSec) {
+          tNorm = Math.max(0, Math.min(1, scaledLocal / loopEndSec));
+        } else {
+          const loopSpan = Math.max(0.05, loopEndSec - loopStartSec);
+          const wrappedSec = loopStartSec + ((scaledLocal - loopEndSec) % loopSpan);
+          tNorm = Math.max(0, Math.min(1, wrappedSec / loopEndSec));
+        }
+      } else {
+        tNorm = ((scaledLocal / effectiveDur) % 1 + 1) % 1;
+      }
     } else if (def.normalized === false) {
       const total = Math.max(0.05, def.keyframes[def.keyframes.length - 1].t);
       tNorm = Math.max(0, Math.min(1, (progress * speed * total) / total));
@@ -74,11 +92,12 @@ export const emoteAnimation: AnimationDefinition = {
     const bodyPitch = sampled.bones.body?.x ?? 0;
     const isLying = Math.abs(bodyPitch) >= 1.1;
     const isSittingOnGround = sampled.bodyY <= -0.35;
-    const applyWaistBend =
-      !isLying && !isSittingOnGround && !actor.isSeated && Math.abs(bodyPitch) > 0.001;
+    const needsHipPivotComp = !actor.isSeated && Math.abs(bodyPitch) > 0.001;
+    const applyWaistBend = !isLying && !isSittingOnGround && needsHipPivotComp;
 
-    // For standing Emotecraft emotes (bow, shame, slump, etc.), bend at the waist
-    // by compensating the hip pivot and counter-rotating the legs so feet stay planted.
+    // For standing Emotecraft emotes (bow, slump, etc.), keep feet planted and bend at the waist.
+    // For lying emotes (lejat, lay_down5), also compensate the hip pivot so rotating around
+    // bodyPivot (which sits at y=0 feet) doesn't shove the torso below the floor!
     const effBodyY = applyWaistBend ? Math.max(0, sampled.bodyY) : sampled.bodyY;
     actor.bodyPivot.position.x += sampled.bodyX * weight;
     actor.bodyPivot.position.y += effBodyY * weight;
@@ -99,7 +118,7 @@ export const emoteAnimation: AnimationDefinition = {
       pivot.rotation.z = lerpNum(pivot.rotation.z, pose.z, weight);
     }
 
-    if (applyWaistBend) {
+    if (needsHipPivotComp) {
       const p = bodyPitch * weight;
       const yaw = actor.bodyPivot.rotation.y;
       const dy = ACTOR_LEG_LENGTH * (1 - Math.cos(p));
@@ -107,8 +126,11 @@ export const emoteAnimation: AnimationDefinition = {
       actor.bodyPivot.position.y += dy;
       actor.bodyPivot.position.x += Math.sin(yaw) * dzLocal;
       actor.bodyPivot.position.z += Math.cos(yaw) * dzLocal;
-      actor.rightLegPivot.rotation.x -= p;
-      actor.leftLegPivot.rotation.x -= p;
+      // Only counter-rotate legs if standing AND the emote didn't already key that leg's pitch
+      if (applyWaistBend) {
+        if (!sampled.bones.rightLeg) actor.rightLegPivot.rotation.x -= p;
+        if (!sampled.bones.leftLeg) actor.leftLegPivot.rotation.x -= p;
+      }
     }
 
     // Apply suggested expression while emote is actively running
