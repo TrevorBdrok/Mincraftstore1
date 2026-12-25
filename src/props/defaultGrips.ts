@@ -118,7 +118,7 @@ export const DEFAULT_GRIPS_DATABASE: GripsDatabase = {
       'sheathed_back',
       'Хранение меча за спиной по диагонали',
       'Позиция за спиной, клинок направлен вниз-наискосок',
-      [0.06, 0.16, -0.36],
+      [0.06, 0.16, -0.44],
       [0.12, 0, -0.45],
       [0, 0, 0],
       { shoulderX: -0.08, shoulderY: 0, shoulderZ: -0.08, elbowX: -0.18 }
@@ -192,7 +192,7 @@ export const DEFAULT_GRIPS_DATABASE: GripsDatabase = {
       hand: 'both',
       description: 'Большой меч закреплён за спиной',
       diff: 'Для хранения в покое вместо боевой стойки',
-      offset: [0.1, 0.18, -0.4],
+      offset: [0.1, 0.18, -0.46],
       rotation: [0.1, 0, -0.42],
       handSpacing: 0.26,
       armPose: {
@@ -468,7 +468,7 @@ export const DEFAULT_GRIPS_DATABASE: GripsDatabase = {
       hand: 'both',
       description: 'Большой ящик закреплён за спиной',
       diff: 'Позиция за спиной с освобождением рук',
-      offset: [0.3, 0.18, -0.56],
+      offset: [0.3, 0.18, -0.62],
       rotation: [0.05, 0, 0],
       handSpacing: 0.58,
       armPose: {

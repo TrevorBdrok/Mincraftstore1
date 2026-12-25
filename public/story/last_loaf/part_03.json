@@ -4,26 +4,90 @@
   "title": "Пробуждение механика",
   "durationSec": 30,
   "silent": true,
-  "summary": "Марк потягивается, зевает и подходит ближе к столу. Старик жестом указывает на мигающую лампу в углу.",
+  "summary": "Марк отталкивается от стены, потягивается, зевает и подходит ближе к столу. Старик жестом указывает на мигающую лампу в углу.",
   "start_state": {
     "map": "station_dining",
     "actors": {
-      "oldman": { "x": 4.6, "y": 0, "z": 3.5, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
-      "mark": { "x": 2.4, "y": 0, "z": 4.3, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+      "oldman": {
+        "x": 4.6,
+        "y": 0,
+        "z": 3.5,
+        "rotationY": 3.14,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      },
+      "mark": {
+        "x": 0.58,
+        "y": 0,
+        "z": 3.3,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      }
     },
-    "surfaces": { "mug": "desk", "bread": "desk" },
-    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 6 } },
-    "doors": { "door": 0 }
+    "surfaces": {
+      "mug": "desk",
+      "bread": "desk"
+    },
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp": 12,
+        "table_lamp": 11,
+        "lamp_corner": 6
+      }
+    },
+    "doors": {
+      "door": 0
+    }
   },
   "end_state": {
     "map": "station_dining",
     "actors": {
-      "oldman": { "x": 4.6, "y": 0, "z": 3.5, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
-      "mark": { "x": 2.6, "y": 0, "z": 3.3, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+      "oldman": {
+        "x": 4.6,
+        "y": 0,
+        "z": 3.5,
+        "rotationY": 3.14,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      },
+      "mark": {
+        "x": 2.6,
+        "y": 0,
+        "z": 3.3,
+        "rotationY": 3.14,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      }
     },
-    "surfaces": { "mug": "desk", "bread": "desk" },
-    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 4 } },
-    "doors": { "door": 0 }
+    "surfaces": {
+      "mug": "desk",
+      "bread": "desk"
+    },
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp": 12,
+        "table_lamp": 11,
+        "lamp_corner": 4
+      }
+    },
+    "doors": {
+      "door": 0
+    }
   },
   "scenes": [
     {
@@ -31,17 +95,244 @@
       "map": "station_dining",
       "time_of_day": "dawn",
       "steps": [
-        { "t": 0, "actor": "oldman", "action": "walk_to", "args": { "x": 4.6, "z": 3.5 }, "duration": 0.1 },
-        { "t": 0, "actor": "mark", "action": "walk_to", "args": { "x": 2.4, "z": 4.3 }, "duration": 0.1 },
-        { "t": 0, "camera": { "mode": "close_up", "actor": "mark" }, "actor": "mark", "action": "emote", "args": { "id": "stretch", "expression": "sleepy" }, "duration": 5.0 },
-        { "t": 5.0, "actor": "mark", "action": "emote", "args": { "id": "yawn", "expression": "sleepy" }, "duration": 4.0 },
-        { "t": 9.0, "camera": { "mode": "two_shot", "actor": "mark", "actor2": "oldman" }, "actor": "mark", "action": "walk_to", "args": { "x": 2.6, "z": 3.3 }, "duration": 4.0 },
-        { "t": 12.0, "actor": "oldman", "action": "light_shift", "args": { "id": "lamp_corner", "x": 1.2, "y": 1.5, "z": 0.35, "fromLevel": 6, "toLevel": 4, "color": "warm", "flicker": true }, "sound_cue": "lamp_buzz", "duration": 5.0 },
-        { "t": 13.0, "actor": "oldman", "action": "emote", "args": { "id": "point", "expression": "neutral" }, "duration": 4.0 },
-        { "t": 17.0, "camera": { "mode": "over_shoulder", "actor": "oldman", "actor2": "mark" }, "actor": "mark", "action": "look_at", "args": { "target": "lamp_corner" }, "duration": 4.0 },
-        { "t": 21.0, "camera": { "mode": "reaction", "actor": "mark", "delay": 0.6 }, "actor": "mark", "action": "emote", "args": { "id": "think_scratch", "expression": "neutral" }, "duration": 4.5 },
-        { "t": 25.5, "camera": "wide", "actor": "mark", "action": "emote", "args": { "id": "nod", "expression": "smile" }, "duration": 4.5 }
-      ]
+        {
+          "t": 0.3,
+          "camera": {
+            "mode": "static",
+            "x": 2.85,
+            "y": 1.56,
+            "z": 4.15,
+            "fov": 40,
+            "look_at": [
+              0.65,
+              1.24,
+              3.3
+            ],
+            "focus": [
+              "mark"
+            ],
+            "mood": "calm",
+            "shot": "close_up"
+          },
+          "actor": "mark",
+          "action": "emote",
+          "args": {
+            "id": "stretch",
+            "expression": "sleepy"
+          },
+          "duration": 5,
+          "important": [
+            "mark"
+          ],
+          "mood": "calm",
+          "drama": 0.2
+        },
+        {
+          "t": 5,
+          "actor": "mark",
+          "action": "emote",
+          "args": {
+            "id": "yawn",
+            "expression": "sleepy"
+          },
+          "duration": 4,
+          "important": [
+            "mark"
+          ],
+          "mood": "calm",
+          "drama": 0.2
+        },
+        {
+          "t": 9,
+          "camera": {
+            "mode": "static",
+            "x": 5.55,
+            "y": 1.8,
+            "z": 5.25,
+            "fov": 56,
+            "look_at": [
+              3.15,
+              1.14,
+              3.25
+            ],
+            "focus": [
+              "mark",
+              "oldman"
+            ],
+            "mood": "calm",
+            "shot": "medium"
+          },
+          "actor": "mark",
+          "action": "walk_to",
+          "args": {
+            "x": 2.6,
+            "z": 3.3
+          },
+          "duration": 4,
+          "important": [
+            "mark"
+          ],
+          "mood": "calm",
+          "drama": 0.2
+        },
+        {
+          "t": 12,
+          "actor": "oldman",
+          "action": "light_shift",
+          "args": {
+            "id": "lamp_corner",
+            "x": 1.2,
+            "y": 1.5,
+            "z": 0.35,
+            "fromLevel": 6,
+            "toLevel": 4,
+            "color": "warm",
+            "flicker": true
+          },
+          "sound_cue": "lamp_buzz",
+          "duration": 5,
+          "important": [
+            "oldman",
+            "mark",
+            "lamp_corner"
+          ],
+          "mood": "tension",
+          "drama": 0.35
+        },
+        {
+          "t": 13,
+          "actor": "oldman",
+          "action": "look_at",
+          "args": {
+            "target": "lamp_corner"
+          },
+          "duration": 1,
+          "important": [
+            "oldman",
+            "mark",
+            "lamp_corner"
+          ],
+          "mood": "calm",
+          "drama": 0.2
+        },
+        {
+          "t": 13.2,
+          "actor": "oldman",
+          "action": "emote",
+          "args": {
+            "id": "point",
+            "expression": "neutral"
+          },
+          "duration": 3.8,
+          "important": [
+            "oldman",
+            "mark",
+            "lamp_corner"
+          ],
+          "mood": "calm",
+          "drama": 0.2
+        },
+        {
+          "t": 17,
+          "camera": {
+            "mode": "static",
+            "x": 6.15,
+            "y": 1.78,
+            "z": 5.25,
+            "fov": 56,
+            "look_at": [
+              3.55,
+              1.14,
+              3.25
+            ],
+            "focus": [
+              "oldman",
+              "mark"
+            ],
+            "mood": "calm",
+            "shot": "medium"
+          },
+          "actor": "mark",
+          "action": "look_at",
+          "args": {
+            "target": "lamp_corner"
+          },
+          "duration": 4,
+          "important": [
+            "oldman",
+            "mark",
+            "lamp_corner"
+          ],
+          "mood": "calm",
+          "drama": 0.2
+        },
+        {
+          "t": 21,
+          "camera": {
+            "mode": "static",
+            "x": 3.55,
+            "y": 1.58,
+            "z": 4.95,
+            "fov": 38,
+            "look_at": [
+              2.55,
+              1.28,
+              3.25
+            ],
+            "focus": [
+              "mark"
+            ],
+            "mood": "emotion",
+            "shot": "close_up"
+          },
+          "actor": "mark",
+          "action": "emote",
+          "args": {
+            "id": "think_scratch",
+            "expression": "neutral"
+          },
+          "duration": 4.5,
+          "important": [
+            "mark"
+          ],
+          "mood": "calm",
+          "drama": 0.2
+        },
+        {
+          "t": 25.5,
+          "camera": {
+            "mode": "static",
+            "x": 6.05,
+            "y": 1.8,
+            "z": 5.25,
+            "fov": 58,
+            "look_at": [
+              3.55,
+              1.12,
+              3.25
+            ],
+            "focus": [
+              "mark",
+              "oldman"
+            ],
+            "mood": "calm",
+            "shot": "medium"
+          },
+          "actor": "mark",
+          "action": "emote",
+          "args": {
+            "id": "nod",
+            "expression": "smile"
+          },
+          "duration": 4.5,
+          "important": [
+            "mark"
+          ],
+          "mood": "calm",
+          "drama": 0.2
+        }
+      ],
+      "passport": "station_dining.scene.json"
     }
   ]
 }

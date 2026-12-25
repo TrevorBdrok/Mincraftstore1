@@ -2,9 +2,13 @@ export type MomentMood =
   | 'calm'
   | 'emotion'
   | 'tension'
-  | 'reveal'
-  | 'action'
+  | 'sadness'
+  | 'tragedy'
+  | 'warmth'
   | 'comedy'
+  | 'reveal'
+  | 'fear'
+  | 'action'
   | 'transition';
 
 export type ShotSizePreset = 'close_up' | 'medium' | 'wide';
@@ -57,8 +61,83 @@ export interface CameraFocusInput {
   primary?: string;
   /** All actor IDs or prop target names that should stay visible */
   focus: string[];
+  /** Important objects/actors declared by the scenario step */
+  important?: string[];
   mood: MomentMood;
+  /** Dramatic intensity 0..1 */
+  drama?: number;
   shot?: ShotSizePreset;
+}
+
+export interface ImportantObjectEval {
+  id: string;
+  label: string;
+  kind: 'actor' | 'prop';
+  importance: number;
+  visible: boolean;
+  screenAreaPct: number;
+  occluded: boolean;
+  blockedBy?: string;
+  tiny: boolean;
+  score: number;
+}
+
+export interface ToneConflict {
+  actorId: string;
+  mood: MomentMood;
+  actorEmotion: string;
+  severity: 'high' | 'warn';
+  message: string;
+  suggestions: string[];
+}
+
+export interface LightingMoodEval {
+  score: number;
+  luminance: number;
+  tone: 'warm' | 'cool' | 'red' | 'neutral';
+  expectedTone: string;
+  ok: boolean;
+  note?: string;
+}
+
+export interface DramaEval {
+  drama: number;
+  sufficient: boolean;
+  score: number;
+  missing: string[];
+}
+
+export interface DirectorIssue {
+  code:
+    | 'important_hidden'
+    | 'important_occluded'
+    | 'important_tiny'
+    | 'tone_conflict'
+    | 'emotion_plan_mismatch'
+    | 'lighting_mismatch'
+    | 'context_missing'
+    | 'drama_underplayed'
+    | 'framing';
+  severity: 'error' | 'warn';
+  stepIndex: number;
+  timeSec: number;
+  message: string;
+  fixHint: string;
+  anchorId?: string;
+  suggestedEmote?: string;
+}
+
+export interface DirectionEvaluation {
+  importantObjects: ImportantObjectEval[];
+  contextScore: number;
+  contextNote?: string;
+  emotionPlanScore: number;
+  emotionPlanNote?: string;
+  detectedEmotions: Record<string, string>;
+  toneConflicts: ToneConflict[];
+  lighting: LightingMoodEval;
+  drama: DramaEval;
+  issues: DirectorIssue[];
 }
 
 export interface ProjectedBox2D {
@@ -120,6 +199,7 @@ export interface CameraFrameEvaluation {
   symmetryAxisScreenX: number | null;
   symmetryAxisLabel: string | null;
   angleLabel: string;
+  direction?: DirectionEvaluation;
 }
 
 export interface CameraShotReportEntry {
@@ -142,6 +222,7 @@ export interface CameraShotReportEntry {
   endScore: number;
   alternatives: CameraCandidateSuggestion[];
   currentCameraJson: string;
+  direction?: DirectionEvaluation;
 }
 
 export interface StoryCameraReport {
@@ -152,6 +233,7 @@ export interface StoryCameraReport {
   shotCount: number;
   weakestShots: CameraShotReportEntry[];
   shots: CameraShotReportEntry[];
+  bodyDiagnostics?: import('./bodyDiagnostics').BodyDiagnosticsBundle;
 }
 
 export interface CameraOverlayOptions {
@@ -178,8 +260,12 @@ export const MOOD_LABELS: Record<MomentMood, string> = {
   calm: 'Спокойный',
   emotion: 'Эмоция',
   tension: 'Напряжение',
-  reveal: 'Открытие',
-  action: 'Действие',
+  sadness: 'Грусть',
+  tragedy: 'Трагедия',
+  warmth: 'Тепло',
   comedy: 'Комедия',
+  reveal: 'Открытие',
+  fear: 'Страх',
+  action: 'Действие',
   transition: 'Переход',
 };

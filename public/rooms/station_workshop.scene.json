@@ -1,0 +1,408 @@
+{
+  "version": 1,
+  "roomId": "station_workshop",
+  "name": "Мастерская станции",
+  "timeOfDay": "dawn",
+  "bounds": {
+    "minX": 0.45,
+    "maxX": 6.55,
+    "minY": 0.55,
+    "maxY": 3.55,
+    "minZ": 0.45,
+    "maxZ": 4.55
+  },
+  "spawnPoint": [
+    2.8,
+    0,
+    3.4
+  ],
+  "objects": [
+    {
+      "id": "desk",
+      "kind": "table",
+      "label": "Верстак",
+      "tags": [
+        "eat",
+        "work"
+      ],
+      "position": [
+        3.5,
+        0,
+        1.3
+      ],
+      "size": [
+        2.75,
+        0.9,
+        0.96
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.7,
+      "solid": true,
+      "mounted": false,
+      "interaction": {
+        "use_from": [
+          3.5,
+          0,
+          2.15
+        ]
+      }
+    },
+    {
+      "id": "chair",
+      "kind": "chair_eat",
+      "label": "Стул у верстака",
+      "tags": [
+        "sit",
+        "eat"
+      ],
+      "position": [
+        2.75,
+        0,
+        2.45
+      ],
+      "size": [
+        0.64,
+        1.05,
+        0.64
+      ],
+      "rotationY": 3.142,
+      "defaultImportance": 0.55,
+      "solid": true,
+      "mounted": false,
+      "interaction": {
+        "seat": {
+          "sitPos": [
+            2.75,
+            0.5,
+            2.45
+          ],
+          "lookYaw": 3.142,
+          "exitPos": [
+            2.75,
+            0,
+            3.27
+          ],
+          "tableId": "desk"
+        },
+        "use_from": [
+          2.75,
+          0,
+          3.27
+        ]
+      }
+    },
+    {
+      "id": "shelf_1",
+      "kind": "shelf",
+      "label": "Стеллаж",
+      "tags": [
+        "store",
+        "read"
+      ],
+      "position": [
+        0.78,
+        0,
+        0.95
+      ],
+      "size": [
+        0.96,
+        1,
+        0.42
+      ],
+      "rotationY": 1.571,
+      "defaultImportance": 0.35,
+      "solid": true,
+      "mounted": false,
+      "interaction": {
+        "use_from": [
+          1.63,
+          0,
+          0.95
+        ]
+      }
+    },
+    {
+      "id": "crate_stash",
+      "kind": "crate",
+      "label": "Ящик-тайник",
+      "tags": [
+        "store"
+      ],
+      "position": [
+        1.25,
+        0,
+        3.65
+      ],
+      "size": [
+        0.88,
+        0.88,
+        0.88
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.8,
+      "solid": true,
+      "mounted": false,
+      "interaction": {
+        "use_from": [
+          1.25,
+          0,
+          4.35
+        ]
+      }
+    },
+    {
+      "id": "lamp_bench",
+      "kind": "lamp",
+      "label": "Лампа на верстаке",
+      "tags": [
+        "light"
+      ],
+      "position": [
+        4.4,
+        0.9,
+        1.2
+      ],
+      "size": [
+        0.35,
+        0.46,
+        0.35
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.45,
+      "solid": false,
+      "mounted": true,
+      "lightLevel": 14,
+      "lightColor": "warm"
+    },
+    {
+      "id": "lamp",
+      "kind": "lamp",
+      "label": "Потолочная лампа",
+      "tags": [
+        "light"
+      ],
+      "position": [
+        2.5,
+        3.2,
+        2.8
+      ],
+      "size": [
+        0.35,
+        0.46,
+        0.35
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.45,
+      "solid": false,
+      "mounted": true,
+      "lightLevel": 10,
+      "lightColor": "cool"
+    },
+    {
+      "id": "door",
+      "kind": "door",
+      "label": "Дверь в коридор",
+      "tags": [
+        "enter"
+      ],
+      "position": [
+        6.55,
+        0,
+        3
+      ],
+      "size": [
+        1,
+        2,
+        0.24
+      ],
+      "rotationY": -1.571,
+      "defaultImportance": 0.6,
+      "solid": false,
+      "mounted": true,
+      "interaction": {
+        "door_in": [
+          6.35,
+          0,
+          3
+        ],
+        "door_out": [
+          6,
+          0,
+          3
+        ],
+        "use_from": [
+          6.35,
+          0,
+          3
+        ]
+      }
+    }
+  ],
+  "zones": [
+    {
+      "id": "bench",
+      "name": "Зона верстака",
+      "bounds": {
+        "minX": 0.5,
+        "maxX": 5,
+        "minZ": 0.5,
+        "maxZ": 4.5
+      },
+      "walkableGrid": {
+        "step": 0.5,
+        "originX": 0.5,
+        "originZ": 0.5,
+        "cols": 10,
+        "rows": 9,
+        "cells": [
+          "##........",
+          "##.#######",
+          "##.#######",
+          "....##....",
+          "....##....",
+          "..........",
+          ".##.......",
+          ".##.......",
+          ".........."
+        ]
+      }
+    },
+    {
+      "id": "entry",
+      "name": "Вход",
+      "bounds": {
+        "minX": 5,
+        "maxX": 6.5,
+        "minZ": 0.5,
+        "maxZ": 4.5
+      },
+      "walkableGrid": {
+        "step": 0.5,
+        "originX": 5,
+        "originZ": 0.5,
+        "cols": 4,
+        "rows": 9,
+        "cells": [
+          "....",
+          "#...",
+          "#...",
+          "....",
+          "....",
+          "....",
+          "....",
+          "....",
+          "...."
+        ]
+      }
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "wide_workshop",
+      "zoneId": "bench",
+      "role": "wide",
+      "label": "Общий план мастерской",
+      "position": [
+        5.95,
+        2.05,
+        4.15
+      ],
+      "lookAt": [
+        2.8,
+        1.05,
+        1.8
+      ],
+      "fov": 56,
+      "targets": [
+        "desk",
+        "chair",
+        "crate_stash"
+      ]
+    },
+    {
+      "id": "medium_bench",
+      "zoneId": "bench",
+      "role": "medium",
+      "label": "Средний на верстак",
+      "position": [
+        4.9,
+        1.68,
+        3.85
+      ],
+      "lookAt": [
+        3.2,
+        1.1,
+        1.85
+      ],
+      "fov": 48,
+      "targets": [
+        "desk",
+        "chair"
+      ]
+    },
+    {
+      "id": "stash_close",
+      "zoneId": "bench",
+      "role": "table_close",
+      "label": "Крупный на тайник",
+      "position": [
+        3.15,
+        1.52,
+        3.95
+      ],
+      "lookAt": [
+        1.25,
+        1.02,
+        3.65
+      ],
+      "fov": 42,
+      "targets": [
+        "desk"
+      ]
+    },
+    {
+      "id": "corner_west",
+      "zoneId": "bench",
+      "role": "corner",
+      "label": "Из левого угла",
+      "position": [
+        1.05,
+        1.85,
+        4.15
+      ],
+      "lookAt": [
+        3.9,
+        1.1,
+        2.1
+      ],
+      "fov": 54,
+      "targets": [
+        "desk",
+        "door"
+      ]
+    },
+    {
+      "id": "from_door",
+      "zoneId": "entry",
+      "role": "door",
+      "label": "От двери мастерской",
+      "position": [
+        5.85,
+        1.72,
+        3
+      ],
+      "lookAt": [
+        2.7,
+        1.1,
+        2.15
+      ],
+      "fov": 52,
+      "targets": [
+        "desk",
+        "crate_stash",
+        "chair"
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-25T08:46:06.963Z"
+}

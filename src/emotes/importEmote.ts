@@ -304,6 +304,20 @@ export function importEmoteFromJson(
     for (const [k, v] of Object.entries(m)) {
       const mapped = BONE_ALIASES[k];
       if (!mapped) continue;
+
+      // Import Emotecraft `arm.bend` -> `rightElbow` / `leftElbow` (ignore bend for legs/torso/head).
+      // In our +Z-forward Three.js rig, forearm hangs along -Y, so negative X rotation bends forward
+      // (matching cross, hearthands, item, make_gestures which all use negative bend values).
+      if ((mapped === 'rightArm' || mapped === 'leftArm') && v && typeof v === 'object') {
+        const bendRad = toRad((v as Record<string, unknown>).bend, forceDegrees);
+        if (bendRad !== undefined) {
+          const elbowBone: EmoteBone = mapped === 'rightArm' ? 'rightElbow' : 'leftElbow';
+          existing.bones[elbowBone] = mergeBonePose(existing.bones[elbowBone], { x: bendRad });
+          hasElbowData = true;
+          validBoneMoves++;
+        }
+      }
+
       const pose = parseBoneObj(v, true, forceDegrees, mapped);
       if (!pose) continue;
       const merged = mergeBonePose(existing.bones[mapped], pose);

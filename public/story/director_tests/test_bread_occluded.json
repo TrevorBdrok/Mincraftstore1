@@ -1,0 +1,80 @@
+{
+  "part": 3,
+  "title": "Тест 3: Заслонённая буханка",
+  "durationSec": 20,
+  "silent": true,
+  "summary": "Важный предмет bread_01 лежит на столе, но старик стоит ровно между камерой и хлебом. Режиссёр должен обнаружить перекрытие лучом и предложить якорь table_close или corner_left.",
+  "start_state": {
+    "map": "director_test_room",
+    "actors": {
+      "oldman": { "x": 3.95, "y": 0, "z": 3.35, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 1.65, "y": 0, "z": 3.4, "rotationY": 1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp_01": 12 } },
+    "doors": { "door_01": 0 }
+  },
+  "end_state": {
+    "map": "director_test_room",
+    "actors": {
+      "oldman": { "x": 3.95, "y": 0, "z": 3.35, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 1.65, "y": 0, "z": 3.4, "rotationY": 1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp_01": 12 } },
+    "doors": { "door_01": 0 }
+  },
+  "scenes": [
+    {
+      "id": "dt_bread_occluded",
+      "map": "director_test_room",
+      "time_of_day": "dawn",
+      "steps": [
+        {
+          "t": 0,
+          "actor": "mark",
+          "action": "look_at",
+          "args": { "target": "bread_01" },
+          "mood": "reveal",
+          "drama": 0.5,
+          "important": ["bread_01", "mark"],
+          "camera": {
+            "mode": "static",
+            "x": 3.95,
+            "y": 1.55,
+            "z": 4.95,
+            "look_at": [3.95, 1.0, 2.18],
+            "fov": 44,
+            "focus": ["oldman"],
+            "important": ["bread_01", "mark"],
+            "mood": "reveal",
+            "drama": 0.5,
+            "shot": "medium"
+          },
+          "duration": 10.0
+        },
+        {
+          "t": 10.0,
+          "actor": "oldman",
+          "action": "emote",
+          "args": { "id": "idle_breathe", "expression": "neutral", "loop": true },
+          "mood": "reveal",
+          "drama": 0.5,
+          "important": ["bread_01"],
+          "camera": {
+            "mode": "static",
+            "x": 3.95,
+            "y": 1.52,
+            "z": 4.75,
+            "look_at": [3.95, 0.98, 2.18],
+            "fov": 42,
+            "focus": ["oldman"],
+            "important": ["bread_01"],
+            "mood": "reveal",
+            "drama": 0.5,
+            "shot": "medium"
+          },
+          "duration": 10.0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "part": 2,
+  "title": "Тест 2: Трагедия со смехом (конфликт тона)",
+  "durationSec": 20,
+  "silent": true,
+  "summary": "Та же трагичная сцена, но персонаж улыбается/смеётся. Режиссёр должен зафиксировать конфликт тона уровня high и заблокировать статус «готова».",
+  "start_state": {
+    "map": "director_test_room",
+    "actors": {
+      "mark": { "x": 3.25, "y": 0, "z": 3.2, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "lighting": { "time_of_day": "night", "lamps": { "lamp_01": 4 } },
+    "doors": { "door_01": 0 }
+  },
+  "end_state": {
+    "map": "director_test_room",
+    "actors": {
+      "mark": { "x": 3.25, "y": 0, "z": 3.2, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "lighting": { "time_of_day": "night", "lamps": { "lamp_01": 4 } },
+    "doors": { "door_01": 0 }
+  },
+  "scenes": [
+    {
+      "id": "dt_tragedy_laugh",
+      "map": "director_test_room",
+      "time_of_day": "night",
+      "steps": [
+        {
+          "t": 0,
+          "actor": "mark",
+          "action": "light_shift",
+          "args": { "id": "lamp_01", "x": 1.2, "y": 1.4, "z": 0.45, "fromLevel": 12, "toLevel": 4, "color": "cool", "flicker": false },
+          "mood": "tragedy",
+          "drama": 0.9,
+          "important": ["mark", "bread_01"],
+          "camera": {
+            "mode": "static",
+            "x": 2.15,
+            "y": 1.56,
+            "z": 0.95,
+            "look_at": [3.35, 1.22, 2.85],
+            "fov": 46,
+            "focus": ["mark"],
+            "important": ["mark", "bread_01"],
+            "mood": "tragedy",
+            "drama": 0.9,
+            "shot": "medium"
+          },
+          "duration": 10.0
+        },
+        {
+          "t": 0.2,
+          "actor": "mark",
+          "action": "expression",
+          "args": { "type": "smile" },
+          "mood": "tragedy",
+          "drama": 0.9,
+          "duration": 19.8
+        },
+        {
+          "t": 0.4,
+          "actor": "mark",
+          "action": "emote",
+          "args": { "id": "nod", "expression": "smile", "loop": true },
+          "mood": "tragedy",
+          "drama": 0.9,
+          "duration": 19.6
+        },
+        {
+          "t": 10.0,
+          "actor": "mark",
+          "action": "look_at",
+          "args": { "target": "bread_01" },
+          "mood": "tragedy",
+          "drama": 0.95,
+          "important": ["mark", "bread_01"],
+          "camera": {
+            "mode": "static",
+            "x": 2.35,
+            "y": 1.54,
+            "z": 1.05,
+            "look_at": [3.35, 1.25, 2.95],
+            "fov": 42,
+            "focus": ["mark"],
+            "important": ["mark", "bread_01"],
+            "mood": "tragedy",
+            "drama": 0.95,
+            "shot": "close_up"
+          },
+          "duration": 10.0
+        }
+      ]
+    }
+  ]
+}

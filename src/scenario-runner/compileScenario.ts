@@ -25,7 +25,9 @@ function normalizeCameraCommand(value: CameraStepValue, fallbackLookAt?: unknown
     actor: value.actor,
     actor2: value.actor2,
     focus: Array.isArray(value.focus) ? value.focus.filter((f): f is string => typeof f === 'string') : undefined,
+    important: Array.isArray(value.important) ? value.important.filter((f): f is string => typeof f === 'string') : undefined,
     mood: value.mood,
+    drama: typeof value.drama === 'number' && Number.isFinite(value.drama) ? Math.max(0, Math.min(1, value.drama)) : undefined,
     shot: value.shot,
     delay: value.delay,
     duration: value.duration,
@@ -163,12 +165,28 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
       const stepDuration = getDefaultDuration(step);
       const stepStartAbs = sceneStart + startLocal;
 
+      const stepImportant = Array.isArray(step.important)
+        ? step.important.filter((x): x is string => typeof x === 'string')
+        : undefined;
+      const stepMood = step.mood;
+      const stepDrama =
+        typeof step.drama === 'number' && Number.isFinite(step.drama)
+          ? Math.max(0, Math.min(1, step.drama))
+          : undefined;
+
       // Handle camera cue
       if (step.camera) {
+        const normCam = normalizeCameraCommand(step.camera, step.look_at);
+        if (stepImportant && !normCam.important) normCam.important = stepImportant;
+        if (stepMood && !normCam.mood) normCam.mood = stepMood;
+        if (stepDrama !== undefined && normCam.drama === undefined) normCam.drama = stepDrama;
         cameraCues.push({
           stepIndex: idx,
           startTime: stepStartAbs,
-          command: normalizeCameraCommand(step.camera, step.look_at),
+          command: normCam,
+          important: normCam.important ?? stepImportant,
+          mood: normCam.mood ?? stepMood,
+          drama: normCam.drama ?? stepDrama,
         });
       }
 
@@ -249,6 +267,9 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
           args: step.args,
           startTime: stepStartAbs,
           duration: stepDuration,
+          important: stepImportant,
+          mood: stepMood,
+          drama: stepDrama,
         });
       } else if (step.actor) {
         actorSet.add(step.actor);
@@ -325,6 +346,7 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
     soundCues,
     cameraCues,
     warnings,
+    initialActors: data.start_state?.actors,
     initialSurfaces: data.start_state?.surfaces,
   };
 }

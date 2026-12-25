@@ -14,7 +14,8 @@ import type { ScenarioWarning } from '../scenario-runner/types';
 import { REGISTERED_BLOCK_TYPES } from '../world/blockRegistry';
 import { GripEditorPanel } from './GripEditorPanel';
 import { StoryStudioPanel } from './StoryStudioPanel';
-import { CameraDirectorPanel } from './CameraDirectorPanel';
+import { CameraDirectorPanel, type DirectorTestSummary } from './CameraDirectorPanel';
+import type { DirectorAutoFixResult } from '../camera-director/directorReview';
 import { EmotesPanel } from './EmotesPanel';
 import { ThreeLevelReportView } from './ThreeLevelReportView';
 import {
@@ -89,8 +90,12 @@ interface ScenarioPanelProps {
   cameraOverlay: CameraOverlayOptions;
   liveCameraEval: CameraFrameEvaluation | null;
   cameraReport: StoryCameraReport | null;
+  currentRoomId?: string;
   onChangeCameraOverlay: (patch: Partial<CameraOverlayOptions>) => void;
   onEvaluateAllCameras: () => void;
+  onAutoFixCurrent?: () => Promise<DirectorAutoFixResult | null>;
+  onRunDirectorTests?: () => Promise<DirectorTestSummary[]>;
+  onLoadDirectorTest?: (file: string) => Promise<void>;
   onPlayEmote: (emoteId: string, mirror: boolean, speed?: number) => Promise<void> | void;
 }
 
@@ -175,8 +180,12 @@ export function ScenarioPanel({
   cameraOverlay,
   liveCameraEval,
   cameraReport,
+  currentRoomId,
   onChangeCameraOverlay,
   onEvaluateAllCameras,
+  onAutoFixCurrent,
+  onRunDirectorTests,
+  onLoadDirectorTest,
   onPlayEmote,
 }: ScenarioPanelProps) {
   const issueCount = selfCheck.issues.length;
@@ -247,8 +256,12 @@ export function ScenarioPanel({
           overlay={cameraOverlay}
           liveEval={liveCameraEval}
           report={cameraReport}
+          roomId={currentRoomId}
           onChangeOverlay={onChangeCameraOverlay}
           onEvaluateAll={onEvaluateAllCameras}
+          onAutoFixCurrent={onAutoFixCurrent}
+          onRunDirectorTests={onRunDirectorTests}
+          onLoadDirectorTest={onLoadDirectorTest}
           onNotice={onNotice}
         />
       )}

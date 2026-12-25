@@ -22,19 +22,23 @@ import {
 import { StoryPlayerEngine, type EngineSnapshot } from './engine/StoryPlayerEngine';
 import { gripStore } from './props/gripStore';
 import { createEmptySlotsState, type GripProfile } from './props/gripTypes';
+import { directionRulesStore } from './camera-director/directionRulesStore';
+import type { DirectorAutoFixResult } from './camera-director/directorReview';
 import type {
   CameraOverlayOptions,
   StoryCameraReport,
 } from './camera-director/types';
+import { emoteLibraryStore } from './emotes';
 import type { OfflineRenderProgress } from './recorder/offlineRecorder';
 import type { RecordedVideoInfo } from './recorder/videoRecorder';
 import { compileScenarioFromJson } from './scenario-runner/compileScenario';
 import { DEFAULT_SCENARIO_JSON } from './scenario-runner/defaultScenario';
 import { SHOWCASE_SCENARIO } from './scenario-runner/showcaseScenario';
 import { TEST_SCENES, type TestScenePreset } from './scenario-runner/testScenes';
-import type { ScenarioWarning } from './scenario-runner/types';
+import type { ScenarioData, ScenarioWarning } from './scenario-runner/types';
 import { AssetToolbar } from './ui/AssetToolbar';
 import { CameraToolbar } from './ui/CameraToolbar';
+import type { DirectorTestSummary } from './ui/CameraDirectorPanel';
 import { ControlBar } from './ui/ControlBar';
 import { PlayerViewport } from './ui/PlayerViewport';
 import { ScenarioPanel, type RightPanelTab } from './ui/ScenarioPanel';
@@ -97,7 +101,13 @@ export default function App() {
   const [lastRecordedVideo, setLastRecordedVideo] = useState<RecordedVideoInfo | null>(null);
   const [cameraReport, setCameraReport] = useState<StoryCameraReport | null>(null);
   const [offlineProgress, setOfflineProgress] = useState<OfflineRenderProgress | null>(null);
+  const [currentRoomId, setCurrentRoomId] = useState<string>('station_dining');
   const cancelOfflineRef = useRef(false);
+
+  useEffect(() => {
+    void directionRulesStore.load();
+    void emoteLibraryStore.loadIndex();
+  }, []);
 
   useEffect(() => {
     gripItemIdRef.current = gripItemId;
@@ -161,7 +171,12 @@ export default function App() {
       },
       onSelfCheckUpdate: (state) => setSelfCheck(state),
       onArmModelDetected: (model) => setArmModel(model),
-      onMapChanged: (name) => setActiveMapName(name),
+      onMapChanged: (name) => {
+        setActiveMapName(name);
+        if (engineRef.current) {
+          setCurrentRoomId(engineRef.current.getCurrentRoomId());
+        }
+      },
       onRecordingFinished: (res) => {
         if (res.ok && res.video) {
           setLastRecordedVideo(res.video);
@@ -186,6 +201,7 @@ export default function App() {
     });
 
     engineRef.current = engine;
+    setCurrentRoomId(engine.getCurrentRoomId());
     return () => {
       engine.dispose();
       engineRef.current = null;
@@ -692,10 +708,122 @@ export default function App() {
   const handleEvaluateAllCameras = useCallback(() => {
     const engine = engineRef.current;
     if (!engine) return;
-    const report = engine.evaluateTimelineCameras();
-    setCameraReport(report);
+    void (async () => {
+      await emoteLibraryStore.loadIndex();
+      const review = await engine.reviewTimeline();
+      setCameraReport(review.cameraReport);
+      setCurrentRoomId(engine.getCurrentRoomId());
+      setNotice(
+        `Review готов: ${Math.round(review.overallScore * 100)}% · статус «${review.statusLabel}» (${review.cameraReport.shotCount} планов, ошибок: ${review.errorCount}, конфликтов тона: ${review.toneHighConflicts.length}).`
+      );
+    })();
+  }, []);
+
+  const handleAutoFixCurrent = useCallback(async (): Promise<DirectorAutoFixResult | null> => {
+    const engine = engineRef.current;
+    if (!engine) return null;
+    let parsed: ScenarioData;
+    try {
+      parsed = JSON.parse(jsonText) as ScenarioData;
+    } catch {
+      setNotice('Не удалось разобрать текущий JSON сценария для автоисправления.');
+      return null;
+    }
+    await emoteLibraryStore.loadIndex();
+    const res = await engine.autoFixAndReviewPart(parsed, 3);
+    const updatedRaw = JSON.stringify(res.finalPart, null, 2);
+    if (res.changesLog.length > 0) {
+      setJsonText(updatedRaw);
+      const compiled = compileScenarioFromJson(updatedRaw);
+      setTimeline(compiled);
+      engine.setTimeline(compiled, true);
+      setCurrentRoomId(engine.getCurrentRoomId());
+    }
+    setCameraReport(res.finalReview.cameraReport);
     setNotice(
-      `Оценка камеры готова: средняя ${Math.round(report.averageScore * 100)}% (${report.shotCount} планов).`
+      `Автоисправление (${res.attempts} поп.): «${res.finalReview.statusLabel}» (${Math.round(res.finalReview.overallScore * 100)}%).`
+    );
+    return res;
+  }, [jsonText]);
+
+  const handleRunDirectorTests = useCallback(async (): Promise<DirectorTestSummary[]> => {
+    const engine = engineRef.current;
+    if (!engine) return [];
+    await Promise.all([directionRulesStore.load(), emoteLibraryStore.loadIndex()]);
+    const testIds = ['test_tragedy_tears', 'test_tragedy_laugh', 'test_bread_occluded'];
+    const summaries: DirectorTestSummary[] = [];
+    for (const id of testIds) {
+      const resp = await fetch(`/story/director_tests/${id}.json`);
+      if (!resp.ok) {
+        summaries.push({
+          id,
+          title: id,
+          score: 0,
+          status: 'needs_human',
+          statusLabel: 'ошибка загрузки',
+          errorCount: 1,
+          toneHighCount: 0,
+          occludedCount: 0,
+          summary: `HTTP ${resp.status} при загрузке /story/director_tests/${id}.json`,
+        });
+        continue;
+      }
+      const raw = await resp.text();
+      const parsed = JSON.parse(raw) as ScenarioData;
+      const compiled = compileScenarioFromJson(raw);
+      const review = await engine.reviewTimeline(compiled);
+      const occludedSet = new Set<string>();
+      for (const shot of review.cameraReport.shots) {
+        for (const obj of shot.direction?.importantObjects ?? []) {
+          if (!obj.visible || obj.occluded) occludedSet.add(obj.id);
+        }
+      }
+      const parts: string[] = [
+        `ошибок: ${review.errorCount}`,
+        `предупр.: ${review.warnCount}`,
+      ];
+      if (review.toneHighConflicts.length > 0) {
+        parts.push(`конфликты тона (high): ${review.toneHighConflicts.length}`);
+      }
+      if (occludedSet.size > 0) {
+        parts.push(`скрыты/перекрыты: ${Array.from(occludedSet).join(', ')}`);
+      }
+      summaries.push({
+        id,
+        title: parsed.title || id,
+        score: review.overallScore,
+        status: review.status,
+        statusLabel: review.statusLabel,
+        errorCount: review.errorCount,
+        toneHighCount: review.toneHighConflicts.length,
+        occludedCount: occludedSet.size,
+        summary: parts.join(' · '),
+      });
+    }
+    setNotice(`3 теста режиссёра выполнены (${summaries.filter((s) => s.status === 'ready').length} готово).`);
+    return summaries;
+  }, []);
+
+  const handleLoadDirectorTest = useCallback(async (id: string): Promise<void> => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    const resp = await fetch(`/story/director_tests/${id}.json`);
+    if (!resp.ok) {
+      setNotice(`Не удалось загрузить тест ${id}.`);
+      return;
+    }
+    const raw = await resp.text();
+    const compiled = compileScenarioFromJson(raw);
+    setActiveTestId(id.toUpperCase());
+    setJsonText(raw);
+    setTimeline(compiled);
+    engine.setTimeline(compiled, true);
+    engine.setControlCameraMode('auto');
+    setCurrentRoomId(engine.getCurrentRoomId());
+    const review = await engine.reviewTimeline(compiled);
+    setCameraReport(review.cameraReport);
+    setNotice(
+      `Загружен тест «${compiled.title}»: ${Math.round(review.overallScore * 100)}% · «${review.statusLabel}».`
     );
   }, []);
 
@@ -997,8 +1125,12 @@ export default function App() {
           cameraOverlay={snapshot.cameraOverlay}
           liveCameraEval={snapshot.liveCameraEval}
           cameraReport={cameraReport}
+          currentRoomId={currentRoomId}
           onChangeCameraOverlay={handleChangeCameraOverlay}
           onEvaluateAllCameras={handleEvaluateAllCameras}
+          onAutoFixCurrent={handleAutoFixCurrent}
+          onRunDirectorTests={handleRunDirectorTests}
+          onLoadDirectorTest={handleLoadDirectorTest}
           onPlayEmote={handlePlayEmote}
         />
       </main>

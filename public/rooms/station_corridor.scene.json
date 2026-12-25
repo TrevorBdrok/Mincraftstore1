@@ -1,0 +1,363 @@
+{
+  "version": 1,
+  "roomId": "station_corridor",
+  "name": "Коридор станции",
+  "timeOfDay": "dawn",
+  "bounds": {
+    "minX": 0.45,
+    "maxX": 8.55,
+    "minY": 0.55,
+    "maxY": 2.55,
+    "minZ": 0.45,
+    "maxZ": 3.55
+  },
+  "spawnPoint": [
+    1.8,
+    0,
+    2
+  ],
+  "objects": [
+    {
+      "id": "door",
+      "kind": "door",
+      "label": "Дверь в столовую",
+      "tags": [
+        "enter"
+      ],
+      "position": [
+        0.45,
+        0,
+        2
+      ],
+      "size": [
+        1,
+        2,
+        0.24
+      ],
+      "rotationY": 1.571,
+      "defaultImportance": 0.6,
+      "solid": false,
+      "mounted": true,
+      "interaction": {
+        "door_in": [
+          0.65,
+          0,
+          2
+        ],
+        "door_out": [
+          1,
+          0,
+          2
+        ],
+        "use_from": [
+          0.65,
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "id": "door_east",
+      "kind": "door",
+      "label": "Дверь в мастерскую",
+      "tags": [
+        "enter"
+      ],
+      "position": [
+        8.55,
+        0,
+        2
+      ],
+      "size": [
+        1,
+        2,
+        0.24
+      ],
+      "rotationY": -1.571,
+      "defaultImportance": 0.6,
+      "solid": false,
+      "mounted": true,
+      "interaction": {
+        "door_in": [
+          8.35,
+          0,
+          2
+        ],
+        "door_out": [
+          8,
+          0,
+          2
+        ],
+        "use_from": [
+          8.35,
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "id": "lamp_w",
+      "kind": "lamp",
+      "label": "Лампа (запад)",
+      "tags": [
+        "light"
+      ],
+      "position": [
+        2.5,
+        2.3,
+        2
+      ],
+      "size": [
+        0.35,
+        0.46,
+        0.35
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.45,
+      "solid": false,
+      "mounted": true,
+      "lightLevel": 11,
+      "lightColor": "cool"
+    },
+    {
+      "id": "lamp_e",
+      "kind": "lamp",
+      "label": "Лампа (восток)",
+      "tags": [
+        "light"
+      ],
+      "position": [
+        6.5,
+        2.3,
+        2
+      ],
+      "size": [
+        0.35,
+        0.46,
+        0.35
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.45,
+      "solid": false,
+      "mounted": true,
+      "lightLevel": 10,
+      "lightColor": "cool"
+    },
+    {
+      "id": "torch_mid",
+      "kind": "lamp",
+      "label": "Настенный факел",
+      "tags": [
+        "light"
+      ],
+      "position": [
+        4.5,
+        1.5,
+        0.55
+      ],
+      "size": [
+        0.35,
+        0.46,
+        0.35
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.45,
+      "solid": false,
+      "mounted": true,
+      "lightLevel": 10,
+      "lightColor": "warm"
+    },
+    {
+      "id": "crate_w",
+      "kind": "crate",
+      "label": "Ящик у стены",
+      "tags": [
+        "store"
+      ],
+      "position": [
+        3.1,
+        0,
+        0.9
+      ],
+      "size": [
+        0.88,
+        0.88,
+        0.88
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.3,
+      "solid": true,
+      "mounted": false,
+      "interaction": {
+        "use_from": [
+          3.1,
+          0,
+          1.75
+        ]
+      }
+    }
+  ],
+  "zones": [
+    {
+      "id": "west_hall",
+      "name": "Запад коридора",
+      "bounds": {
+        "minX": 0.5,
+        "maxX": 4.5,
+        "minZ": 0.5,
+        "maxZ": 3.5
+      },
+      "walkableGrid": {
+        "step": 0.5,
+        "originX": 0.5,
+        "originZ": 0.5,
+        "cols": 9,
+        "rows": 7,
+        "cells": [
+          "....###..",
+          "....###..",
+          "....###..",
+          ".........",
+          ".........",
+          ".........",
+          "........."
+        ]
+      }
+    },
+    {
+      "id": "east_hall",
+      "name": "Восток коридора",
+      "bounds": {
+        "minX": 4.5,
+        "maxX": 8.5,
+        "minZ": 0.5,
+        "maxZ": 3.5
+      },
+      "walkableGrid": {
+        "step": 0.5,
+        "originX": 4.5,
+        "originZ": 0.5,
+        "cols": 9,
+        "rows": 7,
+        "cells": [
+          ".........",
+          ".........",
+          ".........",
+          ".........",
+          ".........",
+          ".........",
+          "........."
+        ]
+      }
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "wide_corridor",
+      "zoneId": "west_hall",
+      "role": "wide",
+      "label": "Вдоль коридора (запад)",
+      "position": [
+        1.1,
+        1.8,
+        3.15
+      ],
+      "lookAt": [
+        6.4,
+        1.15,
+        1.9
+      ],
+      "fov": 56,
+      "targets": [
+        "door",
+        "door_east",
+        "torch_mid"
+      ]
+    },
+    {
+      "id": "from_dining",
+      "zoneId": "west_hall",
+      "role": "door",
+      "label": "От двери столовой",
+      "position": [
+        1.4,
+        1.65,
+        2
+      ],
+      "lookAt": [
+        5.5,
+        1.2,
+        2
+      ],
+      "fov": 52,
+      "targets": [
+        "torch_mid",
+        "door_east"
+      ]
+    },
+    {
+      "id": "mid_angle",
+      "zoneId": "west_hall",
+      "role": "medium",
+      "label": "Средний на центр",
+      "position": [
+        3.2,
+        1.6,
+        3.25
+      ],
+      "lookAt": [
+        5.2,
+        1.15,
+        1.7
+      ],
+      "fov": 50,
+      "targets": [
+        "torch_mid",
+        "crate_w"
+      ]
+    },
+    {
+      "id": "from_workshop",
+      "zoneId": "east_hall",
+      "role": "door",
+      "label": "От двери мастерской",
+      "position": [
+        7.6,
+        1.7,
+        2
+      ],
+      "lookAt": [
+        3,
+        1.15,
+        2
+      ],
+      "fov": 52,
+      "targets": [
+        "door",
+        "torch_mid"
+      ]
+    },
+    {
+      "id": "corner_east",
+      "zoneId": "east_hall",
+      "role": "corner",
+      "label": "Восточный угол",
+      "position": [
+        7.85,
+        1.82,
+        3.15
+      ],
+      "lookAt": [
+        2.8,
+        1.15,
+        1.85
+      ],
+      "fov": 54,
+      "targets": [
+        "door",
+        "crate_w"
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-25T08:45:49.407Z"
+}

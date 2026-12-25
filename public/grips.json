@@ -1,2032 +1,2040 @@
 {
-  "sword": [
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "right",
-      "description": "Обычное ношение вдоль тела",
-      "diff": "Рука слегка согнута сбоку, клинок смотрит вверх-вперёд",
-      "offset": [
-        0,
-        -0.02,
-        -0.02
-      ],
-      "rotation": [
-        1.24,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.22,
-          "shoulderY": 0,
-          "shoulderZ": -0.08,
-          "elbowX": -0.65
+  "version": 1,
+  "generatedAt": "2026-12-25T08:51:36.283Z",
+  "totalProfiles": 55,
+  "okCount": 55,
+  "problemCount": 0,
+  "strictFlagged": 0,
+  "items": {
+    "sword": [
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "right",
+        "description": "Обычное ношение вдоль тела",
+        "diff": "Рука слегка согнута сбоку, клинок смотрит вверх-вперёд",
+        "offset": [
+          0,
+          -0.02,
+          -0.02
+        ],
+        "rotation": [
+          1.24,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.22,
+            "shoulderY": 0,
+            "shoulderZ": -0.08,
+            "elbowX": -0.65
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "carry_shoulder",
-      "mode": "carry_shoulder",
-      "hand": "right",
-      "description": "Несёт меч на правом плече",
-      "diff": "Локоть поднят вперёд, лезвие лежит над правым плечом",
-      "offset": [
-        -0.1,
-        0.02,
-        0.04
-      ],
-      "rotation": [
-        0.42,
-        0,
-        0.24
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.78,
-          "shoulderY": 0,
-          "shoulderZ": -0.32,
-          "elbowX": -0.92
+      {
+        "name": "carry_shoulder",
+        "mode": "carry_shoulder",
+        "hand": "right",
+        "description": "Несёт меч на правом плече",
+        "diff": "Локоть поднят вперёд, лезвие лежит над правым плечом",
+        "offset": [
+          -0.1,
+          0.02,
+          0.04
+        ],
+        "rotation": [
+          0.42,
+          0,
+          0.24
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.78,
+            "shoulderY": 0,
+            "shoulderZ": -0.32,
+            "elbowX": -0.92
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "raised_strike",
-      "mode": "raised_strike",
-      "hand": "right",
-      "description": "Замах над головой перед ударом",
-      "diff": "Плечо максимально поднято вверх, клинок нацелен на удар",
-      "offset": [
-        0,
-        -0.02,
-        -0.04
-      ],
-      "rotation": [
-        1.35,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -2.05,
-          "shoulderY": 0,
-          "shoulderZ": -0.08,
-          "elbowX": -0.45
+      {
+        "name": "raised_strike",
+        "mode": "raised_strike",
+        "hand": "right",
+        "description": "Замах над головой перед ударом",
+        "diff": "Плечо максимально поднято вверх, клинок нацелен на удар",
+        "offset": [
+          0,
+          -0.02,
+          -0.04
+        ],
+        "rotation": [
+          1.35,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -2.05,
+            "shoulderY": 0,
+            "shoulderZ": -0.08,
+            "elbowX": -0.45
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "point_forward",
-      "mode": "point_forward",
-      "hand": "right",
-      "description": "Острие направлено прямо вперёд",
-      "diff": "Рука вытянута вперёд, клинок почти горизонтален",
-      "offset": [
-        0,
-        -0.02,
-        -0.02
-      ],
-      "rotation": [
-        1.68,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.35,
-          "shoulderY": 0,
-          "shoulderZ": -0.05,
-          "elbowX": -0.22
+      {
+        "name": "point_forward",
+        "mode": "point_forward",
+        "hand": "right",
+        "description": "Острие направлено прямо вперёд",
+        "diff": "Рука вытянута вперёд, клинок почти горизонтален",
+        "offset": [
+          0,
+          -0.02,
+          -0.02
+        ],
+        "rotation": [
+          1.68,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.35,
+            "shoulderY": 0,
+            "shoulderZ": -0.05,
+            "elbowX": -0.22
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "sheathed_back",
-      "mode": "sheathed_back",
-      "hand": "right",
-      "description": "Хранение меча за спиной по диагонали",
-      "diff": "Позиция за спиной, клинок направлен вниз-наискосок",
-      "offset": [
-        0.06,
-        0.16,
-        -0.36
-      ],
-      "rotation": [
-        0.12,
-        0,
-        -0.45
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.08,
-          "shoulderY": 0,
-          "shoulderZ": -0.08,
-          "elbowX": -0.18
+      {
+        "name": "sheathed_back",
+        "mode": "sheathed_back",
+        "hand": "right",
+        "description": "Хранение меча за спиной по диагонали",
+        "diff": "Позиция за спиной, клинок направлен вниз-наискосок",
+        "offset": [
+          0.06,
+          0.16,
+          -0.44
+        ],
+        "rotation": [
+          0.12,
+          0,
+          -0.45
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.08,
+            "shoulderY": 0,
+            "shoulderZ": -0.08,
+            "elbowX": -0.18
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "two_hand_front",
-      "mode": "two_hand_front",
-      "hand": "both",
-      "description": "Удержание меча двумя руками перед грудью",
-      "diff": "Обе кисти сведены на рукояти, клинок поднят вперёд-вверх",
-      "offset": [
-        0.06,
-        -0.08,
-        -0.04
-      ],
-      "rotation": [
-        1.52,
-        0.08,
-        0.14
-      ],
-      "handSpacing": 0.24,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.68,
-          "shoulderY": 0.12,
-          "shoulderZ": 0.22,
-          "elbowX": -0.78
+      {
+        "name": "two_hand_front",
+        "mode": "two_hand_front",
+        "hand": "both",
+        "description": "Удержание меча двумя руками перед грудью",
+        "diff": "Обе кисти сведены на рукояти, клинок поднят вперёд-вверх",
+        "offset": [
+          0.06,
+          -0.08,
+          -0.04
+        ],
+        "rotation": [
+          1.52,
+          0.08,
+          0.14
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.68,
+            "shoulderY": 0.12,
+            "shoulderZ": 0.22,
+            "elbowX": -0.78
+          },
+          "left": {
+            "shoulderX": -0.58,
+            "shoulderY": -0.16,
+            "shoulderZ": -0.42,
+            "elbowX": -0.82
+          }
         },
-        "left": {
-          "shoulderX": -0.58,
-          "shoulderY": -0.16,
-          "shoulderZ": -0.42,
-          "elbowX": -0.82
-        }
+        "handSpacing": 0.24,
+        "itemAnchor": [
+          0,
+          0.06,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.06,
-        0
-      ]
-    },
-    {
-      "name": "two_hand_ready",
-      "mode": "two_hand_ready",
-      "hand": "both",
-      "description": "Боевая стойка двумя руками с наклоном вперёд",
-      "diff": "Более широкий и агрессивный угол вперёд, готово к взмаху",
-      "offset": [
-        0.08,
-        -0.1,
-        -0.06
-      ],
-      "rotation": [
-        1.74,
-        0.1,
-        0.18
-      ],
-      "handSpacing": 0.26,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.88,
-          "shoulderY": 0.14,
-          "shoulderZ": 0.24,
-          "elbowX": -0.66
+      {
+        "name": "two_hand_ready",
+        "mode": "two_hand_ready",
+        "hand": "both",
+        "description": "Боевая стойка двумя руками с наклоном вперёд",
+        "diff": "Более широкий и агрессивный угол вперёд, готово к взмаху",
+        "offset": [
+          0.08,
+          -0.1,
+          -0.06
+        ],
+        "rotation": [
+          1.74,
+          0.1,
+          0.18
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.88,
+            "shoulderY": 0.14,
+            "shoulderZ": 0.24,
+            "elbowX": -0.66
+          },
+          "left": {
+            "shoulderX": -0.74,
+            "shoulderY": -0.16,
+            "shoulderZ": -0.44,
+            "elbowX": -0.74
+          }
         },
-        "left": {
-          "shoulderX": -0.74,
-          "shoulderY": -0.16,
-          "shoulderZ": -0.44,
-          "elbowX": -0.74
-        }
-      },
-      "itemAnchor": [
-        0,
-        0.06,
-        0
-      ]
-    }
-  ],
-  "greatsword": [
-    {
-      "name": "two_hand_front",
-      "mode": "two_hand_front",
-      "hand": "both",
-      "description": "Тяжёлый двуручник перед собой",
-      "diff": "Устойчивый вертикальный угол, корпус не перекрывает лезвие",
-      "offset": [
-        0.1,
-        -0.12,
-        -0.06
-      ],
-      "rotation": [
-        1.72,
-        0.06,
-        0.16
-      ],
-      "handSpacing": 0.3,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.76,
-          "shoulderY": 0.14,
-          "shoulderZ": 0.22,
-          "elbowX": -0.72
+        "handSpacing": 0.26,
+        "itemAnchor": [
+          0,
+          0.06,
+          0
+        ]
+      }
+    ],
+    "greatsword": [
+      {
+        "name": "two_hand_front",
+        "mode": "two_hand_front",
+        "hand": "both",
+        "description": "Тяжёлый двуручник перед собой",
+        "diff": "Устойчивый вертикальный угол, корпус не перекрывает лезвие",
+        "offset": [
+          0.1,
+          -0.12,
+          -0.06
+        ],
+        "rotation": [
+          1.72,
+          0.06,
+          0.16
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.76,
+            "shoulderY": 0.14,
+            "shoulderZ": 0.22,
+            "elbowX": -0.72
+          },
+          "left": {
+            "shoulderX": -0.58,
+            "shoulderY": -0.18,
+            "shoulderZ": -0.42,
+            "elbowX": -0.84
+          }
         },
-        "left": {
-          "shoulderX": -0.58,
-          "shoulderY": -0.18,
-          "shoulderZ": -0.42,
-          "elbowX": -0.84
-        }
+        "handSpacing": 0.3,
+        "itemAnchor": [
+          0,
+          0.02,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.02,
-        0
-      ]
-    },
-    {
-      "name": "two_hand_ready",
-      "mode": "two_hand_ready",
-      "hand": "both",
-      "description": "Замах двуручным мечом для широкого удара",
-      "diff": "Руки подняты выше и чуть вперёд относительно two_hand_front",
-      "offset": [
-        0.1,
-        -0.14,
-        -0.06
-      ],
-      "rotation": [
-        1.85,
-        0.08,
-        0.18
-      ],
-      "handSpacing": 0.3,
-      "armPose": {
-        "right": {
-          "shoulderX": -1.12,
-          "shoulderY": 0.14,
-          "shoulderZ": 0.24,
-          "elbowX": -0.58
+      {
+        "name": "two_hand_ready",
+        "mode": "two_hand_ready",
+        "hand": "both",
+        "description": "Замах двуручным мечом для широкого удара",
+        "diff": "Руки подняты выше и чуть вперёд относительно two_hand_front",
+        "offset": [
+          0.1,
+          -0.14,
+          -0.06
+        ],
+        "rotation": [
+          1.85,
+          0.08,
+          0.18
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.12,
+            "shoulderY": 0.14,
+            "shoulderZ": 0.24,
+            "elbowX": -0.58
+          },
+          "left": {
+            "shoulderX": -0.92,
+            "shoulderY": -0.18,
+            "shoulderZ": -0.42,
+            "elbowX": -0.68
+          }
         },
-        "left": {
-          "shoulderX": -0.92,
-          "shoulderY": -0.18,
-          "shoulderZ": -0.42,
-          "elbowX": -0.68
-        }
+        "handSpacing": 0.3,
+        "itemAnchor": [
+          0,
+          0.02,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.02,
-        0
-      ]
-    },
-    {
-      "name": "sheathed_back",
-      "mode": "sheathed_back",
-      "hand": "both",
-      "description": "Большой меч закреплён за спиной",
-      "diff": "Для хранения в покое вместо боевой стойки",
-      "offset": [
-        0.1,
-        0.18,
-        -0.4
-      ],
-      "rotation": [
-        0.1,
-        0,
-        -0.42
-      ],
-      "handSpacing": 0.26,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.12
+      {
+        "name": "sheathed_back",
+        "mode": "sheathed_back",
+        "hand": "both",
+        "description": "Большой меч закреплён за спиной",
+        "diff": "Для хранения в покое вместо боевой стойки",
+        "offset": [
+          0.1,
+          0.18,
+          -0.46
+        ],
+        "rotation": [
+          0.1,
+          0,
+          -0.42
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.12
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.12
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.12
-        }
-      },
-      "itemAnchor": [
-        0,
-        0,
-        0
-      ]
-    }
-  ],
-  "mug": [
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "right",
-      "description": "Держит кружку ровно на уровне пояса",
-      "diff": "Кружка вертикальна, чтобы не пролить содержимое",
-      "offset": [
-        0,
-        -0.06,
-        0.02
-      ],
-      "rotation": [
-        1.3,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.35,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.95
+        "handSpacing": 0.26,
+        "itemAnchor": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "mug": [
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "right",
+        "description": "Держит кружку ровно на уровне пояса",
+        "diff": "Кружка вертикальна, чтобы не пролить содержимое",
+        "offset": [
+          0,
+          -0.06,
+          0.02
+        ],
+        "rotation": [
+          1.3,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.35,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.95
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.08,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.08,
-        0
-      ]
-    },
-    {
-      "name": "point_forward",
-      "mode": "point_forward",
-      "hand": "right",
-      "description": "Протягивает кружку вперёд",
-      "diff": "Рука вытянута вперёд — удобно для передачи или осмотра",
-      "offset": [
-        0,
-        -0.06,
-        0.02
-      ],
-      "rotation": [
-        1.22,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.05,
-          "shoulderY": 0,
-          "shoulderZ": -0.04,
-          "elbowX": -0.18
+      {
+        "name": "point_forward",
+        "mode": "point_forward",
+        "hand": "right",
+        "description": "Протягивает кружку вперёд",
+        "diff": "Рука вытянута вперёд — удобно для передачи или осмотра",
+        "offset": [
+          0,
+          -0.06,
+          0.02
+        ],
+        "rotation": [
+          1.22,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.05,
+            "shoulderY": 0,
+            "shoulderZ": -0.04,
+            "elbowX": -0.18
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.08,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.08,
-        0
-      ]
-    },
-    {
-      "name": "raised_strike",
-      "mode": "raised_strike",
-      "hand": "right",
-      "description": "Кружка поднята вверх (тост)",
-      "diff": "Рука приподнята до уровня лица для показа или тоста",
-      "offset": [
-        0,
-        -0.06,
-        0.02
-      ],
-      "rotation": [
-        1.38,
-        0,
-        0.06
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.35,
-          "shoulderY": -0.06,
-          "shoulderZ": -0.08,
-          "elbowX": -0.58
+      {
+        "name": "raised_strike",
+        "mode": "raised_strike",
+        "hand": "right",
+        "description": "Кружка поднята вверх (тост)",
+        "diff": "Рука приподнята до уровня лица для показа или тоста",
+        "offset": [
+          0,
+          -0.06,
+          0.02
+        ],
+        "rotation": [
+          1.38,
+          0,
+          0.06
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.35,
+            "shoulderY": -0.06,
+            "shoulderZ": -0.08,
+            "elbowX": -0.58
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
-      },
-      "itemAnchor": [
-        0,
-        0.08,
-        0
-      ]
-    }
-  ],
-  "bread": [
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "right",
-      "description": "Держит буханку хлеба в правой руке",
-      "diff": "Классическое спокойное удержание перед собой",
-      "offset": [
-        0,
-        -0.04,
-        0.02
-      ],
-      "rotation": [
-        1.3,
-        0.1,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.35,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.95
+        "itemAnchor": [
+          0,
+          0.08,
+          0
+        ]
+      }
+    ],
+    "bread": [
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "right",
+        "description": "Держит буханку хлеба в правой руке",
+        "diff": "Классическое спокойное удержание перед собой",
+        "offset": [
+          0,
+          -0.04,
+          0.02
+        ],
+        "rotation": [
+          1.3,
+          0.1,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.35,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.95
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.07,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.07,
-        0
-      ]
-    },
-    {
-      "name": "point_forward",
-      "mode": "point_forward",
-      "hand": "right",
-      "description": "Протягивает хлеб вперёд",
-      "diff": "Рука вытянута вперёд для передачи или осмотра",
-      "offset": [
-        0,
-        -0.04,
-        0.02
-      ],
-      "rotation": [
-        1.28,
-        0.06,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.08,
-          "shoulderY": 0,
-          "shoulderZ": -0.04,
-          "elbowX": -0.18
+      {
+        "name": "point_forward",
+        "mode": "point_forward",
+        "hand": "right",
+        "description": "Протягивает хлеб вперёд",
+        "diff": "Рука вытянута вперёд для передачи или осмотра",
+        "offset": [
+          0,
+          -0.04,
+          0.02
+        ],
+        "rotation": [
+          1.28,
+          0.06,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.08,
+            "shoulderY": 0,
+            "shoulderZ": -0.04,
+            "elbowX": -0.18
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.07,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.07,
-        0
-      ]
-    },
-    {
-      "name": "raised_strike",
-      "mode": "raised_strike",
-      "hand": "right",
-      "description": "Поднимает хлеб вверх",
-      "diff": "Приподнятая поза для демонстрации или укуса",
-      "offset": [
-        0,
-        -0.04,
-        0.02
-      ],
-      "rotation": [
-        1.38,
-        0.08,
-        0.04
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.42,
-          "shoulderY": -0.04,
-          "shoulderZ": -0.08,
-          "elbowX": -0.52
+      {
+        "name": "raised_strike",
+        "mode": "raised_strike",
+        "hand": "right",
+        "description": "Поднимает хлеб вверх",
+        "diff": "Приподнятая поза для демонстрации или укуса",
+        "offset": [
+          0,
+          -0.04,
+          0.02
+        ],
+        "rotation": [
+          1.38,
+          0.08,
+          0.04
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.42,
+            "shoulderY": -0.04,
+            "shoulderZ": -0.08,
+            "elbowX": -0.52
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
-      },
-      "itemAnchor": [
-        0,
-        0.07,
-        0
-      ]
-    }
-  ],
-  "wrench": [
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "right",
-      "description": "Ключ опущен сбоку в рабочей руке",
-      "diff": "Спокойная поза между ударами или ремонтом",
-      "offset": [
-        0,
-        -0.02,
-        -0.02
-      ],
-      "rotation": [
-        1.2,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.35,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.95
+        "itemAnchor": [
+          0,
+          0.07,
+          0
+        ]
+      }
+    ],
+    "wrench": [
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "right",
+        "description": "Ключ опущен сбоку в рабочей руке",
+        "diff": "Спокойная поза между ударами или ремонтом",
+        "offset": [
+          0,
+          -0.02,
+          -0.02
+        ],
+        "rotation": [
+          1.2,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.35,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.95
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.04,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.04,
-        0
-      ]
-    },
-    {
-      "name": "point_forward",
-      "mode": "point_forward",
-      "hand": "right",
-      "description": "Протягивает ключ вперёд для работы",
-      "diff": "Рука вытянута вперёд — удобно для починки на уровне груди",
-      "offset": [
-        0,
-        -0.03,
-        -0.02
-      ],
-      "rotation": [
-        1.52,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.25,
-          "shoulderY": 0,
-          "shoulderZ": -0.05,
-          "elbowX": -0.24
+      {
+        "name": "point_forward",
+        "mode": "point_forward",
+        "hand": "right",
+        "description": "Протягивает ключ вперёд для работы",
+        "diff": "Рука вытянута вперёд — удобно для починки на уровне груди",
+        "offset": [
+          0,
+          -0.03,
+          -0.02
+        ],
+        "rotation": [
+          1.52,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.25,
+            "shoulderY": 0,
+            "shoulderZ": -0.05,
+            "elbowX": -0.24
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.04,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.04,
-        0
-      ]
-    },
-    {
-      "name": "raised_strike",
-      "mode": "raised_strike",
-      "hand": "right",
-      "description": "Замах ключом сверху",
-      "diff": "Плечо поднято выше для резкого удара/закручивания",
-      "offset": [
-        0,
-        -0.04,
-        -0.04
-      ],
-      "rotation": [
-        1.32,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.75,
-          "shoulderY": 0,
-          "shoulderZ": -0.08,
-          "elbowX": -0.42
+      {
+        "name": "raised_strike",
+        "mode": "raised_strike",
+        "hand": "right",
+        "description": "Замах ключом сверху",
+        "diff": "Плечо поднято выше для резкого удара/закручивания",
+        "offset": [
+          0,
+          -0.04,
+          -0.04
+        ],
+        "rotation": [
+          1.32,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.75,
+            "shoulderY": 0,
+            "shoulderZ": -0.08,
+            "elbowX": -0.42
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
-      },
-      "itemAnchor": [
-        0,
-        0.06,
-        0
-      ]
-    }
-  ],
-  "shovel": [
-    {
-      "name": "two_hand_front",
-      "mode": "two_hand_front",
-      "hand": "both",
-      "description": "Лопата двумя руками перед корпусом",
-      "diff": "Две точки опоры на черенке, удобна для работы",
-      "offset": [
-        0.06,
-        -0.12,
-        -0.04
-      ],
-      "rotation": [
-        1.58,
-        0,
-        0.16
-      ],
-      "handSpacing": 0.4,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.68,
-          "shoulderY": 0.1,
-          "shoulderZ": 0.22,
-          "elbowX": -0.78
+        "itemAnchor": [
+          0,
+          0.06,
+          0
+        ]
+      }
+    ],
+    "shovel": [
+      {
+        "name": "two_hand_front",
+        "mode": "two_hand_front",
+        "hand": "both",
+        "description": "Лопата двумя руками перед корпусом",
+        "diff": "Две точки опоры на черенке, удобна для работы",
+        "offset": [
+          0.06,
+          -0.12,
+          -0.04
+        ],
+        "rotation": [
+          1.58,
+          0,
+          0.16
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.68,
+            "shoulderY": 0.1,
+            "shoulderZ": 0.22,
+            "elbowX": -0.78
+          },
+          "left": {
+            "shoulderX": -0.48,
+            "shoulderY": -0.14,
+            "shoulderZ": -0.36,
+            "elbowX": -0.92
+          }
         },
-        "left": {
-          "shoulderX": -0.48,
-          "shoulderY": -0.14,
-          "shoulderZ": -0.36,
-          "elbowX": -0.92
-        }
+        "handSpacing": 0.4,
+        "itemAnchor": [
+          0,
+          0.1,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.1,
-        0
-      ]
-    },
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "right",
-      "description": "Лопата в одной руке вдоль тела",
-      "diff": "Свободная левая рука, вертикальный черенок",
-      "offset": [
-        0,
-        -0.04,
-        -0.06
-      ],
-      "rotation": [
-        1.15,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.35,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.95
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "right",
+        "description": "Лопата в одной руке вдоль тела",
+        "diff": "Свободная левая рука, вертикальный черенок",
+        "offset": [
+          0,
+          -0.04,
+          -0.06
+        ],
+        "rotation": [
+          1.15,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.35,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.95
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.12,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.12,
-        0
-      ]
-    },
-    {
-      "name": "carry_shoulder",
-      "mode": "carry_shoulder",
-      "hand": "right",
-      "description": "Лопата закинута на плечо",
-      "diff": "Лезвие над правым плечом позади головы, удобно при ходьбе",
-      "offset": [
-        -0.1,
-        0.02,
-        0.04
-      ],
-      "rotation": [
-        0.42,
-        0,
-        0.24
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.78,
-          "shoulderY": 0,
-          "shoulderZ": -0.32,
-          "elbowX": -0.92
+      {
+        "name": "carry_shoulder",
+        "mode": "carry_shoulder",
+        "hand": "right",
+        "description": "Лопата закинута на плечо",
+        "diff": "Лезвие над правым плечом позади головы, удобно при ходьбе",
+        "offset": [
+          -0.1,
+          0.02,
+          0.04
+        ],
+        "rotation": [
+          0.42,
+          0,
+          0.24
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.78,
+            "shoulderY": 0,
+            "shoulderZ": -0.32,
+            "elbowX": -0.92
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
-      },
-      "itemAnchor": [
-        0,
-        0.04,
-        0
-      ]
-    }
-  ],
-  "tablet": [
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "left",
-      "description": "Планшет в левой руке сбоку",
-      "diff": "Свободная правая рука, экран чуть развёрнут вверх",
-      "offset": [
-        0,
-        -0.04,
-        0.02
-      ],
-      "rotation": [
-        1.15,
-        0.18,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.1
+        "itemAnchor": [
+          0,
+          0.04,
+          0
+        ]
+      }
+    ],
+    "tablet": [
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "left",
+        "description": "Планшет в левой руке сбоку",
+        "diff": "Свободная правая рука, экран чуть развёрнут вверх",
+        "offset": [
+          0,
+          -0.04,
+          0.02
+        ],
+        "rotation": [
+          1.15,
+          0.18,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.1
+          },
+          "left": {
+            "shoulderX": -0.35,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.95
+          }
         },
-        "left": {
-          "shoulderX": -0.35,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.95
-        }
+        "itemAnchor": [
+          0,
+          0.08,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.08,
-        0
-      ]
-    },
-    {
-      "name": "point_forward",
-      "mode": "point_forward",
-      "hand": "left",
-      "description": "Планшет поднят экраном к себе/вперёд",
-      "diff": "Более высокий угол локтя для чтения и показа",
-      "offset": [
-        0.02,
-        -0.04,
-        0.02
-      ],
-      "rotation": [
-        1.35,
-        0.1,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.1
+      {
+        "name": "point_forward",
+        "mode": "point_forward",
+        "hand": "left",
+        "description": "Планшет поднят экраном к себе/вперёд",
+        "diff": "Более высокий угол локтя для чтения и показа",
+        "offset": [
+          0.02,
+          -0.04,
+          0.02
+        ],
+        "rotation": [
+          1.35,
+          0.1,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.1
+          },
+          "left": {
+            "shoulderX": -0.92,
+            "shoulderY": -0.12,
+            "shoulderZ": 0.08,
+            "elbowX": -0.58
+          }
         },
-        "left": {
-          "shoulderX": -0.92,
-          "shoulderY": -0.12,
-          "shoulderZ": 0.08,
-          "elbowX": -0.58
-        }
+        "itemAnchor": [
+          0,
+          0.08,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.08,
-        0
-      ]
-    },
-    {
-      "name": "carry_shoulder",
-      "mode": "carry_shoulder",
-      "hand": "left",
-      "description": "Планшет поднят выше для обзора",
-      "diff": "Вытянутый вверх угол экрана для демонстрации сцене",
-      "offset": [
-        0.04,
-        -0.04,
-        0.02
-      ],
-      "rotation": [
-        1.46,
-        0.08,
-        -0.08
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.1
+      {
+        "name": "carry_shoulder",
+        "mode": "carry_shoulder",
+        "hand": "left",
+        "description": "Планшет поднят выше для обзора",
+        "diff": "Вытянутый вверх угол экрана для демонстрации сцене",
+        "offset": [
+          0.04,
+          -0.04,
+          0.02
+        ],
+        "rotation": [
+          1.46,
+          0.08,
+          -0.08
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.1
+          },
+          "left": {
+            "shoulderX": -1.25,
+            "shoulderY": -0.1,
+            "shoulderZ": 0.14,
+            "elbowX": -0.45
+          }
         },
-        "left": {
-          "shoulderX": -1.25,
-          "shoulderY": -0.1,
-          "shoulderZ": 0.14,
-          "elbowX": -0.45
-        }
-      },
-      "itemAnchor": [
-        0,
-        0.08,
-        0
-      ]
-    }
-  ],
-  "blaster": [
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "right",
-      "description": "Бластер опущен наготове",
-      "diff": "Рука полусогнута сбоку, ствол направлен вперёд",
-      "offset": [
-        0,
-        0,
-        0.02
-      ],
-      "rotation": [
-        1.3,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.35,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.95
+        "itemAnchor": [
+          0,
+          0.08,
+          0
+        ]
+      }
+    ],
+    "blaster": [
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "right",
+        "description": "Бластер опущен наготове",
+        "diff": "Рука полусогнута сбоку, ствол направлен вперёд",
+        "offset": [
+          0,
+          0,
+          0.02
+        ],
+        "rotation": [
+          1.3,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.35,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.95
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "point_forward",
-      "mode": "point_forward",
-      "hand": "right",
-      "description": "Прицеливание бластером вперёд",
-      "diff": "Рука выпрямлена по линии прицела на уровне груди",
-      "offset": [
-        0,
-        0,
-        0.02
-      ],
-      "rotation": [
-        1.56,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.42,
-          "shoulderY": 0,
-          "shoulderZ": -0.04,
-          "elbowX": -0.14
+      {
+        "name": "point_forward",
+        "mode": "point_forward",
+        "hand": "right",
+        "description": "Прицеливание бластером вперёд",
+        "diff": "Рука выпрямлена по линии прицела на уровне груди",
+        "offset": [
+          0,
+          0,
+          0.02
+        ],
+        "rotation": [
+          1.56,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.42,
+            "shoulderY": 0,
+            "shoulderZ": -0.04,
+            "elbowX": -0.14
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "raised_strike",
-      "mode": "raised_strike",
-      "hand": "right",
-      "description": "Бластер поднят вверх (сигнал)",
-      "diff": "Высокая поза с направленным вверх стволом",
-      "offset": [
-        0,
-        0,
-        0.02
-      ],
-      "rotation": [
-        1.38,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.85,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.32
+      {
+        "name": "raised_strike",
+        "mode": "raised_strike",
+        "hand": "right",
+        "description": "Бластер поднят вверх (сигнал)",
+        "diff": "Высокая поза с направленным вверх стволом",
+        "offset": [
+          0,
+          0,
+          0.02
+        ],
+        "rotation": [
+          1.38,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.85,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.32
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
-      },
-      "itemAnchor": [
-        0,
-        0,
-        0
-      ]
-    }
-  ],
-  "crate": [
-    {
-      "name": "two_hand_front",
-      "mode": "two_hand_front",
-      "hand": "both",
-      "description": "Переноска ящика двумя руками перед собой",
-      "diff": "Симметричный обхват боковых стенок, локти согнуты",
-      "offset": [
-        0.24,
-        -0.12,
-        -0.2
-      ],
-      "rotation": [
-        1.5,
-        0,
-        0
-      ],
-      "handSpacing": 0.46,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.45,
-          "shoulderY": 0,
-          "shoulderZ": 0.16,
-          "elbowX": -1.05
+        "itemAnchor": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "crate": [
+      {
+        "name": "two_hand_front",
+        "mode": "two_hand_front",
+        "hand": "both",
+        "description": "Переноска ящика двумя руками перед собой",
+        "diff": "Симметричный обхват боковых стенок, локти согнуты",
+        "offset": [
+          0.24,
+          -0.12,
+          -0.2
+        ],
+        "rotation": [
+          1.5,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.45,
+            "shoulderY": 0,
+            "shoulderZ": 0.16,
+            "elbowX": -1.05
+          },
+          "left": {
+            "shoulderX": -0.45,
+            "shoulderY": 0,
+            "shoulderZ": -0.16,
+            "elbowX": -1.05
+          }
         },
-        "left": {
-          "shoulderX": -0.45,
-          "shoulderY": 0,
-          "shoulderZ": -0.16,
-          "elbowX": -1.05
-        }
+        "handSpacing": 0.46,
+        "itemAnchor": [
+          -0.21,
+          0.21,
+          0
+        ]
       },
-      "itemAnchor": [
-        -0.21,
-        0.21,
-        0
-      ]
-    },
-    {
-      "name": "two_hand_ready",
-      "mode": "two_hand_ready",
-      "hand": "both",
-      "description": "Ящик приподнят выше перед грудью",
-      "diff": "Руки подняты для передачи или установки на полку",
-      "offset": [
-        0.24,
-        -0.12,
-        -0.2
-      ],
-      "rotation": [
-        1.5,
-        0,
-        0
-      ],
-      "handSpacing": 0.46,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.82,
-          "shoulderY": 0,
-          "shoulderZ": 0.16,
-          "elbowX": -0.78
+      {
+        "name": "two_hand_ready",
+        "mode": "two_hand_ready",
+        "hand": "both",
+        "description": "Ящик приподнят выше перед грудью",
+        "diff": "Руки подняты для передачи или установки на полку",
+        "offset": [
+          0.24,
+          -0.12,
+          -0.2
+        ],
+        "rotation": [
+          1.5,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.82,
+            "shoulderY": 0,
+            "shoulderZ": 0.16,
+            "elbowX": -0.78
+          },
+          "left": {
+            "shoulderX": -0.82,
+            "shoulderY": 0,
+            "shoulderZ": -0.16,
+            "elbowX": -0.78
+          }
         },
-        "left": {
-          "shoulderX": -0.82,
-          "shoulderY": 0,
-          "shoulderZ": -0.16,
-          "elbowX": -0.78
-        }
+        "handSpacing": 0.46,
+        "itemAnchor": [
+          -0.21,
+          0.21,
+          0
+        ]
       },
-      "itemAnchor": [
-        -0.21,
-        0.21,
-        0
-      ]
-    },
-    {
-      "name": "sheathed_back",
-      "mode": "sheathed_back",
-      "hand": "both",
-      "description": "Ящик закреплён за спиной",
-      "diff": "Свободные руки при переноске груза на спине",
-      "offset": [
-        0.24,
-        0.18,
-        -0.48
-      ],
-      "rotation": [
-        0.05,
-        0,
-        0
-      ],
-      "handSpacing": 0.46,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.12
+      {
+        "name": "sheathed_back",
+        "mode": "sheathed_back",
+        "hand": "both",
+        "description": "Ящик закреплён за спиной",
+        "diff": "Свободные руки при переноске груза на спине",
+        "offset": [
+          0.24,
+          0.18,
+          -0.48
+        ],
+        "rotation": [
+          0.05,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.12
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.12
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.12
-        }
-      },
-      "itemAnchor": [
-        -0.21,
-        0.21,
-        0
-      ]
-    }
-  ],
-  "large_crate": [
-    {
-      "name": "two_hand_front",
-      "mode": "two_hand_front",
-      "hand": "both",
-      "description": "Переноска большого ящика двумя руками",
-      "diff": "Шире интервал между руками под корпус 56 см",
-      "offset": [
-        0.3,
-        -0.16,
-        -0.24
-      ],
-      "rotation": [
-        1.5,
-        0,
-        0
-      ],
-      "handSpacing": 0.58,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.45,
-          "shoulderY": 0,
-          "shoulderZ": 0.08,
-          "elbowX": -1.05
+        "handSpacing": 0.46,
+        "itemAnchor": [
+          -0.21,
+          0.21,
+          0
+        ]
+      }
+    ],
+    "large_crate": [
+      {
+        "name": "two_hand_front",
+        "mode": "two_hand_front",
+        "hand": "both",
+        "description": "Переноска большого ящика двумя руками",
+        "diff": "Шире интервал между руками под корпус 56 см",
+        "offset": [
+          0.3,
+          -0.16,
+          -0.24
+        ],
+        "rotation": [
+          1.5,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.45,
+            "shoulderY": 0,
+            "shoulderZ": 0.08,
+            "elbowX": -1.05
+          },
+          "left": {
+            "shoulderX": -0.45,
+            "shoulderY": 0,
+            "shoulderZ": -0.08,
+            "elbowX": -1.05
+          }
         },
-        "left": {
-          "shoulderX": -0.45,
-          "shoulderY": 0,
-          "shoulderZ": -0.08,
-          "elbowX": -1.05
-        }
+        "handSpacing": 0.58,
+        "itemAnchor": [
+          -0.28,
+          0.26,
+          0
+        ]
       },
-      "itemAnchor": [
-        -0.28,
-        0.26,
-        0
-      ]
-    },
-    {
-      "name": "two_hand_ready",
-      "mode": "two_hand_ready",
-      "hand": "both",
-      "description": "Большой ящик приподнят выше перед грудью",
-      "diff": "Более высокий хват для погрузки и передачи",
-      "offset": [
-        0.3,
-        -0.16,
-        -0.24
-      ],
-      "rotation": [
-        1.5,
-        0,
-        0
-      ],
-      "handSpacing": 0.58,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.78,
-          "shoulderY": 0,
-          "shoulderZ": 0.08,
-          "elbowX": -0.78
+      {
+        "name": "two_hand_ready",
+        "mode": "two_hand_ready",
+        "hand": "both",
+        "description": "Большой ящик приподнят выше перед грудью",
+        "diff": "Более высокий хват для погрузки и передачи",
+        "offset": [
+          0.3,
+          -0.16,
+          -0.24
+        ],
+        "rotation": [
+          1.5,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.78,
+            "shoulderY": 0,
+            "shoulderZ": 0.08,
+            "elbowX": -0.78
+          },
+          "left": {
+            "shoulderX": -0.78,
+            "shoulderY": 0,
+            "shoulderZ": -0.08,
+            "elbowX": -0.78
+          }
         },
-        "left": {
-          "shoulderX": -0.78,
-          "shoulderY": 0,
-          "shoulderZ": -0.08,
-          "elbowX": -0.78
-        }
+        "handSpacing": 0.58,
+        "itemAnchor": [
+          -0.28,
+          0.26,
+          0
+        ]
       },
-      "itemAnchor": [
-        -0.28,
-        0.26,
-        0
-      ]
-    },
-    {
-      "name": "sheathed_back",
-      "mode": "sheathed_back",
-      "hand": "both",
-      "description": "Большой ящик закреплён за спиной",
-      "diff": "Позиция за спиной с освобождением рук",
-      "offset": [
-        0.3,
-        0.18,
-        -0.56
-      ],
-      "rotation": [
-        0.05,
-        0,
-        0
-      ],
-      "handSpacing": 0.58,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.12
+      {
+        "name": "sheathed_back",
+        "mode": "sheathed_back",
+        "hand": "both",
+        "description": "Большой ящик закреплён за спиной",
+        "diff": "Позиция за спиной с освобождением рук",
+        "offset": [
+          0.3,
+          0.18,
+          -0.62
+        ],
+        "rotation": [
+          0.05,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.12
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.12
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.12
-        }
-      },
-      "itemAnchor": [
-        -0.28,
-        0.26,
-        0
-      ]
-    }
-  ],
-  "barrel": [
-    {
-      "name": "two_hand_front",
-      "mode": "two_hand_front",
-      "hand": "both",
-      "description": "Переноска бочки двумя руками",
-      "diff": "Промежуточная ширина хвата (50 см) и вертикальный верх",
-      "offset": [
-        0.26,
-        -0.14,
-        -0.22
-      ],
-      "rotation": [
-        1.5,
-        0,
-        0
-      ],
-      "handSpacing": 0.5,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.45,
-          "shoulderY": 0,
-          "shoulderZ": 0.14,
-          "elbowX": -1.05
+        "handSpacing": 0.58,
+        "itemAnchor": [
+          -0.28,
+          0.26,
+          0
+        ]
+      }
+    ],
+    "barrel": [
+      {
+        "name": "two_hand_front",
+        "mode": "two_hand_front",
+        "hand": "both",
+        "description": "Переноска бочки двумя руками",
+        "diff": "Промежуточная ширина хвата (50 см) и вертикальный верх",
+        "offset": [
+          0.26,
+          -0.14,
+          -0.22
+        ],
+        "rotation": [
+          1.5,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.45,
+            "shoulderY": 0,
+            "shoulderZ": 0.14,
+            "elbowX": -1.05
+          },
+          "left": {
+            "shoulderX": -0.45,
+            "shoulderY": 0,
+            "shoulderZ": -0.14,
+            "elbowX": -1.05
+          }
         },
-        "left": {
-          "shoulderX": -0.45,
-          "shoulderY": 0,
-          "shoulderZ": -0.14,
-          "elbowX": -1.05
-        }
+        "handSpacing": 0.5,
+        "itemAnchor": [
+          -0.23,
+          0.23,
+          0
+        ]
       },
-      "itemAnchor": [
-        -0.23,
-        0.23,
-        0
-      ]
-    },
-    {
-      "name": "two_hand_ready",
-      "mode": "two_hand_ready",
-      "hand": "both",
-      "description": "Бочка приподнята выше перед грудью",
-      "diff": "Руки подняты для постановки или передачи",
-      "offset": [
-        0.26,
-        -0.14,
-        -0.22
-      ],
-      "rotation": [
-        1.5,
-        0,
-        0
-      ],
-      "handSpacing": 0.5,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.8,
-          "shoulderY": 0,
-          "shoulderZ": 0.14,
-          "elbowX": -0.78
+      {
+        "name": "two_hand_ready",
+        "mode": "two_hand_ready",
+        "hand": "both",
+        "description": "Бочка приподнята выше перед грудью",
+        "diff": "Руки подняты для постановки или передачи",
+        "offset": [
+          0.26,
+          -0.14,
+          -0.22
+        ],
+        "rotation": [
+          1.5,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.8,
+            "shoulderY": 0,
+            "shoulderZ": 0.14,
+            "elbowX": -0.78
+          },
+          "left": {
+            "shoulderX": -0.8,
+            "shoulderY": 0,
+            "shoulderZ": -0.14,
+            "elbowX": -0.78
+          }
         },
-        "left": {
-          "shoulderX": -0.8,
-          "shoulderY": 0,
-          "shoulderZ": -0.14,
-          "elbowX": -0.78
-        }
+        "handSpacing": 0.5,
+        "itemAnchor": [
+          -0.23,
+          0.23,
+          0
+        ]
       },
-      "itemAnchor": [
-        -0.23,
-        0.23,
-        0
-      ]
-    },
-    {
-      "name": "sheathed_back",
-      "mode": "sheathed_back",
-      "hand": "both",
-      "description": "Бочка закреплена за спиной",
-      "diff": "Транспортная позиция за спиной",
-      "offset": [
-        0.26,
-        0.18,
-        -0.5
-      ],
-      "rotation": [
-        0.05,
-        0,
-        0
-      ],
-      "handSpacing": 0.5,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.12
+      {
+        "name": "sheathed_back",
+        "mode": "sheathed_back",
+        "hand": "both",
+        "description": "Бочка закреплена за спиной",
+        "diff": "Транспортная позиция за спиной",
+        "offset": [
+          0.26,
+          0.18,
+          -0.5
+        ],
+        "rotation": [
+          0.05,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.12
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.12
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.12
-        }
-      },
-      "itemAnchor": [
-        -0.23,
-        0.23,
-        0
-      ]
-    }
-  ],
-  "staff": [
-    {
-      "name": "two_hand_front",
-      "mode": "two_hand_front",
-      "hand": "both",
-      "description": "Посох двумя руками по диагонали",
-      "diff": "Обе руки держат древко с кристаллом вверх-вперёд",
-      "offset": [
-        0.08,
-        -0.14,
-        -0.08
-      ],
-      "rotation": [
-        1.74,
-        0,
-        0.12
-      ],
-      "handSpacing": 0.42,
-      "armPose": {
-        "right": {
-          "shoulderX": -0.74,
-          "shoulderY": 0.1,
-          "shoulderZ": 0.22,
-          "elbowX": -0.74
+        "handSpacing": 0.5,
+        "itemAnchor": [
+          -0.23,
+          0.23,
+          0
+        ]
+      }
+    ],
+    "staff": [
+      {
+        "name": "two_hand_front",
+        "mode": "two_hand_front",
+        "hand": "both",
+        "description": "Посох двумя руками по диагонали",
+        "diff": "Обе руки держат древко с кристаллом вверх-вперёд",
+        "offset": [
+          0.08,
+          -0.14,
+          -0.08
+        ],
+        "rotation": [
+          1.74,
+          0,
+          0.12
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.74,
+            "shoulderY": 0.1,
+            "shoulderZ": 0.22,
+            "elbowX": -0.74
+          },
+          "left": {
+            "shoulderX": -0.48,
+            "shoulderY": -0.14,
+            "shoulderZ": -0.38,
+            "elbowX": -0.9
+          }
         },
-        "left": {
-          "shoulderX": -0.48,
-          "shoulderY": -0.14,
-          "shoulderZ": -0.38,
-          "elbowX": -0.9
-        }
+        "handSpacing": 0.42,
+        "itemAnchor": [
+          0,
+          0.14,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.14,
-        0
-      ]
-    },
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "right",
-      "description": "Опора на посох одной рукой сбоку",
-      "diff": "Вертикальное древко справа, левая рука свободна",
-      "offset": [
-        0,
-        -0.04,
-        -0.08
-      ],
-      "rotation": [
-        1.18,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.35,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.95
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "right",
+        "description": "Опора на посох одной рукой сбоку",
+        "diff": "Вертикальное древко справа, левая рука свободна",
+        "offset": [
+          0,
+          -0.04,
+          -0.08
+        ],
+        "rotation": [
+          1.18,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.35,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.95
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.14,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.14,
-        0
-      ]
-    },
-    {
-      "name": "point_forward",
-      "mode": "point_forward",
-      "hand": "right",
-      "description": "Посох выставлен кристаллом вперёд",
-      "diff": "Боевая или магическая подача вперёд",
-      "offset": [
-        0,
-        -0.04,
-        -0.06
-      ],
-      "rotation": [
-        1.64,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.25,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.25
+      {
+        "name": "point_forward",
+        "mode": "point_forward",
+        "hand": "right",
+        "description": "Посох выставлен кристаллом вперёд",
+        "diff": "Боевая или магическая подача вперёд",
+        "offset": [
+          0,
+          -0.04,
+          -0.06
+        ],
+        "rotation": [
+          1.64,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.25,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.25
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
-      },
-      "itemAnchor": [
-        0,
-        0.14,
-        0
-      ]
-    }
-  ],
-  "dye_red": [
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "right",
-      "description": "Стопка красного красителя веером",
-      "diff": "До 4 штук раскрываются веером в одной руке",
-      "offset": [
-        0,
-        -0.02,
-        0.02
-      ],
-      "rotation": [
-        1.3,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.35,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.95
+        "itemAnchor": [
+          0,
+          0.14,
+          0
+        ]
+      }
+    ],
+    "dye_red": [
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "right",
+        "description": "Стопка красного красителя веером",
+        "diff": "До 4 штук раскрываются веером в одной руке",
+        "offset": [
+          0,
+          -0.02,
+          0.02
+        ],
+        "rotation": [
+          1.3,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.35,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.95
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.05,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.05,
-        0
-      ]
-    },
-    {
-      "name": "point_forward",
-      "mode": "point_forward",
-      "hand": "right",
-      "description": "Показ красного красителя вперёд",
-      "diff": "Рука вытянута вперёд для передачи или осмотра",
-      "offset": [
-        0,
-        -0.02,
-        0.02
-      ],
-      "rotation": [
-        1.32,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.08,
-          "shoulderY": 0,
-          "shoulderZ": -0.04,
-          "elbowX": -0.2
+      {
+        "name": "point_forward",
+        "mode": "point_forward",
+        "hand": "right",
+        "description": "Показ красного красителя вперёд",
+        "diff": "Рука вытянута вперёд для передачи или осмотра",
+        "offset": [
+          0,
+          -0.02,
+          0.02
+        ],
+        "rotation": [
+          1.32,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.08,
+            "shoulderY": 0,
+            "shoulderZ": -0.04,
+            "elbowX": -0.2
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.05,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.05,
-        0
-      ]
-    },
-    {
-      "name": "raised_strike",
-      "mode": "raised_strike",
-      "hand": "right",
-      "description": "Красный краситель поднят вверх",
-      "diff": "Приподнятая поза для демонстрации предмета",
-      "offset": [
-        0,
-        -0.02,
-        0.02
-      ],
-      "rotation": [
-        1.4,
-        0,
-        0.04
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.5,
-          "shoulderY": -0.04,
-          "shoulderZ": -0.08,
-          "elbowX": -0.42
+      {
+        "name": "raised_strike",
+        "mode": "raised_strike",
+        "hand": "right",
+        "description": "Красный краситель поднят вверх",
+        "diff": "Приподнятая поза для демонстрации предмета",
+        "offset": [
+          0,
+          -0.02,
+          0.02
+        ],
+        "rotation": [
+          1.4,
+          0,
+          0.04
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.5,
+            "shoulderY": -0.04,
+            "shoulderZ": -0.08,
+            "elbowX": -0.42
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
-      },
-      "itemAnchor": [
-        0,
-        0.05,
-        0
-      ]
-    }
-  ],
-  "dye_blue": [
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "left",
-      "description": "Стопка синего красителя веером",
-      "diff": "По умолчанию в левой руке, до 4 штук веером",
-      "offset": [
-        0,
-        -0.02,
-        0.02
-      ],
-      "rotation": [
-        1.3,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.1
+        "itemAnchor": [
+          0,
+          0.05,
+          0
+        ]
+      }
+    ],
+    "dye_blue": [
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "left",
+        "description": "Стопка синего красителя веером",
+        "diff": "По умолчанию в левой руке, до 4 штук веером",
+        "offset": [
+          0,
+          -0.02,
+          0.02
+        ],
+        "rotation": [
+          1.3,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.1
+          },
+          "left": {
+            "shoulderX": -0.35,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.95
+          }
         },
-        "left": {
-          "shoulderX": -0.35,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.95
-        }
+        "itemAnchor": [
+          0,
+          0.05,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.05,
-        0
-      ]
-    },
-    {
-      "name": "point_forward",
-      "mode": "point_forward",
-      "hand": "left",
-      "description": "Показ синего красителя вперёд",
-      "diff": "Левая рука вытянута вперёд для передачи",
-      "offset": [
-        0,
-        -0.02,
-        0.02
-      ],
-      "rotation": [
-        1.32,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.1
+      {
+        "name": "point_forward",
+        "mode": "point_forward",
+        "hand": "left",
+        "description": "Показ синего красителя вперёд",
+        "diff": "Левая рука вытянута вперёд для передачи",
+        "offset": [
+          0,
+          -0.02,
+          0.02
+        ],
+        "rotation": [
+          1.32,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.1
+          },
+          "left": {
+            "shoulderX": -1.08,
+            "shoulderY": 0,
+            "shoulderZ": 0.04,
+            "elbowX": -0.2
+          }
         },
-        "left": {
-          "shoulderX": -1.08,
-          "shoulderY": 0,
-          "shoulderZ": 0.04,
-          "elbowX": -0.2
-        }
+        "itemAnchor": [
+          0,
+          0.05,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.05,
-        0
-      ]
-    },
-    {
-      "name": "raised_strike",
-      "mode": "raised_strike",
-      "hand": "left",
-      "description": "Синий краситель поднят вверх",
-      "diff": "Приподнятая левая рука для демонстрации",
-      "offset": [
-        0,
-        -0.02,
-        0.02
-      ],
-      "rotation": [
-        1.4,
-        0,
-        -0.04
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.1
+      {
+        "name": "raised_strike",
+        "mode": "raised_strike",
+        "hand": "left",
+        "description": "Синий краситель поднят вверх",
+        "diff": "Приподнятая левая рука для демонстрации",
+        "offset": [
+          0,
+          -0.02,
+          0.02
+        ],
+        "rotation": [
+          1.4,
+          0,
+          -0.04
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.1
+          },
+          "left": {
+            "shoulderX": -1.5,
+            "shoulderY": 0.04,
+            "shoulderZ": 0.08,
+            "elbowX": -0.42
+          }
         },
-        "left": {
-          "shoulderX": -1.5,
-          "shoulderY": 0.04,
-          "shoulderZ": 0.08,
-          "elbowX": -0.42
-        }
-      },
-      "itemAnchor": [
-        0,
-        0.05,
-        0
-      ]
-    }
-  ],
-  "gold_ingot": [
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "right",
-      "description": "Стопка золотых слитков в руке",
-      "diff": "До 3 слитков уложены вертикальной стопкой",
-      "offset": [
-        0,
-        -0.02,
-        0.02
-      ],
-      "rotation": [
-        1.3,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.35,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.95
+        "itemAnchor": [
+          0,
+          0.05,
+          0
+        ]
+      }
+    ],
+    "gold_ingot": [
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "right",
+        "description": "Стопка золотых слитков в руке",
+        "diff": "До 3 слитков уложены вертикальной стопкой",
+        "offset": [
+          0,
+          -0.02,
+          0.02
+        ],
+        "rotation": [
+          1.3,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.35,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.95
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.03,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.03,
-        0
-      ]
-    },
-    {
-      "name": "point_forward",
-      "mode": "point_forward",
-      "hand": "right",
-      "description": "Протягивает слитки вперёд",
-      "diff": "Рука вытянута вперёд для обмена или передачи",
-      "offset": [
-        0,
-        -0.02,
-        0.02
-      ],
-      "rotation": [
-        1.3,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.08,
-          "shoulderY": 0,
-          "shoulderZ": -0.04,
-          "elbowX": -0.2
+      {
+        "name": "point_forward",
+        "mode": "point_forward",
+        "hand": "right",
+        "description": "Протягивает слитки вперёд",
+        "diff": "Рука вытянута вперёд для обмена или передачи",
+        "offset": [
+          0,
+          -0.02,
+          0.02
+        ],
+        "rotation": [
+          1.3,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.08,
+            "shoulderY": 0,
+            "shoulderZ": -0.04,
+            "elbowX": -0.2
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.03,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.03,
-        0
-      ]
-    },
-    {
-      "name": "raised_strike",
-      "mode": "raised_strike",
-      "hand": "right",
-      "description": "Поднимает золотые слитки вверх",
-      "diff": "Приподнятая поза для демонстрации находки",
-      "offset": [
-        0,
-        -0.02,
-        0.02
-      ],
-      "rotation": [
-        1.38,
-        0,
-        0.04
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.5,
-          "shoulderY": -0.04,
-          "shoulderZ": -0.08,
-          "elbowX": -0.42
+      {
+        "name": "raised_strike",
+        "mode": "raised_strike",
+        "hand": "right",
+        "description": "Поднимает золотые слитки вверх",
+        "diff": "Приподнятая поза для демонстрации находки",
+        "offset": [
+          0,
+          -0.02,
+          0.02
+        ],
+        "rotation": [
+          1.38,
+          0,
+          0.04
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.5,
+            "shoulderY": -0.04,
+            "shoulderZ": -0.08,
+            "elbowX": -0.42
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
-      },
-      "itemAnchor": [
-        0,
-        0.03,
-        0
-      ]
-    }
-  ],
-  "coin": [
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "right",
-      "description": "Веер золотых монет в руке",
-      "diff": "До 5 монет расходятся дугой в ладони",
-      "offset": [
-        0,
-        -0.02,
-        0.02
-      ],
-      "rotation": [
-        1.3,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.35,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.95
+        "itemAnchor": [
+          0,
+          0.03,
+          0
+        ]
+      }
+    ],
+    "coin": [
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "right",
+        "description": "Веер золотых монет в руке",
+        "diff": "До 5 монет расходятся дугой в ладони",
+        "offset": [
+          0,
+          -0.02,
+          0.02
+        ],
+        "rotation": [
+          1.3,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.35,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.95
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.04,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.04,
-        0
-      ]
-    },
-    {
-      "name": "point_forward",
-      "mode": "point_forward",
-      "hand": "right",
-      "description": "Протягивает монеты вперёд",
-      "diff": "Рука вытянута вперёд для оплаты или передачи",
-      "offset": [
-        0,
-        -0.02,
-        0.02
-      ],
-      "rotation": [
-        1.32,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.08,
-          "shoulderY": 0,
-          "shoulderZ": -0.04,
-          "elbowX": -0.2
+      {
+        "name": "point_forward",
+        "mode": "point_forward",
+        "hand": "right",
+        "description": "Протягивает монеты вперёд",
+        "diff": "Рука вытянута вперёд для оплаты или передачи",
+        "offset": [
+          0,
+          -0.02,
+          0.02
+        ],
+        "rotation": [
+          1.32,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.08,
+            "shoulderY": 0,
+            "shoulderZ": -0.04,
+            "elbowX": -0.2
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.04,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.04,
-        0
-      ]
-    },
-    {
-      "name": "raised_strike",
-      "mode": "raised_strike",
-      "hand": "right",
-      "description": "Поднимает монеты вверх",
-      "diff": "Приподнятая рука для показа награды",
-      "offset": [
-        0,
-        -0.02,
-        0.02
-      ],
-      "rotation": [
-        1.4,
-        0,
-        0.04
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.5,
-          "shoulderY": -0.04,
-          "shoulderZ": -0.08,
-          "elbowX": -0.42
+      {
+        "name": "raised_strike",
+        "mode": "raised_strike",
+        "hand": "right",
+        "description": "Поднимает монеты вверх",
+        "diff": "Приподнятая рука для показа награды",
+        "offset": [
+          0,
+          -0.02,
+          0.02
+        ],
+        "rotation": [
+          1.4,
+          0,
+          0.04
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.5,
+            "shoulderY": -0.04,
+            "shoulderZ": -0.08,
+            "elbowX": -0.42
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
-      },
-      "itemAnchor": [
-        0,
-        0.04,
-        0
-      ]
-    }
-  ],
-  "potion": [
-    {
-      "name": "idle_down",
-      "mode": "idle_down",
-      "hand": "right",
-      "description": "Колба зелья ровно в руке",
-      "diff": "Поддерживает до 3 флаконов веером",
-      "offset": [
-        0,
-        -0.04,
-        0.02
-      ],
-      "rotation": [
-        1.3,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -0.35,
-          "shoulderY": 0,
-          "shoulderZ": -0.06,
-          "elbowX": -0.95
+        "itemAnchor": [
+          0,
+          0.04,
+          0
+        ]
+      }
+    ],
+    "potion": [
+      {
+        "name": "idle_down",
+        "mode": "idle_down",
+        "hand": "right",
+        "description": "Колба зелья ровно в руке",
+        "diff": "Поддерживает до 3 флаконов веером",
+        "offset": [
+          0,
+          -0.04,
+          0.02
+        ],
+        "rotation": [
+          1.3,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -0.35,
+            "shoulderY": 0,
+            "shoulderZ": -0.06,
+            "elbowX": -0.95
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.08,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.08,
-        0
-      ]
-    },
-    {
-      "name": "point_forward",
-      "mode": "point_forward",
-      "hand": "right",
-      "description": "Протягивает зелье вперёд",
-      "diff": "Рука вытянута вперёд для передачи или осмотра",
-      "offset": [
-        0,
-        -0.04,
-        0.02
-      ],
-      "rotation": [
-        1.24,
-        0,
-        0
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.06,
-          "shoulderY": 0,
-          "shoulderZ": -0.04,
-          "elbowX": -0.18
+      {
+        "name": "point_forward",
+        "mode": "point_forward",
+        "hand": "right",
+        "description": "Протягивает зелье вперёд",
+        "diff": "Рука вытянута вперёд для передачи или осмотра",
+        "offset": [
+          0,
+          -0.04,
+          0.02
+        ],
+        "rotation": [
+          1.24,
+          0,
+          0
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.06,
+            "shoulderY": 0,
+            "shoulderZ": -0.04,
+            "elbowX": -0.18
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
+        "itemAnchor": [
+          0,
+          0.08,
+          0
+        ]
       },
-      "itemAnchor": [
-        0,
-        0.08,
-        0
-      ]
-    },
-    {
-      "name": "raised_strike",
-      "mode": "raised_strike",
-      "hand": "right",
-      "description": "Зелье поднято вверх (тост/приём)",
-      "diff": "Колба поднята к уровню лица",
-      "offset": [
-        0,
-        -0.04,
-        0.02
-      ],
-      "rotation": [
-        1.38,
-        0,
-        0.04
-      ],
-      "armPose": {
-        "right": {
-          "shoulderX": -1.38,
-          "shoulderY": -0.06,
-          "shoulderZ": -0.08,
-          "elbowX": -0.54
+      {
+        "name": "raised_strike",
+        "mode": "raised_strike",
+        "hand": "right",
+        "description": "Зелье поднято вверх (тост/приём)",
+        "diff": "Колба поднята к уровню лица",
+        "offset": [
+          0,
+          -0.04,
+          0.02
+        ],
+        "rotation": [
+          1.38,
+          0,
+          0.04
+        ],
+        "armPose": {
+          "right": {
+            "shoulderX": -1.38,
+            "shoulderY": -0.06,
+            "shoulderZ": -0.08,
+            "elbowX": -0.54
+          },
+          "left": {
+            "shoulderX": -0.06,
+            "shoulderY": 0,
+            "shoulderZ": 0.06,
+            "elbowX": -0.1
+          }
         },
-        "left": {
-          "shoulderX": -0.06,
-          "shoulderY": 0,
-          "shoulderZ": 0.06,
-          "elbowX": -0.1
-        }
-      },
-      "itemAnchor": [
-        0,
-        0.08,
-        0
-      ]
-    }
-  ]
+        "itemAnchor": [
+          0,
+          0.08,
+          0
+        ]
+      }
+    ]
+  }
 }

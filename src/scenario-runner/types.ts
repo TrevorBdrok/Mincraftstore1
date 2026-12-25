@@ -27,7 +27,9 @@ export type CameraStepValue =
       actor?: string;
       actor2?: string;
       focus?: string[];
+      important?: string[];
       mood?: MomentMood;
+      drama?: number;
       shot?: ShotSizePreset;
       delay?: number;
       duration?: number;
@@ -65,6 +67,12 @@ export interface ScenarioStep {
   sound_cue?: string | { id: string; label?: string; volume?: number };
   /** Step duration in seconds */
   duration?: number;
+  /** Important actors/objects that must stay visible & readable on this step */
+  important?: string[];
+  /** Dramatic mood for this step (overrides camera mood if omitted there) */
+  mood?: MomentMood;
+  /** Dramatic intensity 0..1 */
+  drama?: number;
 }
 
 export interface ScenarioScene {
@@ -74,10 +82,20 @@ export interface ScenarioScene {
   steps: ScenarioStep[];
 }
 
+export interface InitialActorState {
+  x: number;
+  y?: number;
+  z: number;
+  rotationY?: number;
+  seated?: boolean;
+  seatId?: string | null;
+}
+
 export interface ScenarioData {
   chapter?: number;
   title?: string;
   start_state?: {
+    actors?: Record<string, InitialActorState>;
     surfaces?: Record<string, string>;
   };
   scenes: ScenarioScene[];
@@ -91,6 +109,9 @@ export interface TimelineAction {
   args?: Record<string, unknown>;
   startTime: number;
   duration: number;
+  important?: string[];
+  mood?: MomentMood;
+  drama?: number;
 }
 
 export interface TimelineSubtitle {
@@ -114,6 +135,9 @@ export interface TimelineCameraCue {
   stepIndex: number;
   startTime: number;
   command: CameraCommand;
+  important?: string[];
+  mood?: MomentMood;
+  drama?: number;
 }
 
 export interface TimelineSceneCue {
@@ -142,5 +166,6 @@ export interface CompiledTimeline {
   soundCues?: TimelineSoundCue[];
   cameraCues: TimelineCameraCue[];
   warnings: ScenarioWarning[];
+  initialActors?: Record<string, InitialActorState>;
   initialSurfaces?: Record<string, string>;
 }

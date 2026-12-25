@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "roomId": "station_balcony",
+  "name": "Балкон с окном",
+  "timeOfDay": "dawn",
+  "bounds": {
+    "minX": 0.45,
+    "maxX": 6.55,
+    "minY": 0.55,
+    "maxY": 2.55,
+    "minZ": 0.45,
+    "maxZ": 3.55
+  },
+  "spawnPoint": [
+    3.4,
+    0,
+    2.4
+  ],
+  "objects": [
+    {
+      "id": "door",
+      "kind": "door",
+      "label": "Дверь внутрь",
+      "tags": [
+        "enter"
+      ],
+      "position": [
+        6.55,
+        0,
+        2.5
+      ],
+      "size": [
+        1,
+        2,
+        0.24
+      ],
+      "rotationY": -1.571,
+      "defaultImportance": 0.6,
+      "solid": false,
+      "mounted": true,
+      "interaction": {
+        "door_in": [
+          6.35,
+          0,
+          2.5
+        ],
+        "door_out": [
+          6,
+          0,
+          2.5
+        ],
+        "use_from": [
+          6.35,
+          0,
+          2.5
+        ]
+      }
+    },
+    {
+      "id": "lamp",
+      "kind": "lamp",
+      "label": "Фонарь балкона",
+      "tags": [
+        "light"
+      ],
+      "position": [
+        1.2,
+        1.1,
+        0.55
+      ],
+      "size": [
+        0.35,
+        0.46,
+        0.35
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.45,
+      "solid": false,
+      "mounted": true,
+      "lightLevel": 12,
+      "lightColor": "warm"
+    },
+    {
+      "id": "chair_sit",
+      "kind": "chair_sit",
+      "label": "Стул на балконе",
+      "tags": [
+        "sit"
+      ],
+      "position": [
+        2.1,
+        0,
+        2.1
+      ],
+      "size": [
+        0.64,
+        1.05,
+        0.64
+      ],
+      "rotationY": 3.142,
+      "defaultImportance": 0.45,
+      "solid": true,
+      "mounted": false,
+      "interaction": {
+        "seat": {
+          "sitPos": [
+            2.1,
+            0.5,
+            2.1
+          ],
+          "lookYaw": 3.142,
+          "exitPos": [
+            2.1,
+            0,
+            1.32
+          ]
+        },
+        "use_from": [
+          2.1,
+          0,
+          1.32
+        ]
+      }
+    }
+  ],
+  "zones": [
+    {
+      "id": "terrace",
+      "name": "Балкон",
+      "bounds": {
+        "minX": 0.5,
+        "maxX": 5.2,
+        "minZ": 0.5,
+        "maxZ": 3.5
+      },
+      "walkableGrid": {
+        "step": 0.5,
+        "originX": 0.5,
+        "originZ": 0.5,
+        "cols": 10,
+        "rows": 7,
+        "cells": [
+          "..........",
+          "..........",
+          "..........",
+          "...##.....",
+          "...##.....",
+          "..........",
+          ".........."
+        ]
+      }
+    },
+    {
+      "id": "entry",
+      "name": "Выход на балкон",
+      "bounds": {
+        "minX": 5.2,
+        "maxX": 6.5,
+        "minZ": 0.5,
+        "maxZ": 3.5
+      },
+      "walkableGrid": {
+        "step": 0.5,
+        "originX": 5.2,
+        "originZ": 0.5,
+        "cols": 3,
+        "rows": 7,
+        "cells": [
+          "...",
+          "...",
+          "...",
+          "...",
+          "...",
+          "...",
+          "..."
+        ]
+      }
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "wide_balcony",
+      "zoneId": "terrace",
+      "role": "wide",
+      "label": "Общий вид балкона",
+      "position": [
+        5.9,
+        1.9,
+        3.25
+      ],
+      "lookAt": [
+        2.8,
+        1.1,
+        1.4
+      ],
+      "fov": 56,
+      "targets": [
+        "chair_sit",
+        "lamp"
+      ]
+    },
+    {
+      "id": "medium_rail",
+      "zoneId": "terrace",
+      "role": "medium",
+      "label": "Средний у перил",
+      "position": [
+        4.5,
+        1.65,
+        3.15
+      ],
+      "lookAt": [
+        2.9,
+        1.2,
+        1.4
+      ],
+      "fov": 48,
+      "targets": [
+        "chair_sit",
+        "lamp"
+      ]
+    },
+    {
+      "id": "corner_west",
+      "zoneId": "terrace",
+      "role": "corner",
+      "label": "С западного края",
+      "position": [
+        1.05,
+        1.72,
+        3.15
+      ],
+      "lookAt": [
+        4,
+        1.15,
+        2
+      ],
+      "fov": 54,
+      "targets": [
+        "door"
+      ]
+    },
+    {
+      "id": "from_door",
+      "zoneId": "entry",
+      "role": "door",
+      "label": "От двери",
+      "position": [
+        5.85,
+        1.68,
+        2.5
+      ],
+      "lookAt": [
+        2.5,
+        1.15,
+        1.8
+      ],
+      "fov": 52,
+      "targets": [
+        "chair_sit",
+        "lamp"
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-25T08:45:49.408Z"
+}

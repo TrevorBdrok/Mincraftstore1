@@ -1,0 +1,456 @@
+{
+  "version": 1,
+  "roomId": "station_dining",
+  "name": "Столовая станции",
+  "timeOfDay": "dawn",
+  "bounds": {
+    "minX": 0.45,
+    "maxX": 7.55,
+    "minY": 0.55,
+    "maxY": 3.55,
+    "minZ": 0.45,
+    "maxZ": 5.55
+  },
+  "spawnPoint": [
+    4,
+    0,
+    4.2
+  ],
+  "objects": [
+    {
+      "id": "desk",
+      "kind": "table",
+      "label": "Стол столовой",
+      "tags": [
+        "eat",
+        "work"
+      ],
+      "position": [
+        4,
+        0,
+        2.2
+      ],
+      "size": [
+        2.75,
+        0.9,
+        0.96
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.7,
+      "solid": true,
+      "mounted": false,
+      "interaction": {
+        "use_from": [
+          4,
+          0,
+          3.05
+        ]
+      }
+    },
+    {
+      "id": "chair",
+      "kind": "chair_eat",
+      "label": "Стул Марка",
+      "tags": [
+        "sit",
+        "eat"
+      ],
+      "position": [
+        3.2,
+        0,
+        3.2
+      ],
+      "size": [
+        0.64,
+        1.05,
+        0.64
+      ],
+      "rotationY": 3.142,
+      "defaultImportance": 0.55,
+      "solid": true,
+      "mounted": false,
+      "interaction": {
+        "seat": {
+          "sitPos": [
+            3.2,
+            0.5,
+            3.2
+          ],
+          "lookYaw": 3.142,
+          "exitPos": [
+            3.2,
+            0,
+            4.02
+          ],
+          "tableId": "desk"
+        },
+        "use_from": [
+          3.2,
+          0,
+          4.02
+        ]
+      }
+    },
+    {
+      "id": "seat_2",
+      "kind": "chair_eat",
+      "label": "Второй стул",
+      "tags": [
+        "sit",
+        "eat"
+      ],
+      "position": [
+        4.9,
+        0,
+        3.2
+      ],
+      "size": [
+        0.64,
+        1.05,
+        0.64
+      ],
+      "rotationY": 3.142,
+      "defaultImportance": 0.55,
+      "solid": true,
+      "mounted": false,
+      "interaction": {
+        "seat": {
+          "sitPos": [
+            4.9,
+            0.5,
+            3.2
+          ],
+          "lookYaw": 3.142,
+          "exitPos": [
+            4.9,
+            0,
+            4.02
+          ],
+          "tableId": "desk"
+        },
+        "use_from": [
+          4.9,
+          0,
+          4.02
+        ]
+      }
+    },
+    {
+      "id": "door",
+      "kind": "door",
+      "label": "Дверь в коридор",
+      "tags": [
+        "enter"
+      ],
+      "position": [
+        7.94,
+        0,
+        3
+      ],
+      "size": [
+        1,
+        2,
+        0.24
+      ],
+      "rotationY": -1.571,
+      "defaultImportance": 0.6,
+      "solid": false,
+      "mounted": true,
+      "interaction": {
+        "door_in": [
+          7.35,
+          0,
+          3
+        ],
+        "door_out": [
+          7.39,
+          0,
+          3
+        ],
+        "use_from": [
+          7.35,
+          0,
+          3
+        ]
+      }
+    },
+    {
+      "id": "lamp_corner",
+      "kind": "lamp",
+      "label": "Угловая лампа",
+      "tags": [
+        "light"
+      ],
+      "position": [
+        1.2,
+        1.5,
+        0.35
+      ],
+      "size": [
+        0.35,
+        0.46,
+        0.35
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.45,
+      "solid": false,
+      "mounted": true,
+      "lightLevel": 6,
+      "lightColor": "warm"
+    },
+    {
+      "id": "bread",
+      "kind": "food",
+      "label": "Последняя буханка",
+      "tags": [
+        "eat",
+        "important"
+      ],
+      "position": [
+        4.05,
+        0.9,
+        2.15
+      ],
+      "size": [
+        0.46,
+        0.24,
+        0.28
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.95,
+      "solid": false,
+      "mounted": true,
+      "interaction": {
+        "use_from": [
+          4.05,
+          0,
+          4
+        ]
+      }
+    },
+    {
+      "id": "mug",
+      "kind": "tool",
+      "label": "Кружка",
+      "tags": [
+        "work"
+      ],
+      "position": [
+        3.25,
+        0.9,
+        2.05
+      ],
+      "size": [
+        0.24,
+        0.26,
+        0.24
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.55,
+      "solid": false,
+      "mounted": true,
+      "interaction": {
+        "use_from": [
+          3.25,
+          0,
+          3.9
+        ]
+      }
+    },
+    {
+      "id": "window",
+      "kind": "window",
+      "label": "Окно",
+      "tags": [
+        "light"
+      ],
+      "position": [
+        3.5,
+        1,
+        -0.5
+      ],
+      "size": [
+        4,
+        2,
+        0.2
+      ],
+      "rotationY": 0,
+      "defaultImportance": 0.4,
+      "solid": false,
+      "mounted": true
+    }
+  ],
+  "zones": [
+    {
+      "id": "dining",
+      "name": "Столовая",
+      "bounds": {
+        "minX": 0.5,
+        "maxX": 6,
+        "minZ": 0.5,
+        "maxZ": 5.4
+      },
+      "walkableGrid": {
+        "step": 0.5,
+        "originX": 0.5,
+        "originZ": 0.5,
+        "cols": 12,
+        "rows": 10,
+        "cells": [
+          "............",
+          "............",
+          "............",
+          "....#######.",
+          "....#######.",
+          ".....##.##..",
+          ".....##.##..",
+          "............",
+          "............",
+          "............"
+        ]
+      }
+    },
+    {
+      "id": "entry",
+      "name": "Вход",
+      "bounds": {
+        "minX": 6,
+        "maxX": 7.5,
+        "minZ": 0.5,
+        "maxZ": 5.4
+      },
+      "walkableGrid": {
+        "step": 0.5,
+        "originX": 6,
+        "originZ": 0.5,
+        "cols": 4,
+        "rows": 10,
+        "cells": [
+          "....",
+          "....",
+          "....",
+          "....",
+          "....",
+          "....",
+          "....",
+          "....",
+          "....",
+          "...."
+        ]
+      }
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "wide_main",
+      "zoneId": "dining",
+      "role": "wide",
+      "label": "Общий план столовой",
+      "position": [
+        6.15,
+        1.98,
+        5.1
+      ],
+      "lookAt": [
+        2.95,
+        1.16,
+        2.95
+      ],
+      "fov": 56,
+      "targets": [
+        "desk",
+        "bread",
+        "chair"
+      ]
+    },
+    {
+      "id": "medium_dining",
+      "zoneId": "dining",
+      "role": "medium",
+      "label": "Средний на стол",
+      "position": [
+        5.55,
+        1.8,
+        5.15
+      ],
+      "lookAt": [
+        3.35,
+        1.14,
+        3.1
+      ],
+      "fov": 52,
+      "targets": [
+        "chair",
+        "seat_2",
+        "bread"
+      ]
+    },
+    {
+      "id": "table_close",
+      "zoneId": "dining",
+      "role": "table_close",
+      "label": "Крупный на стол",
+      "position": [
+        4.05,
+        1.56,
+        3.85
+      ],
+      "lookAt": [
+        4.05,
+        1.02,
+        2.15
+      ],
+      "fov": 40,
+      "targets": [
+        "bread",
+        "mug",
+        "desk"
+      ]
+    },
+    {
+      "id": "corner_west",
+      "zoneId": "dining",
+      "role": "corner",
+      "label": "От западной стены",
+      "position": [
+        1.65,
+        1.8,
+        5.15
+      ],
+      "lookAt": [
+        4.25,
+        1.14,
+        3.25
+      ],
+      "fov": 56,
+      "targets": [
+        "desk",
+        "chair",
+        "door"
+      ]
+    },
+    {
+      "id": "from_door",
+      "zoneId": "entry",
+      "role": "door",
+      "label": "От двери",
+      "position": [
+        6.9,
+        1.75,
+        3
+      ],
+      "lookAt": [
+        3.2,
+        1.12,
+        2.8
+      ],
+      "fov": 52,
+      "targets": [
+        "desk",
+        "bread",
+        "chair"
+      ]
+    }
+  ],
+  "generatedAt": "2026-12-24T20:35:51.514Z"
+}

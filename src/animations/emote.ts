@@ -113,6 +113,7 @@ export const emoteAnimation: AnimationDefinition = {
       if (actor.isSeated && (bone === 'rightLeg' || bone === 'leftLeg')) continue;
 
       const pivot = getBonePivot(actor, bone);
+      pivot.rotation.order = 'ZYX';
       pivot.rotation.x = lerpNum(pivot.rotation.x, pose.x, weight);
       pivot.rotation.y = lerpNum(pivot.rotation.y, pose.y, weight);
       pivot.rotation.z = lerpNum(pivot.rotation.z, pose.z, weight);

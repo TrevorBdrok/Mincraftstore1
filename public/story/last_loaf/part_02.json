@@ -4,26 +4,89 @@
   "title": "Последняя буханка на стол",
   "durationSec": 30,
   "silent": true,
-  "summary": "Старик осторожно достаёт последнюю буханку хлеба, любуется ею с лёгкой грустью и ставит на середину стола рядом с кружкой.",
+  "summary": "Старик осторожно достаёт последнюю буханку хлеба, любуется ею с лёгкой грустью и ставит на середину стола рядом с кружкой. Марк задумчиво наблюдает от стены.",
   "start_state": {
     "map": "station_dining",
     "actors": {
-      "oldman": { "x": 4.0, "y": 0, "z": 4.1, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
-      "mark": { "x": 2.4, "y": 0, "z": 4.3, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+      "oldman": {
+        "x": 4,
+        "y": 0,
+        "z": 3.65,
+        "rotationY": -1.05,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      },
+      "mark": {
+        "x": 0.58,
+        "y": 0,
+        "z": 3.3,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      }
     },
-    "surfaces": { "mug": "desk" },
-    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 6 } },
-    "doors": { "door": 0 }
+    "surfaces": {
+      "mug": "desk"
+    },
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp": 12,
+        "table_lamp": 11,
+        "lamp_corner": 6
+      }
+    },
+    "doors": {
+      "door": 0
+    }
   },
   "end_state": {
     "map": "station_dining",
     "actors": {
-      "oldman": { "x": 4.6, "y": 0, "z": 3.5, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
-      "mark": { "x": 2.4, "y": 0, "z": 4.3, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+      "oldman": {
+        "x": 4.6,
+        "y": 0,
+        "z": 3.5,
+        "rotationY": 3.14,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      },
+      "mark": {
+        "x": 0.58,
+        "y": 0,
+        "z": 3.3,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      }
     },
-    "surfaces": { "mug": "desk", "bread": "desk" },
-    "lighting": { "time_of_day": "dawn", "lamps": { "lamp": 12, "table_lamp": 11, "lamp_corner": 6 } },
-    "doors": { "door": 0 }
+    "surfaces": {
+      "mug": "desk",
+      "bread": "desk"
+    },
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp": 12,
+        "table_lamp": 11,
+        "lamp_corner": 6
+      }
+    },
+    "doors": {
+      "door": 0
+    }
   },
   "scenes": [
     {
@@ -31,19 +94,263 @@
       "map": "station_dining",
       "time_of_day": "dawn",
       "steps": [
-        { "t": 0, "actor": "oldman", "action": "walk_to", "args": { "x": 4.0, "z": 4.1 }, "duration": 0.1 },
-        { "t": 0, "actor": "mark", "action": "walk_to", "args": { "x": 2.4, "z": 4.3 }, "duration": 0.1 },
-        { "t": 0, "camera": "wide", "actor": "oldman", "action": "walk_to", "args": { "x": 1.6, "z": 3.6 }, "duration": 4.0 },
-        { "t": 0.1, "actor": "mark", "action": "emote", "args": { "id": "idle_breathe", "loop": true, "expression": "sleepy" }, "duration": 18.0 },
-        { "t": 4.0, "actor": "oldman", "action": "walk_to", "args": { "x": 1.6, "z": 1.4 }, "duration": 4.0 },
-        { "t": 8.0, "camera": { "mode": "close_up", "actor": "oldman" }, "actor": "oldman", "action": "pick_up", "args": { "item": "bread", "hand": "right" }, "duration": 2.5 },
-        { "t": 10.5, "actor": "oldman", "action": "emote", "args": { "id": "nod", "expression": "smile" }, "duration": 3.0 },
-        { "t": 13.5, "camera": "follow", "actor": "oldman", "action": "walk_to", "args": { "x": 4.0, "z": 3.5 }, "duration": 5.5 },
-        { "t": 19.0, "camera": { "mode": "static", "x": 5.6, "y": 2.0, "z": 4.2, "look_at": "desk" }, "actor": "oldman", "action": "put_down", "args": { "item": "bread", "x": 4.05, "y": 0.9, "z": 2.15 }, "sound_cue": "bread_place", "duration": 2.5 },
-        { "t": 21.5, "actor": "oldman", "action": "emote", "args": { "id": "relief_sigh", "expression": "neutral" }, "duration": 3.0 },
-        { "t": 24.5, "camera": "wide", "actor": "oldman", "action": "walk_to", "args": { "x": 4.6, "z": 3.5 }, "duration": 2.5 },
-        { "t": 27.0, "actor": "oldman", "action": "look_at", "args": { "target": "bread" }, "duration": 3.0 }
-      ]
+        {
+          "t": 0.1,
+          "actor": "mark",
+          "action": "emote",
+          "args": {
+            "id": "arms_crossed",
+            "loop": true,
+            "expression": "neutral"
+          },
+          "duration": 22,
+          "important": [
+            "mark"
+          ],
+          "mood": "calm",
+          "drama": 0.3
+        },
+        {
+          "t": 0,
+          "camera": {
+            "mode": "static",
+            "x": 5.85,
+            "y": 1.82,
+            "z": 5.25,
+            "fov": 60,
+            "look_at": [
+              2.45,
+              1.12,
+              2.95
+            ],
+            "focus": [
+              "oldman",
+              "mark"
+            ],
+            "mood": "calm",
+            "shot": "medium"
+          },
+          "actor": "oldman",
+          "action": "walk_to",
+          "args": {
+            "x": 1.95,
+            "z": 3.05
+          },
+          "duration": 4,
+          "important": [
+            "oldman"
+          ],
+          "mood": "calm",
+          "drama": 0.3
+        },
+        {
+          "t": 4,
+          "actor": "oldman",
+          "action": "walk_to",
+          "args": {
+            "x": 1.65,
+            "z": 1.6
+          },
+          "duration": 4,
+          "important": [
+            "oldman"
+          ],
+          "mood": "calm",
+          "drama": 0.3
+        },
+        {
+          "t": 8,
+          "camera": {
+            "mode": "static",
+            "x": 3.54,
+            "y": 1.48,
+            "z": 1.81,
+            "fov": 36,
+            "look_at": [
+              1.65,
+              1.38,
+              1.6
+            ],
+            "focus": [
+              "oldman"
+            ],
+            "mood": "emotion",
+            "shot": "close_up"
+          },
+          "actor": "oldman",
+          "action": "pick_up",
+          "args": {
+            "item": "bread",
+            "hand": "right"
+          },
+          "duration": 2.5,
+          "important": [
+            "oldman",
+            "bread",
+            "desk"
+          ],
+          "mood": "calm",
+          "drama": 0.3
+        },
+        {
+          "t": 10.5,
+          "actor": "oldman",
+          "action": "emote",
+          "args": {
+            "id": "nod",
+            "expression": "smile"
+          },
+          "duration": 3,
+          "important": [
+            "oldman",
+            "bread",
+            "desk"
+          ],
+          "mood": "warmth",
+          "drama": 0.3
+        },
+        {
+          "t": 13.5,
+          "camera": {
+            "mode": "static",
+            "x": 2.86,
+            "y": 1.31,
+            "z": 0.7,
+            "fov": 46,
+            "look_at": [
+              1.32,
+              1.23,
+              3.16
+            ],
+            "focus": [
+              "oldman",
+              "mark"
+            ],
+            "mood": "calm",
+            "shot": "medium"
+          },
+          "actor": "oldman",
+          "action": "walk_to",
+          "args": {
+            "x": 4,
+            "z": 3.5
+          },
+          "duration": 5.5,
+          "important": [
+            "oldman",
+            "bread",
+            "desk"
+          ],
+          "mood": "warmth",
+          "drama": 0.3
+        },
+        {
+          "t": 19,
+          "camera": {
+            "mode": "static",
+            "x": 5.41,
+            "y": 1.28,
+            "z": 5.19,
+            "fov": 46,
+            "look_at": [
+              4,
+              1.2,
+              3.5
+            ],
+            "focus": [
+              "oldman"
+            ],
+            "mood": "reveal",
+            "shot": "medium"
+          },
+          "actor": "oldman",
+          "action": "put_down",
+          "args": {
+            "item": "bread",
+            "x": 4.05,
+            "y": 0.9,
+            "z": 2.15
+          },
+          "sound_cue": "bread_place",
+          "duration": 2.5,
+          "important": [
+            "oldman",
+            "bread",
+            "desk"
+          ],
+          "mood": "warmth",
+          "drama": 0.5
+        },
+        {
+          "t": 21.5,
+          "actor": "oldman",
+          "action": "emote",
+          "args": {
+            "id": "relief_sigh",
+            "expression": "neutral"
+          },
+          "duration": 3,
+          "important": [
+            "oldman",
+            "bread",
+            "desk"
+          ],
+          "mood": "warmth",
+          "drama": 0.3
+        },
+        {
+          "t": 24.5,
+          "camera": {
+            "mode": "static",
+            "x": 0.81,
+            "y": 1.68,
+            "z": 2.11,
+            "fov": 46,
+            "look_at": [
+              2.59,
+              1.23,
+              3.4
+            ],
+            "focus": [
+              "oldman",
+              "mark"
+            ],
+            "mood": "calm",
+            "shot": "medium"
+          },
+          "actor": "oldman",
+          "action": "walk_to",
+          "args": {
+            "x": 4.6,
+            "z": 3.5
+          },
+          "duration": 2.5,
+          "important": [
+            "oldman",
+            "bread",
+            "desk"
+          ],
+          "mood": "warmth",
+          "drama": 0.3
+        },
+        {
+          "t": 27,
+          "actor": "oldman",
+          "action": "look_at",
+          "args": {
+            "target": "bread"
+          },
+          "duration": 3,
+          "important": [
+            "oldman",
+            "bread",
+            "desk"
+          ],
+          "mood": "warmth",
+          "drama": 0.3
+        }
+      ],
+      "passport": "station_dining.scene.json"
     }
   ]
 }

@@ -1,0 +1,533 @@
+import * as THREE from 'three';
+import type { MinecraftActor } from '../actors/types';
+import { emoteLibraryStore } from '../emotes/emoteLibraryStore';
+import { findBestCameraAnchor, getObjectAabb, getObjectById, isObjectVisibleFromPoint } from '../rooms/queries';
+import type { ScenePassport } from '../rooms/types';
+import type { SolidCollider, VoxelLightSample, WorldPropHandle } from '../world/types';
+import { directionRulesStore } from './directionRulesStore';
+import type {
+  CameraFrameEvaluation,
+  DirectionEvaluation,
+  DirectorIssue,
+  DramaEval,
+  ImportantObjectEval,
+  LightingMoodEval,
+  MomentMood,
+  ProjectedBox2D,
+  ToneConflict,
+} from './types';
+
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+function projectBoxAreaPct(cam: THREE.PerspectiveCamera, minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number): { visible: boolean; areaPct: number; clipped: number } {
+  const corners = [
+    new THREE.Vector3(minX, minY, minZ),
+    new THREE.Vector3(maxX, minY, minZ),
+    new THREE.Vector3(minX, maxY, minZ),
+    new THREE.Vector3(maxX, maxY, minZ),
+    new THREE.Vector3(minX, minY, maxZ),
+    new THREE.Vector3(maxX, minY, maxZ),
+    new THREE.Vector3(minX, maxY, maxZ),
+    new THREE.Vector3(maxX, maxY, maxZ),
+  ];
+
+  let sMinX = Infinity;
+  let sMaxX = -Infinity;
+  let sMinY = Infinity;
+  let sMaxY = -Infinity;
+  let anyInFront = false;
+
+  for (const c of corners) {
+    c.project(cam);
+    if (c.z >= -1 && c.z <= 1) anyInFront = true;
+    const sx = (c.x + 1) * 0.5;
+    const sy = (1 - c.y) * 0.5;
+    if (sx < sMinX) sMinX = sx;
+    if (sx > sMaxX) sMaxX = sx;
+    if (sy < sMinY) sMinY = sy;
+    if (sy > sMaxY) sMaxY = sy;
+  }
+
+  if (!anyInFront) return { visible: false, areaPct: 0, clipped: 0 };
+
+  const totalW = Math.max(0, sMaxX - sMinX);
+  const totalH = Math.max(0, sMaxY - sMinY);
+  const totalArea = totalW * totalH;
+
+  const cxMin = Math.max(0, sMinX);
+  const cyMin = Math.max(0, sMinY);
+  const cxMax = Math.min(1, sMaxX);
+  const cyMax = Math.min(1, sMaxY);
+  const clipW = Math.max(0, cxMax - cxMin);
+  const clipH = Math.max(0, cyMax - cyMin);
+  const clipArea = clipW * clipH;
+
+  return {
+    visible: clipArea > 0.0005,
+    areaPct: clipArea,
+    clipped: totalArea > 1e-6 ? clamp01(clipArea / totalArea) : 0,
+  };
+}
+
+/**
+ * Resolves a canonical emotion bucket for an actor from:
+ * 1) Current face expression (`actor.activeExpression`)
+ * 2) Active emote metadata in `emote_index.json` (`category` and `mood` tags)
+ */
+export function resolveActorEmotionBucket(
+  actor: MinecraftActor,
+  activeEmoteId?: string | null
+): string {
+  const expr = actor.activeExpression;
+  const entry = activeEmoteId ? emoteLibraryStore.getEntry(activeEmoteId) : undefined;
+  const tags: string[] = [];
+  if (entry) {
+    tags.push(entry.category);
+    for (const m of entry.mood || []) tags.push(m.toLowerCase());
+  }
+
+  // Facial expression takes strong priority
+  if (expr === 'sad') return 'sadness';
+  if (expr === 'scared') return 'fear';
+  if (expr === 'shy') return 'shy';
+  if (expr === 'angry') return 'anger';
+  if (expr === 'smile') return 'joy';
+
+  // Fallback to emote_index.json category & mood markers
+  if (entry) {
+    if (entry.category === 'meme') return 'meme';
+    if (entry.category === 'sadness') return 'sadness';
+    if (entry.category === 'fear') return 'fear';
+    if (entry.category === 'shy') return 'shy';
+    if (entry.category === 'anger') return 'anger';
+    if (entry.category === 'joy') return 'joy';
+    if (tags.some((t) => ['грусть', 'подавленность', 'поражение', 'слёзы', 'печаль'].includes(t))) return 'sadness';
+    if (tags.some((t) => ['страх', 'ужас', 'тревога', 'шок'].includes(t))) return 'fear';
+    if (tags.some((t) => ['смущение', 'неловкость', 'стыд'].includes(t))) return 'shy';
+    if (tags.some((t) => ['злость', 'гнев', 'ярость'].includes(t))) return 'anger';
+    if (tags.some((t) => ['радость', 'веселье', 'юмор', 'шутка', 'смех', 'танец', 'праздник'].includes(t))) return 'joy';
+    if (tags.some((t) => ['спокойствие', 'покой', 'уют'].includes(t))) return 'calm';
+  }
+
+  if (expr === 'surprised') return 'fear';
+  if (expr === 'sleepy') return 'calm';
+  return 'neutral';
+}
+
+export function classifyLightSample(sample: VoxelLightSample | null): {
+  luminance: number;
+  tone: 'warm' | 'cool' | 'red' | 'neutral';
+} {
+  if (!sample) return { luminance: 0.5, tone: 'neutral' };
+  // Combine sky + block level and RGB ratio
+  const lum = clamp01(Math.max(sample.sky / 15, sample.block / 15) * 0.65 + (0.299 * sample.r + 0.587 * sample.g + 0.114 * sample.b) * 0.35);
+  const { r, g, b } = sample;
+  if (r > g * 1.45 && r > b * 1.6 && r > 0.25) return { luminance: lum, tone: 'red' };
+  if (b > r * 1.12 && b > 0.15) return { luminance: lum, tone: 'cool' };
+  if (r > b * 1.18 && r > 0.18) return { luminance: lum, tone: 'warm' };
+  return { luminance: lum, tone: 'neutral' };
+}
+
+function mapMoodToRuleKey(mood: MomentMood, primaryEmotion: string): string {
+  if (primaryEmotion && primaryEmotion !== 'neutral' && primaryEmotion !== 'meme') {
+    if (['sadness', 'fear', 'shy', 'anger', 'joy'].includes(primaryEmotion)) return primaryEmotion;
+  }
+  switch (mood) {
+    case 'tragedy':
+    case 'sadness':
+    case 'emotion':
+      return 'sadness';
+    case 'fear':
+      return 'fear';
+    case 'tension':
+      return 'tension';
+    case 'reveal':
+      return 'reveal';
+    case 'comedy':
+      return 'joy';
+    case 'warmth':
+    case 'calm':
+    case 'transition':
+    case 'action':
+    default:
+      return 'calm';
+  }
+}
+
+export interface DirectionEvalInput {
+  frameEval: CameraFrameEvaluation;
+  stepIndex: number;
+  timeSec: number;
+  durationSec: number;
+  cameraMode?: string;
+  mood: MomentMood;
+  drama: number;
+  importantIds: string[];
+  actors: Map<string, MinecraftActor>;
+  props: Map<string, WorldPropHandle>;
+  colliders: SolidCollider[];
+  passport: ScenePassport | null;
+  activeEmotesByActor: Record<string, string | null>;
+  lightSample: VoxelLightSample | null;
+}
+
+export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionEvaluation {
+  const {
+    frameEval,
+    stepIndex,
+    timeSec,
+    durationSec,
+    cameraMode,
+    mood,
+    drama,
+    importantIds,
+    actors,
+    props,
+    colliders,
+    passport,
+    activeEmotesByActor,
+    lightSample,
+  } = input;
+
+  const rules = directionRulesStore.get();
+  const issues: DirectorIssue[] = [];
+
+  const cam = new THREE.PerspectiveCamera(frameEval.fov, 16 / 9, 0.1, 60);
+  cam.position.set(...frameEval.cameraPos);
+  cam.lookAt(new THREE.Vector3(...frameEval.lookAt));
+  cam.updateMatrixWorld(true);
+  cam.updateProjectionMatrix();
+
+  // 1. Important objects visibility & occlusion
+  const importantObjects: ImportantObjectEval[] = [];
+  const allActors = Array.from(actors.values()).filter((a) => a.root.visible);
+
+  for (const id of importantIds) {
+    const actor = actors.get(id);
+    if (actor && actor.root.visible) {
+      const box = frameEval.boxes.find((b) => b.id === id && b.kind === 'actor');
+      const areaPct = box ? Math.max(0, (Math.min(1, box.maxX) - Math.max(0, box.minX)) * (Math.min(1, box.maxY) - Math.max(0, box.minY))) : 0;
+      const occluded = Boolean(box?.occludedHead && box?.occludedChest);
+      const visible = Boolean(box?.inFront && box.visibility > 0.25);
+      const tiny = areaPct < 0.015;
+      const score = !visible ? 0 : occluded ? 0.25 : clamp01(box!.visibility * (tiny ? 0.7 : 1));
+      importantObjects.push({
+        id,
+        label: box?.label || id,
+        kind: 'actor',
+        importance: 1,
+        visible,
+        screenAreaPct: Number((areaPct * 100).toFixed(1)),
+        occluded,
+        tiny,
+        score: Number(score.toFixed(2)),
+      });
+      if (!visible) {
+        const anchor = passport ? findBestCameraAnchor(passport, undefined, ['medium', 'wide'], id) : null;
+        issues.push({
+          code: 'important_hidden',
+          severity: 'error',
+          stepIndex,
+          timeSec,
+          message: `шаг ${stepIndex}: важный персонаж «${box?.label || id}» не виден в кадре`,
+          fixHint: anchor ? `Поставьте камеру в якорь «${anchor.id}» (${anchor.label})` : `Сдвиньте камеру, чтобы включить «${id}»`,
+          anchorId: anchor?.id,
+        });
+      }
+      continue;
+    }
+
+    // Object/prop from passport or world props
+    const pObj = passport ? getObjectById(passport, id) : undefined;
+    const wProp = props.get(id);
+    if (!pObj && !wProp) continue;
+
+    let minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+    let label = id;
+    let importance = 0.9;
+    let occluded = false;
+    let blockedBy: string | undefined;
+
+    if (pObj) {
+      const aabb = getObjectAabb(pObj);
+      minX = aabb.minX; minY = aabb.minY; minZ = aabb.minZ;
+      maxX = aabb.maxX; maxY = aabb.maxY; maxZ = aabb.maxZ;
+      label = pObj.label || id;
+      importance = pObj.defaultImportance;
+      const visRes = isObjectVisibleFromPoint(passport!, frameEval.cameraPos, id, colliders, allActors);
+      if (!visRes.visible) {
+        occluded = true;
+        blockedBy = visRes.blockedBy;
+      }
+    } else if (wProp) {
+      const pos = wProp.homePosition;
+      minX = pos.x - 0.24; maxX = pos.x + 0.24;
+      minY = pos.y; maxY = pos.y + 0.28;
+      minZ = pos.z - 0.24; maxZ = pos.z + 0.24;
+    }
+
+    const proj = projectBoxAreaPct(cam, minX, minY, minZ, maxX, maxY, maxZ);
+    const tiny = proj.visible && proj.areaPct < 0.004;
+    const score = !proj.visible ? 0 : occluded ? 0.15 : tiny ? 0.55 : clamp01(0.45 + proj.clipped * 0.55);
+    importantObjects.push({
+      id,
+      label,
+      kind: 'prop',
+      importance,
+      visible: proj.visible,
+      screenAreaPct: Number((proj.areaPct * 100).toFixed(2)),
+      occluded,
+      blockedBy,
+      tiny,
+      score: Number(score.toFixed(2)),
+    });
+
+    if (!proj.visible) {
+      const anchor = passport ? findBestCameraAnchor(passport, undefined, ['table_close', 'medium', 'wide'], id) : null;
+      issues.push({
+        code: 'important_hidden',
+        severity: 'error',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: важный предмет «${label}» (${id}) не виден`,
+        fixHint: anchor ? `Поставьте камеру в якорь ${anchor.id}` : `Перенаправьте камеру на «${id}»`,
+        anchorId: anchor?.id,
+      });
+    } else if (occluded) {
+      const anchor = passport ? findBestCameraAnchor(passport, undefined, ['table_close', 'corner', 'medium'], id) : null;
+      issues.push({
+        code: 'important_occluded',
+        severity: 'error',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: «${label}» (${id}) заслонён (${blockedBy || 'препятствие'})`,
+        fixHint: anchor ? `Поставьте камеру в якорь ${anchor.id} или сдвиньте актёра` : `Смените ракурс, чтобы убрать перекрытие «${id}»`,
+        anchorId: anchor?.id,
+      });
+    } else if (tiny) {
+      const anchor = passport ? findBestCameraAnchor(passport, undefined, ['table_close', 'close_up'], id) : null;
+      issues.push({
+        code: 'important_tiny',
+        severity: 'warn',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: важный предмет «${label}» слишком мелкий (${(proj.areaPct * 100).toFixed(2)}% кадра)`,
+        fixHint: anchor ? `Подойдите ближе (якорь ${anchor.id})` : `Уменьшите FOV или приблизьте камеру к «${id}»`,
+        anchorId: anchor?.id,
+      });
+    }
+  }
+
+  // 2. Context check (spatial relationships: seated actor + chair/table or multiple objects in frame)
+  let contextScore = 0.85;
+  let contextNote: string | undefined;
+  const visibleBoxes: ProjectedBox2D[] = frameEval.boxes.filter((b) => b.inFront && b.visibility > 0.25);
+  const seatedActors = allActors.filter((a) => a.isSeated);
+  if (seatedActors.length > 0 && passport) {
+    const tables = passport.objects.filter((o) => o.kind === 'table' || o.kind === 'chair_eat' || o.kind === 'chair_sit');
+    let anyAnchorInView = false;
+    for (const t of tables) {
+      const b = getObjectAabb(t);
+      const p = projectBoxAreaPct(cam, b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
+      if (p.visible && p.areaPct > 0.01) {
+        anyAnchorInView = true;
+        break;
+      }
+    }
+    if (!anyAnchorInView) {
+      contextScore = 0.45;
+      contextNote = 'Сидящий персонаж снят без контекста (стула или стола не видно)';
+      issues.push({
+        code: 'context_missing',
+        severity: 'warn',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: ${contextNote}`,
+        fixHint: 'Чуть отъедьте камерой или включите стол/стул в кадр',
+      });
+    }
+  } else if (visibleBoxes.length === 1 && importantIds.length > 1) {
+    contextScore = 0.55;
+    contextNote = 'В кадре только лицо без второго важного элемента';
+  }
+
+  // 3. Detect actor emotions & check Tone Conflict matrix
+  const detectedEmotions: Record<string, string> = {};
+  const toneConflicts: ToneConflict[] = [];
+  for (const actor of allActors) {
+    const emo = resolveActorEmotionBucket(actor, activeEmotesByActor[actor.id] ?? null);
+    detectedEmotions[actor.id] = emo;
+
+    for (const rule of rules.toneConflictMatrix) {
+      if (rule.mood !== mood) continue;
+      if (rule.emotions.includes(emo)) {
+        const conflict: ToneConflict = {
+          actorId: actor.id,
+          mood,
+          actorEmotion: emo,
+          severity: rule.severity,
+          message: rule.message,
+          suggestions: rule.suggestions,
+        };
+        toneConflicts.push(conflict);
+        issues.push({
+          code: 'tone_conflict',
+          severity: rule.severity === 'high' ? 'error' : 'warn',
+          stepIndex,
+          timeSec,
+          message: `шаг ${stepIndex}: ${rule.message} (${actor.id}: ${emo})`,
+          fixHint: `Замените на ${rule.suggestions.slice(0, 2).join('/')}`,
+          suggestedEmote: rule.suggestions[0],
+        });
+      }
+    }
+  }
+
+  // 4. Emotion ↔ Shot Plan rule check
+  const primaryActorId = frameEval.boxes.find((b) => b.isPrimary && b.kind === 'actor')?.id ?? allActors[0]?.id;
+  const primaryEmotion = primaryActorId ? detectedEmotions[primaryActorId] || 'neutral' : 'neutral';
+  const ruleKey = mapMoodToRuleKey(mood, primaryEmotion);
+  const shotRule = rules.emotionShotRules[ruleKey];
+  let emotionPlanScore = 0.85;
+  let emotionPlanNote: string | undefined;
+
+  if (shotRule) {
+    let pts = 0;
+    let total = 0;
+    // Shot size check
+    total++;
+    const sizeMatch =
+      shotRule.preferredShots.includes(frameEval.detectedShot) ||
+      shotRule.preferredShots.includes(frameEval.requestedShot);
+    if (sizeMatch) pts += 1;
+
+    // Angle check
+    total++;
+    const angleMatch = shotRule.preferredAngles.includes(frameEval.angleLabel);
+    if (angleMatch) pts += 1;
+    else if (frameEval.angleLabel === 'объект' || frameEval.angleLabel === '—') pts += 0.5;
+
+    // Height check for anger / sadness / fear
+    if (shotRule.preferredHeight === 'slightly_low' && primaryActorId) {
+      const a = actors.get(primaryActorId);
+      if (a) {
+        total++;
+        pts += frameEval.cameraPos[1] <= a.root.position.y + 1.5 ? 1 : 0.4;
+      }
+    }
+    if (ruleKey === 'reveal' && cameraMode) {
+      total++;
+      pts += cameraMode === 'pull_out' || cameraMode === 'pan' ? 1 : 0.55;
+    }
+
+    emotionPlanScore = total > 0 ? clamp01(pts / total) : 0.85;
+    if (emotionPlanScore < 0.65) {
+      emotionPlanNote = `Для «${shotRule.label}» лучше: ${shotRule.note}`;
+      issues.push({
+        code: 'emotion_plan_mismatch',
+        severity: 'warn',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: план не совпадает с эмоцией (${frameEval.detectedShot}/${frameEval.angleLabel})`,
+        fixHint: emotionPlanNote,
+      });
+    }
+  }
+
+  // 5. Lighting vs mood check
+  const lightRule = rules.lightingMoodRules[mood] ?? rules.lightingMoodRules.calm;
+  const classified = classifyLightSample(lightSample);
+  let lightScore = 0.9;
+  let lightOk = true;
+  let lightNote: string | undefined;
+
+  if (lightRule) {
+    const lumOk = classified.luminance >= lightRule.minLuminance && classified.luminance <= lightRule.maxLuminance;
+    let toneOk = true;
+    if (lightRule.preferredTone === 'cool_or_red') {
+      toneOk = classified.tone === 'cool' || classified.tone === 'red' || classified.luminance < 0.42;
+    } else if (lightRule.preferredTone === 'cool') {
+      toneOk = classified.tone === 'cool' || classified.tone === 'neutral';
+    } else if (lightRule.preferredTone === 'warm') {
+      toneOk = classified.tone === 'warm';
+    } else if (lightRule.preferredTone === 'warm_or_neutral') {
+      toneOk = classified.tone === 'warm' || classified.tone === 'neutral';
+    }
+
+    lightOk = lumOk && toneOk;
+    if (!lumOk) lightScore -= 0.35;
+    if (!toneOk) lightScore -= 0.3;
+    lightScore = clamp01(lightScore);
+    if (!lightOk) {
+      lightNote = `Свет (${classified.tone}, ${(classified.luminance * 100).toFixed(0)}%) не подходит к mood «${mood}»: ${lightRule.note}`;
+      issues.push({
+        code: 'lighting_mismatch',
+        severity: 'warn',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: свет не соответствует «${mood}»`,
+        fixHint: lightRule.note,
+      });
+    }
+  }
+
+  const lighting: LightingMoodEval = {
+    score: Number(lightScore.toFixed(2)),
+    luminance: Number(classified.luminance.toFixed(2)),
+    tone: classified.tone,
+    expectedTone: lightRule?.preferredTone ?? 'any',
+    ok: lightOk,
+    note: lightNote,
+  };
+
+  // 6. Dramatic intensity check
+  const missing: string[] = [];
+  const dReq = rules.dramaRequirements;
+  let dramaScore = 1.0;
+  if (drama >= dReq.highDramaThreshold) {
+    if (!dReq.preferredShots.includes(frameEval.detectedShot)) {
+      missing.push('нужен более крупный план (close_up/medium)');
+      dramaScore -= 0.3;
+    }
+    if (!dReq.preferredAngles.includes(frameEval.angleLabel)) {
+      missing.push('нужно лучше показать лицо (спереди/3/4)');
+      dramaScore -= 0.3;
+    }
+    if (durationSec < dReq.minHoldDurationSec) {
+      missing.push(`нужна пауза ≥ ${dReq.minHoldDurationSec} с (сейчас ${durationSec.toFixed(1)} с)`);
+      dramaScore -= 0.25;
+    }
+    if (missing.length > 0) {
+      issues.push({
+        code: 'drama_underplayed',
+        severity: 'warn',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: драма ${drama.toFixed(1)} не поддержана камерой (${missing.join(', ')})`,
+        fixHint: 'Приблизьте план на лицо и увеличьте паузу',
+      });
+    }
+  }
+
+  const dramaEval: DramaEval = {
+    drama,
+    sufficient: missing.length === 0,
+    score: Number(clamp01(dramaScore).toFixed(2)),
+    missing,
+  };
+
+  return {
+    importantObjects,
+    contextScore: Number(contextScore.toFixed(2)),
+    contextNote,
+    emotionPlanScore: Number(emotionPlanScore.toFixed(2)),
+    emotionPlanNote,
+    detectedEmotions,
+    toneConflicts,
+    lighting,
+    drama: dramaEval,
+    issues,
+  };
+}

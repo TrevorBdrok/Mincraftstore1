@@ -1,6 +1,7 @@
 import type { BlockData, RoomMapData } from '../types';
 import { ROOM_01 } from './room01';
 import { SHOWCASE_ROOM } from './showcaseMap';
+import { DIRECTOR_TEST_ROOM_MAP } from '../../rooms/builtInPassports';
 import {
   STATION_BALCONY,
   STATION_CORRIDOR,
@@ -196,4 +197,5 @@ export const BUILT_IN_MAPS: Record<string, RoomMapData> = {
   station_corridor: STATION_CORRIDOR,
   station_workshop: STATION_WORKSHOP,
   station_balcony: STATION_BALCONY,
+  director_test_room: DIRECTOR_TEST_ROOM_MAP,
 };

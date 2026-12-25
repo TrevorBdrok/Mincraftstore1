@@ -31,6 +31,24 @@ import type {
   StoryCameraReport,
 } from '../camera-director/types';
 import { cameraWeightsStore } from '../camera-director/weightsStore';
+import { evaluateDirectionForFrame } from '../camera-director/directionEval';
+import { directionRulesStore } from '../camera-director/directionRulesStore';
+import {
+  buildDirectorReviewFromCameraReport,
+  runDirectorAutoFixLoop,
+  type DirectorAutoFixResult,
+  type DirectorReviewResult,
+} from '../camera-director/directorReview';
+import {
+  captureBodySampleFrame,
+  evaluateBodyDiagnostics,
+  type BodyDiagnosticsBundle,
+  type BodySampleFrame,
+} from '../camera-director/bodyDiagnostics';
+import { passportStore } from '../rooms/passportStore';
+import type { ScenePassport } from '../rooms/types';
+import { compileScenarioFromJson } from '../scenario-runner/compileScenario';
+import type { ScenarioData } from '../scenario-runner/types';
 import {
   SelfCheckMonitor,
   type SelfCheckReport,
@@ -63,7 +81,6 @@ import {
   type VideoRecorderController,
 } from '../recorder/videoRecorder';
 import { emoteLibraryStore } from '../emotes';
-import { compileScenarioFromJson } from '../scenario-runner/compileScenario';
 import type { CompiledTimeline, TimelineSubtitle } from '../scenario-runner/types';
 import { buildWorld } from '../world/buildWorld';
 import { ROOM_01 } from '../world/maps/room01';
@@ -1315,8 +1332,87 @@ export class StoryPlayerEngine {
       const startScore = evals[0].score;
       const midScore = evals[1].score;
       const endScore = evals[2].score;
-      const avgScore = (startScore + midScore + endScore) / 3;
       const midEval = evals[1];
+
+      // Gather step-level metadata (important, mood, drama) and active emotes at midTime
+      const activeActionsAtMid = tl.actions.filter(
+        (a) => midTime >= a.startTime - 0.01 && midTime <= a.startTime + Math.max(0.1, a.duration) + 0.01
+      );
+      const stepAction = tl.actions.find((a) => a.stepIndex === cue.stepIndex);
+      const importantSet = new Set<string>([
+        ...(cue.important ?? []),
+        ...(resolvedCmd.important ?? []),
+        ...(stepAction?.important ?? []),
+      ]);
+      for (const act of activeActionsAtMid) {
+        if (act.important) act.important.forEach((x) => importantSet.add(x));
+      }
+      const moodAtMid: MomentMood =
+        cue.mood ??
+        resolvedCmd.mood ??
+        activeActionsAtMid.find((a) => a.mood)?.mood ??
+        midEval.mood;
+      const dramaAtMid: number =
+        cue.drama ??
+        resolvedCmd.drama ??
+        activeActionsAtMid.reduce((m, a) => (typeof a.drama === 'number' && a.drama > m ? a.drama : m), 0);
+
+      const activeEmotesByActor: Record<string, string | null> = {};
+      for (const act of activeActionsAtMid) {
+        if (act.action === 'emote') {
+          const eid =
+            typeof act.args?.name === 'string'
+              ? act.args.name
+              : typeof act.args?.id === 'string'
+                ? act.args.id
+                : null;
+          if (eid) activeEmotesByActor[act.actor] = eid;
+        }
+      }
+
+      // Sample real voxel light near primary focus actor/prop at midTime
+      const primaryId = this.getCurrentCueFocusInput(resolvedCmd).focus[0];
+      const primaryActorRef = primaryId ? this.actors.get(primaryId) : this.getPrimaryActor();
+      const lightPos = primaryActorRef
+        ? [primaryActorRef.root.position.x, primaryActorRef.root.position.y + 1.35, primaryActorRef.root.position.z]
+        : [(this.world.bounds.minX + this.world.bounds.maxX) * 0.5, 1.5, (this.world.bounds.minZ + this.world.bounds.maxZ) * 0.5];
+      const lightSample = this.world.sampleLightAt(lightPos[0], lightPos[1], lightPos[2]);
+      const passport = passportStore.get(this.currentMap.id);
+
+      // Re-evaluate midTime pose right before calling direction eval so actor positions match midTime
+      this.evaluateTimeline(midTime, 0.033, true);
+      const direction = evaluateDirectionForFrame({
+        frameEval: midEval,
+        stepIndex: cue.stepIndex,
+        timeSec: Number(midTime.toFixed(2)),
+        durationSec: dur,
+        cameraMode: cue.command.mode,
+        mood: moodAtMid,
+        drama: dramaAtMid,
+        importantIds: Array.from(importantSet),
+        actors: this.actors,
+        props: this.world.props,
+        colliders: this.world.colliders,
+        passport,
+        activeEmotesByActor,
+        lightSample,
+      });
+      midEval.direction = direction;
+
+      // Apply transparent director score adjustments for critical story violations
+      let baseAvg = (startScore + midScore + endScore) / 3;
+      if (direction.toneConflicts.some((t) => t.severity === 'high')) {
+        baseAvg *= 0.62;
+      } else if (direction.toneConflicts.length > 0) {
+        baseAvg *= 0.88;
+      }
+      if (direction.importantObjects.some((o) => !o.visible || o.occluded)) {
+        baseAvg *= 0.68;
+      }
+      if (!direction.lighting.ok) {
+        baseAvg *= 0.94;
+      }
+      const avgScore = Math.max(0, Math.min(1, baseAvg));
 
       shots.push({
         cueIndex: i,
@@ -1326,7 +1422,7 @@ export class StoryPlayerEngine {
         durationSec: Number(dur.toFixed(2)),
         mode: cue.command.mode,
         autoDirected: Boolean(resolvedCmd.resolvedByDirector || cue.command.mode === 'auto'),
-        mood: midEval.mood,
+        mood: moodAtMid,
         shot: midEval.requestedShot,
         focus: this.getCurrentCueFocusInput(resolvedCmd).focus,
         score: Number(avgScore.toFixed(3)),
@@ -1347,6 +1443,7 @@ export class StoryPlayerEngine {
             fov: midEval.fov,
           },
         }),
+        direction,
       });
 
       const endCamPos = new THREE.Vector3(...evals[2].cameraPos);
@@ -1388,6 +1485,92 @@ export class StoryPlayerEngine {
       weakestShots: weakest,
       shots,
     };
+  }
+
+  public getCurrentRoomId(): string {
+    return this.currentMap.id;
+  }
+
+  public getCurrentRoomPassport(): ScenePassport | null {
+    return passportStore.get(this.currentMap.id);
+  }
+
+  public evaluateBodyDiagnosticsForTimeline(targetTimeline?: CompiledTimeline): BodyDiagnosticsBundle {
+    const tl = targetTimeline ?? this.timeline;
+    const prevTimeline = this.timeline;
+    const prevTime = this.currentTime;
+    const prevPlaying = this.isPlaying;
+    const prevControlMode = this.cameraCtrl.getControlState().controlMode;
+
+    this.isPlaying = false;
+    this.timeline = tl;
+    this.resolvedAutoCues.clear();
+    this.ensureActors(tl.actorIds);
+    this.cameraCtrl.setControlMode('auto', this.getPrimaryActor());
+
+    const frames: BodySampleFrame[] = [];
+    const dt = 0.35;
+    const dur = Math.max(0.5, tl.duration);
+    for (let t = 0; t <= dur + 0.001; t += dt) {
+      const clampedT = Math.min(dur, t);
+      this.evaluateTimeline(clampedT, dt, false);
+      const lookTargets: Record<string, string | null> = {};
+      for (const act of tl.actions) {
+        if (act.action === 'look_at' && clampedT >= act.startTime && clampedT <= act.startTime + act.duration) {
+          const tgt = act.args?.target;
+          lookTargets[act.actor] = typeof tgt === 'string' ? tgt : null;
+        }
+      }
+      frames.push(
+        captureBodySampleFrame(
+          Number(clampedT.toFixed(2)),
+          [this.cameraCtrl.camera.position.x, this.cameraCtrl.camera.position.y, this.cameraCtrl.camera.position.z],
+          this.actors,
+          lookTargets
+        )
+      );
+    }
+
+    const passport = passportStore.get(this.currentMap.id);
+    const result = evaluateBodyDiagnostics(frames, this.world.colliders, passport, tl);
+
+    this.timeline = prevTimeline;
+    this.resolvedAutoCues.clear();
+    this.ensureActors(prevTimeline.actorIds);
+    this.cameraCtrl.setControlMode(prevControlMode, this.getPrimaryActor());
+    this.currentTime = prevTime;
+    this.isPlaying = prevPlaying;
+    this.evaluateTimeline(prevTime, 0, true);
+    this.renderFrameToCanvases();
+
+    return result;
+  }
+
+  public async reviewTimeline(targetTimeline?: CompiledTimeline): Promise<DirectorReviewResult> {
+    await Promise.all([directionRulesStore.load(), emoteLibraryStore.loadIndex()]);
+    const mapId = (targetTimeline ?? this.timeline).scenes[0]?.map ?? this.currentMap.id;
+    await passportStore.load(mapId);
+    const report = this.evaluateTimelineCameras(targetTimeline);
+    report.bodyDiagnostics = this.evaluateBodyDiagnosticsForTimeline(targetTimeline);
+    return buildDirectorReviewFromCameraReport(report, true);
+  }
+
+  public async autoFixAndReviewPart(
+    part: ScenarioData,
+    maxAttempts = 3
+  ): Promise<DirectorAutoFixResult> {
+    await Promise.all([directionRulesStore.load(), emoteLibraryStore.loadIndex()]);
+    const mapId = part.scenes[0]?.map ?? this.currentMap.id;
+    const passport = await passportStore.load(mapId);
+    return runDirectorAutoFixLoop(
+      part,
+      (candidate) => {
+        const compiled = compileScenarioFromJson(JSON.stringify(candidate));
+        return this.evaluateTimelineCameras(compiled);
+      },
+      passport,
+      maxAttempts
+    );
   }
 
   // --- Deterministic Frame-by-Frame Offline Recorder API (1920x1080 @ 30fps) ---
@@ -1793,6 +1976,12 @@ export class StoryPlayerEngine {
       }
       return null;
     }
+    if (Array.isArray(target) && target.length >= 3) {
+      const [x, y, z] = target;
+      if (typeof x === 'number' && typeof y === 'number' && typeof z === 'number') {
+        return _tmpVec.set(x, y, z);
+      }
+    }
     if (typeof target === 'object') {
       const obj = target as Record<string, unknown>;
       if (typeof obj.x === 'number' && typeof obj.y === 'number' && typeof obj.z === 'number') {
@@ -1827,9 +2016,15 @@ export class StoryPlayerEngine {
     }
 
     const sp = this.world.spawnPoint;
+    const initialActors = this.timeline.initialActors;
     let i = 0;
-    for (const actor of this.actors.values()) {
-      actor.resetPose(sp.x - i * 0.9, sp.y, sp.z - i * 0.35, sp.rotationY);
+    for (const [actorId, actor] of this.actors.entries()) {
+      const init = initialActors?.[actorId];
+      if (init && Number.isFinite(init.x) && Number.isFinite(init.z)) {
+        actor.resetPose(init.x, init.y ?? sp.y, init.z, init.rotationY ?? sp.rotationY);
+      } else {
+        actor.resetPose(sp.x - i * 0.9, sp.y, sp.z - i * 0.35, sp.rotationY);
+      }
       actor.setExpression('neutral', false);
       i++;
     }

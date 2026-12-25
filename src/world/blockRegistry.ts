@@ -360,6 +360,45 @@ export const BLOCK_BUILDERS: Record<string, BlockBuilderFn> = {
 
     return group;
   },
+
+  /** Cubic wooden storage crate */
+  crate: (_block, mats) => {
+    const group = new THREE.Group();
+    const box = createUnitBox('oak_planks', mats, 0.86, 0.86, 0.86);
+    box.position.y = 0.43;
+    const frameMat = mats.getMaterial('oak_log');
+    const rimTop = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.92), frameMat);
+    rimTop.position.y = 0.84;
+    const rimBot = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.92), frameMat);
+    rimBot.position.y = 0.04;
+    group.add(box, rimTop, rimBot);
+    return group;
+  },
+
+  /** Cubic tabletop loaf of bread (important prop in scenes) */
+  bread: (_block, mats) => {
+    const group = new THREE.Group();
+    const plateMat = mats.getMaterial('desk', { vertexColors: false });
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.36), plateMat);
+    plate.position.set(0, 0.015, 0);
+
+    const crustMat = mats.getFlatColorMaterial(0xb8722c, false);
+    const topCrustMat = mats.getFlatColorMaterial(0xd58f3f, false);
+    const scoreMat = mats.getFlatColorMaterial(0xedd092, false);
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.28), crustMat);
+    base.position.set(0, 0.1, 0);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.24), topCrustMat);
+    top.position.set(0, 0.2, 0);
+    const score1 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.18), scoreMat);
+    score1.position.set(-0.1, 0.245, 0);
+    const score2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.18), scoreMat);
+    score2.position.set(0.0, 0.245, 0);
+    const score3 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.18), scoreMat);
+    score3.position.set(0.1, 0.245, 0);
+    group.add(plate, base, top, score1, score2, score3);
+    return group;
+  },
 };
 
 export const REGISTERED_BLOCK_TYPES = Object.keys(BLOCK_BUILDERS);

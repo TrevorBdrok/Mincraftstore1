@@ -120,6 +120,15 @@ export function verifyEmote(def: EmoteDefinition): EmoteVerificationReport {
     }
 
     bodyPivot.position.set(bx, by, bz);
+    bodyPivot.rotation.order = 'ZYX';
+    headPivot.rotation.order = 'ZYX';
+    rightArmPivot.rotation.order = 'ZYX';
+    leftArmPivot.rotation.order = 'ZYX';
+    rightElbowPivot.rotation.order = 'ZYX';
+    leftElbowPivot.rotation.order = 'ZYX';
+    rightLegPivot.rotation.order = 'ZYX';
+    leftLegPivot.rotation.order = 'ZYX';
+
     bodyPivot.rotation.set(bodyPitch, yaw, pose.bones.body?.z ?? 0);
     headPivot.rotation.set(pose.bones.head?.x ?? 0, pose.bones.head?.y ?? 0, pose.bones.head?.z ?? 0);
     rightArmPivot.rotation.set(pose.bones.rightArm?.x ?? 0, pose.bones.rightArm?.y ?? 0, pose.bones.rightArm?.z ?? 0);

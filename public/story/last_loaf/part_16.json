@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "chapter": "2",
+  "part": 16,
+  "act": 2,
+  "title": "Решение идти по следу",
+  "silent": true,
+  "start_state": {
+    "map": "station_corridor",
+    "actors": {
+      "mark": {
+        "x": 4.4,
+        "y": 0,
+        "z": 2.1,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null,
+          "belt_right": "wrench"
+        }
+      }
+    },
+    "surfaces": {},
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp_w": 11,
+        "lamp_e": 10,
+        "torch_mid": 10
+      }
+    },
+    "doors": {
+      "door": 0.25
+    }
+  },
+  "end_state": {
+    "map": "station_corridor",
+    "actors": {
+      "mark": {
+        "x": 7.65,
+        "y": 0,
+        "z": 2,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null,
+          "belt_right": "wrench"
+        }
+      }
+    },
+    "surfaces": {},
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp_w": 11,
+        "lamp_e": 10,
+        "torch_mid": 10
+      }
+    },
+    "doors": {
+      "door": 0.25,
+      "door_east": 0.5
+    }
+  },
+  "scenes": [
+    {
+      "id": "act2_p16",
+      "map": "station_corridor",
+      "passport": "station_corridor.scene.json",
+      "timeOfDay": "dawn",
+      "steps": [
+        {
+          "actor": "mark",
+          "action": "emote",
+          "duration": 4.5,
+          "args": {
+            "id": "nod",
+            "expression": "neutral"
+          },
+          "mood": "tension",
+          "drama": 0.55,
+          "important": [
+            "mark"
+          ],
+          "camera": {
+            "mode": "static",
+            "x": 3.2,
+            "y": 1.6,
+            "z": 3.25,
+            "look_at": [
+              5,
+              1.15,
+              2
+            ],
+            "fov": 50
+          }
+        },
+        {
+          "actor": "mark",
+          "action": "walk_to",
+          "duration": 6,
+          "args": {
+            "x": 7.65,
+            "z": 2
+          },
+          "mood": "tension",
+          "drama": 0.6,
+          "important": [
+            "mark",
+            "door_east"
+          ],
+          "camera": {
+            "mode": "static",
+            "x": 5.83,
+            "y": 1.7,
+            "z": 0.76,
+            "look_at": [
+              7.65,
+              1.25,
+              2
+            ],
+            "fov": 46
+          }
+        },
+        {
+          "actor": "mark",
+          "action": "look_at",
+          "duration": 4,
+          "args": {
+            "target": "door_east"
+          },
+          "mood": "tension",
+          "drama": 0.62,
+          "important": [
+            "mark",
+            "door_east"
+          ]
+        },
+        {
+          "actor": "mark",
+          "action": "door",
+          "duration": 4,
+          "args": {
+            "id": "door_east",
+            "from": 0,
+            "to": 0.5
+          },
+          "mood": "tension",
+          "drama": 0.68,
+          "important": [
+            "mark",
+            "door_east"
+          ]
+        },
+        {
+          "actor": "mark",
+          "action": "sound_cue",
+          "duration": 3.5,
+          "args": {
+            "tag": "door_creak_open"
+          },
+          "mood": "fear",
+          "drama": 0.72,
+          "important": [
+            "mark",
+            "door_east"
+          ]
+        },
+        {
+          "actor": "mark",
+          "action": "emote",
+          "duration": 8,
+          "args": {
+            "id": "arms_crossed",
+            "expression": "neutral"
+          },
+          "mood": "tension",
+          "drama": 0.65,
+          "important": [
+            "mark",
+            "door_east"
+          ],
+          "camera": {
+            "mode": "static",
+            "x": 5.83,
+            "y": 1.7,
+            "z": 0.76,
+            "look_at": [
+              7.65,
+              1.25,
+              2
+            ],
+            "fov": 46
+          }
+        }
+      ]
+    }
+  ]
+}

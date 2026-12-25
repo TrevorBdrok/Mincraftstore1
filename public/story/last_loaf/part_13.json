@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "chapter": "2",
+  "part": 13,
+  "act": 2,
+  "title": "Проверка полок",
+  "silent": true,
+  "start_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": {
+        "x": 4.8,
+        "y": 0,
+        "z": 3.45,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      },
+      "mark": {
+        "x": 5.75,
+        "y": 0,
+        "z": 3.45,
+        "rotationY": -1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null,
+          "belt_right": "wrench"
+        }
+      }
+    },
+    "surfaces": {
+      "mug": "desk"
+    },
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp": 12,
+        "table_lamp": 11,
+        "lamp_corner": 14
+      }
+    },
+    "doors": {
+      "door": 0.35
+    }
+  },
+  "end_state": {
+    "map": "station_dining",
+    "actors": {
+      "oldman": {
+        "x": 4.8,
+        "y": 0,
+        "z": 3.45,
+        "rotationY": -1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      },
+      "mark": {
+        "x": 1.75,
+        "y": 0,
+        "z": 1.55,
+        "rotationY": 3.14,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null,
+          "belt_right": "wrench"
+        }
+      }
+    },
+    "surfaces": {
+      "mug": "desk"
+    },
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp": 12,
+        "table_lamp": 11,
+        "lamp_corner": 14
+      }
+    },
+    "doors": {
+      "door": 0.35
+    }
+  },
+  "scenes": [
+    {
+      "id": "act2_p13",
+      "map": "station_dining",
+      "passport": "station_dining.scene.json",
+      "timeOfDay": "dawn",
+      "steps": [
+        {
+          "actor": "mark",
+          "action": "walk_to",
+          "duration": 4.5,
+          "args": {
+            "x": 2,
+            "z": 3.5
+          },
+          "mood": "tension",
+          "drama": 0.5,
+          "important": [
+            "mark"
+          ],
+          "camera": {
+            "mode": "static",
+            "x": 6.15,
+            "y": 1.98,
+            "z": 5.1,
+            "look_at": [
+              2.8,
+              1.15,
+              2.5
+            ],
+            "fov": 56
+          }
+        },
+        {
+          "actor": "mark",
+          "action": "walk_to",
+          "duration": 4.5,
+          "args": {
+            "x": 1.75,
+            "z": 1.55
+          },
+          "mood": "tension",
+          "drama": 0.55,
+          "important": [
+            "mark"
+          ]
+        },
+        {
+          "actor": "mark",
+          "action": "look_at",
+          "duration": 4,
+          "args": {
+            "target": "shelf_1"
+          },
+          "mood": "tension",
+          "drama": 0.55,
+          "important": [
+            "mark"
+          ],
+          "camera": {
+            "mode": "static",
+            "x": 5.55,
+            "y": 1.8,
+            "z": 5.15,
+            "look_at": [
+              3.35,
+              1.14,
+              3.1
+            ],
+            "fov": 52
+          }
+        },
+        {
+          "actor": "mark",
+          "action": "emote",
+          "duration": 4.5,
+          "args": {
+            "id": "think_scratch",
+            "expression": "angry"
+          },
+          "mood": "tension",
+          "drama": 0.6,
+          "important": [
+            "mark"
+          ]
+        },
+        {
+          "actor": "oldman",
+          "action": "look_at",
+          "duration": 4,
+          "args": {
+            "target": "mark"
+          },
+          "mood": "sadness",
+          "drama": 0.55,
+          "important": [
+            "oldman",
+            "mark"
+          ]
+        },
+        {
+          "actor": "oldman",
+          "action": "emote",
+          "duration": 4.5,
+          "args": {
+            "id": "sad_slump",
+            "expression": "sad"
+          },
+          "mood": "sadness",
+          "drama": 0.65,
+          "important": [
+            "oldman"
+          ]
+        },
+        {
+          "actor": "mark",
+          "action": "emote",
+          "duration": 4,
+          "args": {
+            "id": "shrug",
+            "expression": "angry"
+          },
+          "mood": "tension",
+          "drama": 0.55,
+          "important": [
+            "mark"
+          ]
+        }
+      ]
+    }
+  ]
+}
