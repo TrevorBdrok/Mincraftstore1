@@ -84,6 +84,7 @@ interface ScenarioPanelProps {
   onScoreStoryPartCamera: (part: StoryPartFile) => Promise<number>;
   onRecordStoryPart: (part: StoryPartFile) => Promise<boolean>;
   onRecordStoryPartsZip: (parts: StoryPartFile[], archiveBaseName: string) => Promise<boolean>;
+  onExportDiagnosticPartsZip: (parts: StoryPartFile[], archiveBaseName: string) => Promise<boolean>;
   onCancelOfflineRecord: () => void;
   offlineProgress: OfflineRenderProgress | null;
   onDiagnoseStoryPart: (part: StoryPartFile) => Promise<void>;
@@ -174,6 +175,7 @@ export function ScenarioPanel({
   onScoreStoryPartCamera,
   onRecordStoryPart,
   onRecordStoryPartsZip,
+  onExportDiagnosticPartsZip,
   onCancelOfflineRecord,
   offlineProgress,
   onDiagnoseStoryPart,
@@ -243,6 +245,7 @@ export function ScenarioPanel({
           onScorePartCamera={onScoreStoryPartCamera}
           onRecordPart={onRecordStoryPart}
           onRecordPartsZip={onRecordStoryPartsZip}
+          onExportDiagnosticPartsZip={onExportDiagnosticPartsZip}
           onCancelOfflineRecord={onCancelOfflineRecord}
           offlineProgress={offlineProgress}
           onDiagnosePart={onDiagnoseStoryPart}

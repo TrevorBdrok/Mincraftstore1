@@ -561,6 +561,9 @@ export function CameraDirectorPanel({
                 {Math.round(autoFixResult.finalReview.overallScore * 100)}%
               </span>
             </div>
+            <div className="text-sky-200/90">
+              Выбран вариант: <span className="font-semibold text-sky-100">{autoFixResult.chosenVariantLabel}</span> — {autoFixResult.selectionReason}
+            </div>
             {autoFixResult.changesLog.map((line, i) => (
               <p key={i} className="text-[#cbd5e1]">• {line}</p>
             ))}

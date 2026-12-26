@@ -404,5 +404,90 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-25T08:46:06.963Z"
+  "generatedAt": "2026-12-25T08:46:06.963Z",
+  "marks": [
+    {
+      "id": "bench_front",
+      "zoneId": "bench",
+      "label": "Перед верстаком",
+      "position": [
+        3.6,
+        0,
+        3.6
+      ],
+      "lookYaw": 3.14,
+      "near": "desk",
+      "visibleFromAnchors": [
+        "wide_workshop",
+        "medium_bench",
+        "from_door"
+      ]
+    },
+    {
+      "id": "bench_left",
+      "zoneId": "bench",
+      "label": "Слева от верстака",
+      "position": [
+        1.9,
+        0,
+        2.25
+      ],
+      "lookYaw": 1.57,
+      "near": "desk",
+      "visibleFromAnchors": [
+        "wide_workshop",
+        "from_door"
+      ]
+    },
+    {
+      "id": "bench_right",
+      "zoneId": "bench",
+      "label": "Справа от верстака",
+      "position": [
+        5.45,
+        0,
+        2.25
+      ],
+      "lookYaw": -1.57,
+      "near": "desk",
+      "visibleFromAnchors": [
+        "wide_workshop",
+        "corner_west",
+        "medium_bench"
+      ]
+    },
+    {
+      "id": "stash_side",
+      "zoneId": "stash",
+      "label": "У тайника",
+      "position": [
+        2.15,
+        0,
+        3.65
+      ],
+      "lookYaw": -1.57,
+      "near": "crate_stash",
+      "visibleFromAnchors": [
+        "wide_workshop",
+        "from_door",
+        "stash_close"
+      ]
+    },
+    {
+      "id": "door_inside",
+      "zoneId": "entry",
+      "label": "У входа",
+      "position": [
+        5.95,
+        0,
+        3
+      ],
+      "lookYaw": -1.57,
+      "near": "door",
+      "visibleFromAnchors": [
+        "corner_west",
+        "wide_workshop"
+      ]
+    }
+  ]
 }

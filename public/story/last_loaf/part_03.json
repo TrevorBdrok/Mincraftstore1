@@ -193,8 +193,7 @@
           "duration": 5,
           "important": [
             "oldman",
-            "mark",
-            "lamp_corner"
+            "mark"
           ],
           "mood": "tension",
           "drama": 0.35
@@ -209,8 +208,7 @@
           "duration": 1,
           "important": [
             "oldman",
-            "mark",
-            "lamp_corner"
+            "mark"
           ],
           "mood": "calm",
           "drama": 0.2
@@ -226,8 +224,7 @@
           "duration": 3.8,
           "important": [
             "oldman",
-            "mark",
-            "lamp_corner"
+            "mark"
           ],
           "mood": "calm",
           "drama": 0.2
@@ -259,9 +256,8 @@
           },
           "duration": 4,
           "important": [
-            "oldman",
             "mark",
-            "lamp_corner"
+            "oldman"
           ],
           "mood": "calm",
           "drama": 0.2

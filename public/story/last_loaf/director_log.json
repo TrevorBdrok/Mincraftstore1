@@ -1,56 +1,70 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T21:10:15.770Z",
-  "totalReviews": 22,
+  "updatedAt": "2026-12-26T08:16:21.881Z",
+  "totalReviews": 49,
   "entries": [
     {
       "code": "emotion_plan_mismatch",
       "sampleMessage": "план не совпадает с эмоцией (close_up/спереди)",
-      "count": 39,
-      "lastSeenAt": "2026-12-25T21:10:15.770Z",
-      "lastPartTitle": "Дверь в коридор открыта"
+      "count": 94,
+      "lastSeenAt": "2026-12-26T08:16:21.881Z",
+      "lastPartTitle": "Приближается фонарь охраны"
+    },
+    {
+      "code": "back_to_camera_blocking",
+      "sampleMessage": "Старик спиной закрывает «Стол» (5.0 с) — метка door_inside вместо table_front",
+      "count": 59,
+      "lastSeenAt": "2026-12-26T08:16:21.881Z",
+      "lastPartTitle": "Приближается фонарь охраны"
     },
     {
       "code": "important_hidden",
       "sampleMessage": "важный персонаж «Марк» не виден в кадре",
-      "count": 19,
-      "lastSeenAt": "2026-12-25T21:09:53.861Z",
-      "lastPartTitle": "Тень у приоткрытой двери"
-    },
-    {
-      "code": "lighting_mismatch",
-      "sampleMessage": "свет не соответствует «tragedy»",
-      "count": 8,
-      "lastSeenAt": "2026-12-25T21:10:11.254Z",
-      "lastPartTitle": "Проверка полок"
-    },
-    {
-      "code": "framing",
-      "sampleMessage": "низкая оценка кадра (48%) — Марк виден на 75%, цель 85%",
-      "count": 7,
-      "lastSeenAt": "2026-12-25T21:09:49.855Z",
-      "lastPartTitle": "Починка светом и ключом"
-    },
-    {
-      "code": "important_occluded",
-      "sampleMessage": "«Буханка хлеба» (bread_01) заслонён (oldman)",
-      "count": 3,
-      "lastSeenAt": "2026-12-25T21:09:38.790Z",
-      "lastPartTitle": "Холодный рассвет в столовой"
-    },
-    {
-      "code": "tone_conflict",
-      "sampleMessage": "Смех/улыбка в трагичный момент (mark: joy)",
-      "count": 2,
-      "lastSeenAt": "2026-12-25T21:09:28.947Z",
-      "lastPartTitle": "Тест 2: Трагедия со смехом (конфликт тона)"
+      "count": 53,
+      "lastSeenAt": "2026-12-26T08:16:21.881Z",
+      "lastPartTitle": "Приближается фонарь охраны"
     },
     {
       "code": "drama_underplayed",
       "sampleMessage": "драма 0.8 не поддержана камерой (нужен более крупный план (close_up/medium))",
-      "count": 1,
-      "lastSeenAt": "2026-12-25T21:09:57.280Z",
-      "lastPartTitle": "Бегство голодной девочки"
+      "count": 48,
+      "lastSeenAt": "2026-12-26T08:16:21.881Z",
+      "lastPartTitle": "Приближается фонарь охраны"
+    },
+    {
+      "code": "lighting_mismatch",
+      "sampleMessage": "свет не соответствует «tragedy»",
+      "count": 38,
+      "lastSeenAt": "2026-12-26T08:16:17.877Z",
+      "lastPartTitle": "Девочка прячется за верстак"
+    },
+    {
+      "code": "framing",
+      "sampleMessage": "низкая оценка кадра (48%) — Марк виден на 72%, цель 85%",
+      "count": 15,
+      "lastSeenAt": "2026-12-26T08:16:13.178Z",
+      "lastPartTitle": "Появление брата"
+    },
+    {
+      "code": "important_occluded",
+      "sampleMessage": "«Буханка хлеба» (bread_01) заслонён (oldman)",
+      "count": 6,
+      "lastSeenAt": "2026-12-26T08:16:21.881Z",
+      "lastPartTitle": "Приближается фонарь охраны"
+    },
+    {
+      "code": "tone_conflict",
+      "sampleMessage": "Смех/улыбка в трагичный момент (mark: joy)",
+      "count": 4,
+      "lastSeenAt": "2026-12-26T08:15:10.243Z",
+      "lastPartTitle": "Тест 2: Трагедия со смехом (конфликт тона)"
+    },
+    {
+      "code": "blocking_mark_suggested",
+      "sampleMessage": "Старик на метке door_inside вместо table_front",
+      "count": 2,
+      "lastSeenAt": "2026-12-26T08:15:13.220Z",
+      "lastPartTitle": "Тест 3: Заслонённая буханка"
     }
   ]
 }

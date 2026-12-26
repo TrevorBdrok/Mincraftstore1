@@ -108,7 +108,8 @@
           "mood": "tension",
           "drama": 0.55,
           "important": [
-            "mark"
+            "mark",
+            "door_east"
           ]
         },
         {

@@ -50,7 +50,7 @@ function actorNameRu(id: string): string {
     case 'brother':
       return 'Брат';
     case 'guard':
-      return 'Страж';
+      return 'Охранник';
     default:
       return id;
   }

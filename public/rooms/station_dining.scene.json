@@ -452,5 +452,109 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-24T20:35:51.514Z"
+  "generatedAt": "2026-12-24T20:35:51.514Z",
+  "marks": [
+    {
+      "id": "table_front",
+      "zoneId": "dining",
+      "label": "Перед столом",
+      "position": [
+        4,
+        0,
+        3.65
+      ],
+      "lookYaw": 3.14,
+      "near": "desk",
+      "visibleFromAnchors": [
+        "wide_main",
+        "medium_dining",
+        "corner_west",
+        "from_door"
+      ]
+    },
+    {
+      "id": "table_left",
+      "zoneId": "dining",
+      "label": "Слева от стола",
+      "position": [
+        2.15,
+        0,
+        2.35
+      ],
+      "lookYaw": 1.57,
+      "near": "desk",
+      "visibleFromAnchors": [
+        "wide_main",
+        "medium_dining",
+        "from_door"
+      ]
+    },
+    {
+      "id": "table_right",
+      "zoneId": "dining",
+      "label": "Справа от стола",
+      "position": [
+        5.75,
+        0,
+        2.35
+      ],
+      "lookYaw": -1.57,
+      "near": "desk",
+      "visibleFromAnchors": [
+        "wide_main",
+        "corner_west",
+        "table_close"
+      ]
+    },
+    {
+      "id": "door_inside",
+      "zoneId": "entry",
+      "label": "У двери",
+      "position": [
+        6.8,
+        0,
+        3
+      ],
+      "lookYaw": -1.57,
+      "near": "door",
+      "visibleFromAnchors": [
+        "corner_west",
+        "wide_main"
+      ]
+    },
+    {
+      "id": "window_look",
+      "zoneId": "dining",
+      "label": "У окна",
+      "position": [
+        3.6,
+        0,
+        1.05
+      ],
+      "lookYaw": 3.14,
+      "near": "window",
+      "visibleFromAnchors": [
+        "wide_main",
+        "medium_dining",
+        "corner_west"
+      ]
+    },
+    {
+      "id": "lamp_side",
+      "zoneId": "dining",
+      "label": "Сбоку от лампы",
+      "position": [
+        1.55,
+        0,
+        1.35
+      ],
+      "lookYaw": 0.7,
+      "near": "lamp_corner",
+      "visibleFromAnchors": [
+        "wide_main",
+        "from_door",
+        "medium_dining"
+      ]
+    }
+  ]
 }

@@ -76,6 +76,11 @@ import {
   type OfflineZipResult,
 } from '../recorder/offlineRecorder';
 import {
+  exportDiagnosticPartsZip,
+  type DiagnosticPartExportSpec,
+  type DiagnosticPartsZipResult,
+} from '../recorder/partsExport';
+import {
   createVideoRecorder,
   drawSubtitlesOnCanvas,
   type RecordedVideoResult,
@@ -1306,7 +1311,7 @@ export class StoryPlayerEngine {
       for (let si = 0; si < sampleTimes.length; si++) {
         const t = sampleTimes[si];
         this.evaluateTimeline(t, 0.033, true);
-        const key = `${cue.stepIndex}`;
+        const key = `${cue.stepIndex}_${cue.startTime.toFixed(2)}`;
         resolvedCmd = this.resolvedAutoCues.get(key) ?? cue.command;
         const focusInput = this.getCurrentCueFocusInput(resolvedCmd);
 
@@ -1406,6 +1411,8 @@ export class StoryPlayerEngine {
         passport,
         activeEmotesByActor,
         lightSample,
+        allCandidatesOccluded: midAltResult?.allCandidatesOccluded ?? false,
+        occludedBlocker: midAltResult?.occludedBlocker ?? null,
       });
       midEval.direction = direction;
 
@@ -1742,6 +1749,107 @@ export class StoryPlayerEngine {
         height: OFFLINE_HEIGHT,
         onProgress,
         shouldCancel,
+      });
+
+      if (autoDownload && res.ok && res.zipBlob) {
+        triggerBlobDownload(res.zipBlob, res.zipFilename);
+      }
+      return res;
+    } finally {
+      this.renderer.setPixelRatio(prevPixelRatio);
+      this.renderer.setSize(prevSize.x, prevSize.y, false);
+      if (prevMap.id !== this.currentMap.id) {
+        this.setMap(prevMap);
+      }
+      this.timeline = prevTimeline;
+      this.resolvedAutoCues.clear();
+      this.ensureActors(prevTimeline.actorIds);
+      this.cameraCtrl.setControlMode(prevControlMode, this.getPrimaryActor());
+      this.currentTime = prevTime;
+      this.isPlaying = prevPlaying;
+      this.evaluateTimeline(prevTime, 0, true);
+      this.renderFrameToCanvases();
+      this.offlineRecordingActive = false;
+      this.emitSnapshot(true);
+    }
+  }
+
+  public async exportPartsDiagnosticZip(
+    parts: Array<{ id: string; title: string; timeline: CompiledTimeline }>,
+    archiveBaseName: string,
+    onProgress?: (p: OfflineRenderProgress) => void,
+    shouldCancel?: () => boolean,
+    autoDownload = true,
+    skipVideo = false
+  ): Promise<DiagnosticPartsZipResult | null> {
+    if (this.offlineRecordingActive || parts.length === 0) return null;
+    this.offlineRecordingActive = true;
+
+    const prevTime = this.currentTime;
+    const prevTimeline = this.timeline;
+    const prevMap = this.currentMap;
+    const prevPlaying = this.isPlaying;
+    const prevControlMode = this.cameraCtrl.getControlState().controlMode;
+    const prevSize = new THREE.Vector2();
+    const prevPixelRatio = this.renderer.getPixelRatio();
+    this.renderer.getSize(prevSize);
+
+    try {
+      this.isPlaying = false;
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(OFFLINE_WIDTH, OFFLINE_HEIGHT, false);
+
+      const preparePart = (p: { id: string; title: string; timeline: CompiledTimeline }) => {
+        const targetMapId = p.timeline.scenes[0]?.map;
+        if (targetMapId && BUILT_IN_MAPS[targetMapId] && this.currentMap.id !== targetMapId) {
+          this.setMap(BUILT_IN_MAPS[targetMapId]);
+        }
+        this.timeline = p.timeline;
+        this.resolvedAutoCues.clear();
+        this.lastAppliedSceneId = null;
+        this.disposeDynamicItemsForReset();
+        this.ensureActors(p.timeline.actorIds);
+        this.cameraCtrl.setControlMode('auto', this.getPrimaryActor());
+        this.lastLightShifts.clear();
+      };
+
+      const specs: DiagnosticPartExportSpec[] = parts.map((p) => ({
+        id: p.id,
+        title: p.title,
+        durationSec: p.timeline.duration,
+        prepare: () => {
+          preparePart(p);
+        },
+        review: async () => {
+          const r = await this.reviewTimeline(p.timeline);
+          return {
+            status: r.status,
+            statusLabel: r.statusLabel,
+            overallScore: r.overallScore,
+            errorCount: r.errorCount,
+            warnCount: r.warnCount,
+            reason: r.reason,
+            issues: r.issues.map((it) => ({
+              stepIndex: it.stepIndex,
+              timeSec: it.timeSec,
+              severity: it.severity,
+              code: it.code,
+              message: it.message,
+              fixHint: it.fixHint,
+            })),
+            cameraReport: r.cameraReport,
+          };
+        },
+        renderFrame: (targetCanvas, timeSec, dt, snap) => {
+          this.renderOfflineFrameToCanvas(targetCanvas, timeSec, dt, snap);
+        },
+      }));
+
+      const res = await exportDiagnosticPartsZip(specs, {
+        archiveBaseName,
+        onProgress,
+        shouldCancel,
+        skipVideo,
       });
 
       if (autoDownload && res.ok && res.zipBlob) {
@@ -2258,7 +2366,7 @@ export class StoryPlayerEngine {
     if (activeCue) {
       let effectiveCmd = activeCue.command;
       if (effectiveCmd.mode === 'auto') {
-        const cacheKey = `${activeCue.stepIndex}`;
+        const cacheKey = `${activeCue.stepIndex}_${activeCue.startTime.toFixed(2)}`;
         const cached = this.resolvedAutoCues.get(cacheKey);
         if (cached) {
           effectiveCmd = cached;

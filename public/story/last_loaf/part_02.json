@@ -186,8 +186,7 @@
           "duration": 2.5,
           "important": [
             "oldman",
-            "bread",
-            "desk"
+            "bread"
           ],
           "mood": "calm",
           "drama": 0.3
@@ -202,9 +201,7 @@
           },
           "duration": 3,
           "important": [
-            "oldman",
-            "bread",
-            "desk"
+            "oldman"
           ],
           "mood": "warmth",
           "drama": 0.3
@@ -237,9 +234,7 @@
           },
           "duration": 5.5,
           "important": [
-            "oldman",
-            "bread",
-            "desk"
+            "oldman"
           ],
           "mood": "warmth",
           "drama": 0.3
@@ -275,8 +270,7 @@
           "duration": 2.5,
           "important": [
             "oldman",
-            "bread",
-            "desk"
+            "bread"
           ],
           "mood": "warmth",
           "drama": 0.5
@@ -291,9 +285,7 @@
           },
           "duration": 3,
           "important": [
-            "oldman",
-            "bread",
-            "desk"
+            "oldman"
           ],
           "mood": "warmth",
           "drama": 0.3
@@ -326,9 +318,7 @@
           },
           "duration": 2.5,
           "important": [
-            "oldman",
-            "bread",
-            "desk"
+            "oldman"
           ],
           "mood": "warmth",
           "drama": 0.3
@@ -343,8 +333,7 @@
           "duration": 3,
           "important": [
             "oldman",
-            "bread",
-            "desk"
+            "bread"
           ],
           "mood": "warmth",
           "drama": 0.3

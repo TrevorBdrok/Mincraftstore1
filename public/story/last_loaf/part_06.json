@@ -164,8 +164,7 @@
           },
           "duration": 4.5,
           "important": [
-            "girl",
-            "door"
+            "girl"
           ],
           "mood": "tension",
           "drama": 0.5
@@ -197,8 +196,7 @@
           "sound_cue": "stomach_rumble",
           "duration": 4,
           "important": [
-            "girl",
-            "door"
+            "girl"
           ],
           "mood": "tension",
           "drama": 0.5
@@ -228,8 +226,7 @@
           },
           "duration": 4.5,
           "important": [
-            "girl",
-            "door"
+            "girl"
           ],
           "mood": "sadness",
           "drama": 0.6
@@ -294,8 +291,7 @@
           },
           "duration": 4,
           "important": [
-            "girl",
-            "door"
+            "girl"
           ],
           "mood": "fear",
           "drama": 0.72

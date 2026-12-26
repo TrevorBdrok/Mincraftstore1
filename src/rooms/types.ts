@@ -95,6 +95,18 @@ export interface CameraAnchor {
   targets?: string[];
 }
 
+export interface SceneActorMark {
+  id: string;
+  zoneId: string;
+  label: string;
+  position: [number, number, number];
+  lookYaw: number;
+  /** Area/object this mark sits near (e.g. table, door, window, lamp) */
+  near?: string;
+  /** Camera anchor IDs with a clean sightline to this mark */
+  visibleFromAnchors: string[];
+}
+
 export interface ScenePassport {
   version: number;
   roomId: string;
@@ -105,6 +117,7 @@ export interface ScenePassport {
   objects: SceneObjectEntry[];
   zones: SceneZone[];
   cameraAnchors: CameraAnchor[];
+  marks?: SceneActorMark[];
   generatedAt?: string;
 }
 

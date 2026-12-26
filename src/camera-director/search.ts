@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { MinecraftActor } from '../actors/types';
 import { evaluateCameraPose, type CameraEvalContext } from './metrics';
+import { segmentIntersectsAabb } from './rayHelper';
 import type { CameraCandidateSuggestion, CameraFrameEvaluation, ShotSizePreset } from './types';
 
 function radiusRangeForShot(shot: ShotSizePreset): [number, number] {
@@ -52,7 +53,8 @@ function formatScenarioCameraJson(
 }
 
 /**
- * Generates ~72-84 camera candidates around the focus center, discards safety === 0,
+ * Generates ~80 camera candidates around the focus center, raycasts from each candidate to
+ * important objects (penalizing occlusion by actors or furniture), discards safety === 0,
  * scores each with weighted mood metrics, and returns the best + top 3 distinct alternatives.
  */
 export function searchBestCameras(
@@ -63,9 +65,92 @@ export function searchBestCameras(
   alternatives: CameraCandidateSuggestion[];
   testedCount: number;
   rejectedSafetyCount: number;
+  allCandidatesOccluded: boolean;
+  occludedBlocker: { objectId: string; blockedBy: string; byActor: boolean } | null;
 } {
-  const { actors, props, bounds, focusInput } = ctx;
+  const { actors, props, colliders, bounds, focusInput } = ctx;
   const requestedShot = focusInput.shot ?? 'medium';
+
+  const importantList = Array.from(new Set([...(focusInput.important ?? []), ...focusInput.focus]));
+  const targetCenters: Array<{ id: string; pt: [number, number, number] }> = [];
+  for (const id of importantList) {
+    const a = actors.get(id);
+    if (a && a.root.visible) {
+      const s = a.root.scale.y || 1;
+      targetCenters.push({ id, pt: [a.root.position.x, a.root.position.y + 1.15 * s, a.root.position.z] });
+      continue;
+    }
+    const prop = props.get(id);
+    if (prop) {
+      targetCenters.push({ id, pt: [prop.homePosition.x, prop.homePosition.y + 0.14, prop.homePosition.z] });
+    }
+  }
+
+  const checkCandidateOcclusion = (
+    camPos: THREE.Vector3
+  ): { occludedCount: number; blocker: { objectId: string; blockedBy: string; byActor: boolean } | null } => {
+    const from: [number, number, number] = [camPos.x, camPos.y, camPos.z];
+    let occludedCount = 0;
+    let firstBlocker: { objectId: string; blockedBy: string; byActor: boolean } | null = null;
+
+    for (const tgt of targetCenters) {
+      let bestT = 1;
+      let hitBy: string | null = null;
+      let byActor = false;
+
+      // Check other actors
+      for (const [aid, actor] of actors.entries()) {
+        if (!actor.root.visible || aid === tgt.id) continue;
+        const s = actor.root.scale.y || 1;
+        const box = {
+          minX: actor.root.position.x - 0.3 * s,
+          maxX: actor.root.position.x + 0.3 * s,
+          minY: actor.root.position.y,
+          maxY: actor.root.position.y + 1.78 * s,
+          minZ: actor.root.position.z - 0.24 * s,
+          maxZ: actor.root.position.z + 0.24 * s,
+        };
+        const hit = segmentIntersectsAabb(from, tgt.pt, box);
+        if (hit.hit && hit.t > 0.02 && hit.t < 0.94 && hit.t < bestT) {
+          bestT = hit.t;
+          hitBy = aid;
+          byActor = true;
+        }
+      }
+
+      // Check solid furniture/walls
+      for (const col of colliders) {
+        if (col.id === tgt.id) continue;
+        const colMaxY = col.maxY ?? (col.id.includes('desk') || col.id.includes('table') ? 0.9 : 2.0);
+        // Don't let tabletop directly under a target prop self-occlude it
+        if (col.id.includes('desk') || col.id.includes('table')) {
+          if (tgt.pt[1] >= colMaxY - 0.08 && tgt.pt[0] >= col.minX && tgt.pt[0] <= col.maxX && tgt.pt[2] >= col.minZ && tgt.pt[2] <= col.maxZ) {
+            continue;
+          }
+        }
+        const hit = segmentIntersectsAabb(from, tgt.pt, {
+          minX: col.minX,
+          maxX: col.maxX,
+          minY: 0,
+          maxY: colMaxY,
+          minZ: col.minZ,
+          maxZ: col.maxZ,
+        });
+        if (hit.hit && hit.t > 0.02 && hit.t < 0.94 && hit.t < bestT) {
+          bestT = hit.t;
+          hitBy = col.id;
+          byActor = false;
+        }
+      }
+
+      if (hitBy) {
+        occludedCount++;
+        if (!firstBlocker) firstBlocker = { objectId: tgt.id, blockedBy: hitBy, byActor };
+      }
+    }
+
+    return { occludedCount, blocker: firstBlocker };
+  };
 
   const focusPoints: THREE.Vector3[] = [];
   let baseYaw = Math.PI;
@@ -113,22 +198,30 @@ export function searchBestCameras(
   else if (requestedShot === 'medium') lookAt.y += 0.1;
 
   const [rMin, rMax] = radiusRangeForShot(requestedShot);
-  const radii = [rMin, (rMin + rMax) * 0.5, rMax];
+  const candidateRadii = [rMin, rMax];
   const heightOffsets =
     requestedShot === 'close_up'
-      ? [0.18, 0.38]
+      ? [0.18, 0.42]
       : requestedShot === 'wide'
-        ? [0.45, 1.05]
-        : [0.18, 0.55];
+        ? [0.48, 1.08]
+        : [0.22, 0.62];
   const fovs = fovsForShot(requestedShot);
-  // 12 angles around focus × 2 radii × 2 heights × 2 fovs = ~96 candidates max (72–84 effective)
+  // 10 angles × 2 radii × 2 heights × 2 fovs = 80 candidates
   const angleCount = 10;
 
-  const scored: Array<{ evalRes: CameraFrameEvaluation; pos: THREE.Vector3; fov: number }> = [];
+  const scored: Array<{
+    evalRes: CameraFrameEvaluation;
+    pos: THREE.Vector3;
+    fov: number;
+    occludedCount: number;
+    blocker: { objectId: string; blockedBy: string; byActor: boolean } | null;
+    rankScore: number;
+  }> = [];
   let testedCount = 0;
   let rejectedSafetyCount = 0;
+  let unoccludedCandidateCount = 0;
+  let fallbackBlocker: { objectId: string; blockedBy: string; byActor: boolean } | null = null;
 
-  const candidateRadii = radii.slice(0, 2);
   for (let ai = 0; ai < angleCount; ai++) {
     const yaw = baseYaw + (ai / angleCount) * Math.PI * 2;
     const sx = Math.sin(yaw);
@@ -139,6 +232,7 @@ export function searchBestCameras(
         const pz = THREE.MathUtils.clamp(center.z + cz * r, bounds.minZ + 0.1, bounds.maxZ - 0.1);
         const py = THREE.MathUtils.clamp(center.y + hOff, Math.max(0.45, bounds.minY), bounds.maxY - 0.1);
         const pos = new THREE.Vector3(px, py, pz);
+        const occ = checkCandidateOcclusion(pos);
         for (const fov of fovs) {
           testedCount++;
           const evalRes = evaluateCameraPose(pos, lookAt, fov, aspect, ctx);
@@ -146,13 +240,16 @@ export function searchBestCameras(
             rejectedSafetyCount++;
             continue;
           }
-          scored.push({ evalRes, pos, fov });
+          if (occ.occludedCount === 0) unoccludedCandidateCount++;
+          else if (!fallbackBlocker && occ.blocker) fallbackBlocker = occ.blocker;
+          const rankScore = evalRes.score - occ.occludedCount * 0.22;
+          scored.push({ evalRes, pos, fov, occludedCount: occ.occludedCount, blocker: occ.blocker, rankScore });
         }
       }
     }
   }
 
-  scored.sort((a, b) => b.evalRes.score - a.evalRes.score);
+  scored.sort((a, b) => b.rankScore - a.rankScore);
 
   // Pick top 3 spatially distinct alternatives (>= 0.85m apart)
   const distinct: CameraCandidateSuggestion[] = [];
@@ -183,7 +280,6 @@ export function searchBestCameras(
     if (distinct.length >= 3) break;
   }
 
-  // Fallback if everything was rejected by safety
   const fallback =
     scored[0]?.evalRes ??
     evaluateCameraPose(
@@ -194,10 +290,14 @@ export function searchBestCameras(
       ctx
     );
 
+  const allCandidatesOccluded = scored.length > 0 && unoccludedCandidateCount === 0;
+
   return {
     best: fallback,
     alternatives: distinct,
     testedCount,
     rejectedSafetyCount,
+    allCandidatesOccluded,
+    occludedBlocker: allCandidatesOccluded ? fallbackBlocker : null,
   };
 }

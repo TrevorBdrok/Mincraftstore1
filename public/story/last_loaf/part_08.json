@@ -136,8 +136,7 @@
           },
           "duration": 3.5,
           "important": [
-            "oldman",
-            "desk"
+            "oldman"
           ],
           "mood": "calm",
           "drama": 0.25
@@ -152,8 +151,7 @@
           "sound_cue": "table_wipe",
           "duration": 4,
           "important": [
-            "oldman",
-            "desk"
+            "oldman"
           ],
           "mood": "calm",
           "drama": 0.25
@@ -168,9 +166,7 @@
           },
           "duration": 3.5,
           "important": [
-            "mark",
-            "mug",
-            "desk"
+            "mark"
           ],
           "mood": "calm",
           "drama": 0.25
@@ -184,9 +180,7 @@
           },
           "duration": 2,
           "important": [
-            "mark",
-            "mug",
-            "desk"
+            "mark"
           ],
           "mood": "calm",
           "drama": 0.25
@@ -221,8 +215,7 @@
           "duration": 2.5,
           "important": [
             "mark",
-            "mug",
-            "desk"
+            "mug"
           ],
           "mood": "calm",
           "drama": 0.25
@@ -237,8 +230,7 @@
           "duration": 4.5,
           "important": [
             "mark",
-            "mug",
-            "desk"
+            "mug"
           ],
           "mood": "warmth",
           "drama": 0.25
@@ -271,9 +263,7 @@
           "sound_cue": "sigh_soft",
           "duration": 4,
           "important": [
-            "mark",
-            "mug",
-            "desk"
+            "mark"
           ],
           "mood": "warmth",
           "drama": 0.25
@@ -288,9 +278,8 @@
           },
           "duration": 3.5,
           "important": [
-            "mark",
             "oldman",
-            "bread"
+            "mark"
           ],
           "mood": "warmth",
           "drama": 0.25
@@ -329,8 +318,7 @@
           "duration": 8,
           "important": [
             "mark",
-            "oldman",
-            "bread"
+            "oldman"
           ],
           "mood": "warmth",
           "drama": 0.4

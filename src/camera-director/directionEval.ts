@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import type { MinecraftActor } from '../actors/types';
 import { emoteLibraryStore } from '../emotes/emoteLibraryStore';
 import { findBestCameraAnchor, getObjectAabb, getObjectById, isObjectVisibleFromPoint } from '../rooms/queries';
-import type { ScenePassport } from '../rooms/types';
+import type { SceneActorMark, ScenePassport } from '../rooms/types';
 import type { SolidCollider, VoxelLightSample, WorldPropHandle } from '../world/types';
 import { directionRulesStore } from './directionRulesStore';
+import { pointToSegmentDistXZ } from './rayHelper';
 import type {
   CameraFrameEvaluation,
   DirectionEvaluation,
@@ -16,6 +17,58 @@ import type {
   ProjectedBox2D,
   ToneConflict,
 } from './types';
+
+function actorLabelRu(id: string): string {
+  switch (id) {
+    case 'mark': return 'Марк';
+    case 'oldman': return 'Старик';
+    case 'girl': return 'Девочка';
+    case 'brother': return 'Брат';
+    case 'guard': return 'Охранник';
+    default: return id;
+  }
+}
+
+function findNearestMark(marks: SceneActorMark[], pos: [number, number, number]): SceneActorMark | null {
+  let best: SceneActorMark | null = null;
+  let bestD = Infinity;
+  for (const m of marks) {
+    const d = Math.hypot(m.position[0] - pos[0], m.position[2] - pos[2]);
+    if (d < bestD) {
+      bestD = d;
+      best = m;
+    }
+  }
+  return best;
+}
+
+function findBestNonBlockingMark(
+  passport: ScenePassport,
+  camPos: [number, number, number],
+  targetPos: [number, number, number],
+  currentActorPos: [number, number, number],
+  actorId: string,
+  allActors: MinecraftActor[]
+): { mark: SceneActorMark; prevMarkId?: string } | null {
+  const marks = passport.marks;
+  if (!marks || marks.length === 0) return null;
+  const prev = findNearestMark(marks, currentActorPos);
+  const candidates = marks
+    .filter((m) => m.id !== prev?.id)
+    .map((m) => {
+      const rayDist = pointToSegmentDistXZ(m.position[0], m.position[2], camPos[0], camPos[2], targetPos[0], targetPos[2]);
+      const moveDist = Math.hypot(m.position[0] - currentActorPos[0], m.position[2] - currentActorPos[2]);
+      const tooCloseToOther = allActors.some(
+        (a) => a.id !== actorId && Math.hypot(a.root.position.x - m.position[0], a.root.position.z - m.position[2]) < 0.72
+      );
+      const anchorBonus = m.visibleFromAnchors.length > 0 ? 0.25 : 0;
+      return { m, rayDist, moveDist, tooCloseToOther, score: (tooCloseToOther ? -10 : 0) + rayDist * 1.4 - moveDist * 0.28 + anchorBonus };
+    })
+    .filter((x) => !x.tooCloseToOther && x.rayDist >= 0.7);
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => b.score - a.score);
+  return { mark: candidates[0].m, prevMarkId: prev?.id };
+}
 
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
@@ -171,6 +224,8 @@ export interface DirectionEvalInput {
   passport: ScenePassport | null;
   activeEmotesByActor: Record<string, string | null>;
   lightSample: VoxelLightSample | null;
+  allCandidatesOccluded?: boolean;
+  occludedBlocker?: { objectId: string; blockedBy: string; byActor: boolean } | null;
 }
 
 export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionEvaluation {
@@ -189,6 +244,8 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
     passport,
     activeEmotesByActor,
     lightSample,
+    allCandidatesOccluded = false,
+    occludedBlocker = null,
   } = input;
 
   const rules = directionRulesStore.get();
@@ -244,10 +301,12 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
     const wProp = props.get(id);
     if (!pObj && !wProp) continue;
 
+    // Static light fixtures (lamps) are evaluated strictly as lighting, NEVER as blocking important objects
+    if (pObj && pObj.kind === 'lamp') continue;
+
     const HERO_KINDS = new Set(['food', 'weapon', 'tool']);
     const FURNITURE_KINDS = new Set(['table', 'chair_sit', 'chair_eat', 'bed', 'shelf', 'window', 'decor']);
     const isHero = !pObj || HERO_KINDS.has(pObj.kind) || pObj.defaultImportance >= 0.8;
-    const isFixtureLamp = Boolean(pObj && pObj.kind === 'lamp' && !isHero);
     const isFurniture = Boolean(pObj && FURNITURE_KINDS.has(pObj.kind) && !isHero);
 
     let minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
@@ -288,7 +347,7 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
     const effectiveOccluded = isBenignFurnitureOcclusion ? false : occluded;
 
     const proj = projectBoxAreaPct(cam, minX, minY, minZ, maxX, maxY, maxZ);
-    const tiny = proj.visible && !isFixtureLamp && proj.areaPct < 0.004;
+    const tiny = proj.visible && proj.areaPct < 0.004;
     const score = !proj.visible ? 0 : effectiveOccluded ? 0.15 : tiny ? 0.55 : clamp01(0.45 + proj.clipped * 0.55);
     importantObjects.push({
       id,
@@ -327,6 +386,40 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
         fixHint: anchor ? `Поставьте камеру в якорь ${anchor.id} или сдвиньте актёра` : `Смените ракурс, чтобы убрать перекрытие «${id}»`,
         anchorId: anchor?.id,
       });
+
+      // Suggest alternative blocking mark when an actor occludes the important object
+      const blockerActor = blockedBy ? actors.get(blockedBy) : undefined;
+      if (passport && blockerActor && (isHero || allCandidatesOccluded)) {
+        const tgtCenter: [number, number, number] = [(minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5];
+        const suggestion = findBestNonBlockingMark(
+          passport,
+          frameEval.cameraPos,
+          tgtCenter,
+          [blockerActor.root.position.x, blockerActor.root.position.y, blockerActor.root.position.z],
+          blockerActor.id,
+          allActors
+        );
+        if (suggestion) {
+          const aName = actorLabelRu(blockerActor.id);
+          const fromTxt = suggestion.prevMarkId ? ` вместо ${suggestion.prevMarkId}` : '';
+          issues.push({
+            code: 'blocking_mark_suggested',
+            severity: allCandidatesOccluded ? 'error' : 'warn',
+            stepIndex,
+            timeSec,
+            message: `шаг ${stepIndex}: ${aName} на метке ${suggestion.mark.id}${fromTxt}`,
+            fixHint: `Переставить ${aName} на метку «${suggestion.mark.label}» (${suggestion.mark.id}), чтобы открыть «${label}»`,
+            suggestedMark: {
+              actorId: blockerActor.id,
+              actorLabel: aName,
+              markId: suggestion.mark.id,
+              prevMarkId: suggestion.prevMarkId,
+              position: suggestion.mark.position,
+              lookYaw: suggestion.mark.lookYaw,
+            },
+          });
+        }
+      }
     } else if (tiny) {
       const anchor = passport ? findBestCameraAnchor(passport, undefined, ['table_close', 'close_up'], id, true) : null;
       issues.push({
@@ -338,6 +431,125 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
         fixHint: anchor ? `Подойдите ближе (якорь ${anchor.id})` : `Уменьшите FOV или приблизьте камеру к «${id}»`,
         anchorId: anchor?.id,
       });
+    }
+  }
+
+  // Also emit mark suggestion when all camera search candidates were occluded by an actor
+  if (allCandidatesOccluded && occludedBlocker?.byActor && passport) {
+    const alreadySuggested = issues.some((i) => i.code === 'blocking_mark_suggested');
+    const blockerActor = actors.get(occludedBlocker.blockedBy);
+    if (!alreadySuggested && blockerActor) {
+      const pObj = getObjectById(passport, occludedBlocker.objectId);
+      const tgtCenter: [number, number, number] = pObj
+        ? [pObj.position[0], pObj.position[1] + pObj.size[1] * 0.5, pObj.position[2]]
+        : [frameEval.lookAt[0], frameEval.lookAt[1], frameEval.lookAt[2]];
+      const suggestion = findBestNonBlockingMark(
+        passport,
+        frameEval.cameraPos,
+        tgtCenter,
+        [blockerActor.root.position.x, blockerActor.root.position.y, blockerActor.root.position.z],
+        blockerActor.id,
+        allActors
+      );
+      if (suggestion) {
+        const aName = actorLabelRu(blockerActor.id);
+        const fromTxt = suggestion.prevMarkId ? ` вместо ${suggestion.prevMarkId}` : '';
+        issues.push({
+          code: 'blocking_mark_suggested',
+          severity: 'error',
+          stepIndex,
+          timeSec,
+          message: `шаг ${stepIndex}: ${aName} на метке ${suggestion.mark.id}${fromTxt}`,
+          fixHint: `Все ракурсы камеры перекрыты: сдвинуть ${aName} на «${suggestion.mark.label}»`,
+          suggestedMark: {
+            actorId: blockerActor.id,
+            actorLabel: aName,
+            markId: suggestion.mark.id,
+            prevMarkId: suggestion.prevMarkId,
+            position: suggestion.mark.position,
+            lookYaw: suggestion.mark.lookYaw,
+          },
+        });
+      }
+    }
+  }
+
+  // Rule: shot duration cap (max 8s per direction-rules.json)
+  const maxShotSec = rules.coverageRules?.maxShotDurationSec ?? 8;
+  if (durationSec > maxShotSec + 0.1) {
+    issues.push({
+      code: 'shot_too_long',
+      severity: 'warn',
+      stepIndex,
+      timeSec,
+      message: `шаг ${stepIndex}: план длится ${durationSec.toFixed(1)} с (> ${maxShotSec} с)`,
+      fixHint: 'Разбейте план покрытием: общий → средний → крупный → возврат',
+    });
+  }
+
+  // Rule: no foreground actor standing with back to camera blocking table/prop for > 2s without reason
+  if (durationSec > 2.0 && passport) {
+    const tableOrHero = passport.objects.filter(
+      (o) => o.kind === 'table' || importantIds.includes(o.id)
+    );
+    for (const box of frameEval.boxes) {
+      if (box.kind !== 'actor' || !box.inFront || box.angleLabel !== 'сзади') continue;
+      const actor = actors.get(box.id);
+      if (!actor) continue;
+      const camToActor = Math.hypot(
+        actor.root.position.x - frameEval.cameraPos[0],
+        actor.root.position.z - frameEval.cameraPos[2]
+      );
+      for (const obj of tableOrHero) {
+        if (obj.kind === 'lamp') continue;
+        const camToObj = Math.hypot(
+          obj.position[0] - frameEval.cameraPos[0],
+          obj.position[2] - frameEval.cameraPos[2]
+        );
+        if (camToActor >= camToObj - 0.15) continue;
+        const dLine = pointToSegmentDistXZ(
+          actor.root.position.x,
+          actor.root.position.z,
+          frameEval.cameraPos[0],
+          frameEval.cameraPos[2],
+          obj.position[0],
+          obj.position[2]
+        );
+        if (dLine < 0.72) {
+          const suggestion = findBestNonBlockingMark(
+            passport,
+            frameEval.cameraPos,
+            obj.position,
+            [actor.root.position.x, actor.root.position.y, actor.root.position.z],
+            actor.id,
+            allActors
+          );
+          const aName = actorLabelRu(actor.id);
+          issues.push({
+            code: 'back_to_camera_blocking',
+            severity: importantIds.includes(obj.id) ? 'error' : 'warn',
+            stepIndex,
+            timeSec,
+            message: suggestion
+              ? `шаг ${stepIndex}: ${aName} спиной закрывает «${obj.label || obj.id}» (${durationSec.toFixed(1)} с) — метка ${suggestion.mark.id}${suggestion.prevMarkId ? ` вместо ${suggestion.prevMarkId}` : ''}`
+              : `шаг ${stepIndex}: ${aName} спиной на переднем плане закрывает «${obj.label || obj.id}» (${durationSec.toFixed(1)} с)`,
+            fixHint: suggestion
+              ? `Переставить ${aName} на метку «${suggestion.mark.label}» или сменить сторону камеры`
+              : `Переставьте камеру или поверните ${aName} боком/в 3/4`,
+            suggestedMark: suggestion
+              ? {
+                  actorId: actor.id,
+                  actorLabel: aName,
+                  markId: suggestion.mark.id,
+                  prevMarkId: suggestion.prevMarkId,
+                  position: suggestion.mark.position,
+                  lookYaw: suggestion.mark.lookYaw,
+                }
+              : undefined,
+          });
+          break;
+        }
+      }
     }
   }
 

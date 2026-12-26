@@ -24,6 +24,21 @@ export interface LightingMoodRule {
   note: string;
 }
 
+export type CameraMotionKind = 'push_in' | 'pull_out' | 'pan' | 'drift' | 'none';
+
+export interface MoodCameraMotionRule {
+  defaultMotion: CameraMotionKind;
+  driftAmount: number;
+  pushInSpeed: number;
+  pullOutSpeed: number;
+  panSpeed: number;
+}
+
+export interface CoverageRules {
+  maxShotDurationSec: number;
+  minShotDurationSec: number;
+}
+
 export interface DirectionRulesConfig {
   version: number;
   description?: string;
@@ -36,6 +51,8 @@ export interface DirectionRulesConfig {
     preferredShots: ShotSizePreset[];
     preferredAngles: string[];
   };
+  coverageRules: CoverageRules;
+  cameraMotionByMood: Record<MomentMood, MoodCameraMotionRule>;
 }
 
 export const DEFAULT_DIRECTION_RULES: DirectionRulesConfig = {
@@ -169,6 +186,23 @@ export const DEFAULT_DIRECTION_RULES: DirectionRulesConfig = {
     preferredShots: ['close_up', 'medium'],
     preferredAngles: ['спереди', '3/4', 'профиль'],
   },
+  coverageRules: {
+    maxShotDurationSec: 8,
+    minShotDurationSec: 2,
+  },
+  cameraMotionByMood: {
+    calm: { defaultMotion: 'drift', driftAmount: 0.055, pushInSpeed: 0.08, pullOutSpeed: 0.14, panSpeed: 0.12 },
+    warmth: { defaultMotion: 'drift', driftAmount: 0.05, pushInSpeed: 0.09, pullOutSpeed: 0.14, panSpeed: 0.12 },
+    emotion: { defaultMotion: 'push_in', driftAmount: 0.04, pushInSpeed: 0.14, pullOutSpeed: 0.14, panSpeed: 0.12 },
+    sadness: { defaultMotion: 'push_in', driftAmount: 0.04, pushInSpeed: 0.12, pullOutSpeed: 0.13, panSpeed: 0.1 },
+    tragedy: { defaultMotion: 'push_in', driftAmount: 0.03, pushInSpeed: 0.11, pullOutSpeed: 0.12, panSpeed: 0.09 },
+    tension: { defaultMotion: 'push_in', driftAmount: 0.06, pushInSpeed: 0.15, pullOutSpeed: 0.16, panSpeed: 0.18 },
+    fear: { defaultMotion: 'pull_out', driftAmount: 0.075, pushInSpeed: 0.16, pullOutSpeed: 0.2, panSpeed: 0.2 },
+    reveal: { defaultMotion: 'pull_out', driftAmount: 0.04, pushInSpeed: 0.12, pullOutSpeed: 0.22, panSpeed: 0.16 },
+    comedy: { defaultMotion: 'pan', driftAmount: 0.065, pushInSpeed: 0.12, pullOutSpeed: 0.18, panSpeed: 0.22 },
+    action: { defaultMotion: 'pan', driftAmount: 0.085, pushInSpeed: 0.18, pullOutSpeed: 0.2, panSpeed: 0.25 },
+    transition: { defaultMotion: 'drift', driftAmount: 0.05, pushInSpeed: 0.1, pullOutSpeed: 0.16, panSpeed: 0.14 },
+  },
 };
 
 function cloneRules(): DirectionRulesConfig {
@@ -210,6 +244,14 @@ class DirectionRulesStore {
                 ...DEFAULT_DIRECTION_RULES.dramaRequirements,
                 ...(parsed.dramaRequirements ?? {}),
               },
+              coverageRules: {
+                ...DEFAULT_DIRECTION_RULES.coverageRules,
+                ...(parsed.coverageRules ?? {}),
+              },
+              cameraMotionByMood: {
+                ...DEFAULT_DIRECTION_RULES.cameraMotionByMood,
+                ...(parsed.cameraMotionByMood ?? {}),
+              },
             };
           }
         }
@@ -244,6 +286,14 @@ class DirectionRulesStore {
         dramaRequirements: {
           ...DEFAULT_DIRECTION_RULES.dramaRequirements,
           ...(parsed.dramaRequirements ?? {}),
+        },
+        coverageRules: {
+          ...DEFAULT_DIRECTION_RULES.coverageRules,
+          ...(parsed.coverageRules ?? {}),
+        },
+        cameraMotionByMood: {
+          ...DEFAULT_DIRECTION_RULES.cameraMotionByMood,
+          ...(parsed.cameraMotionByMood ?? {}),
         },
       };
       return { ok: true };

@@ -188,8 +188,7 @@
           "mood": "tension",
           "drama": 0.6,
           "important": [
-            "mark",
-            "door"
+            "mark"
           ],
           "camera": {
             "mode": "static",

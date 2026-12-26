@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "chapter": "3",
+  "part": 23,
+  "act": 3,
+  "title": "Девочка прячется за верстак",
+  "silent": true,
+  "start_state": {
+    "map": "station_workshop",
+    "actors": {
+      "mark": {
+        "x": 4.75,
+        "y": 0,
+        "z": 3.25,
+        "rotationY": -1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null,
+          "belt_right": "wrench"
+        }
+      },
+      "brother": {
+        "x": 3.75,
+        "y": 0,
+        "z": 2.85,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      },
+      "girl": {
+        "x": 2.25,
+        "y": 0,
+        "z": 3.45,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      }
+    },
+    "surfaces": {},
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp_bench": 14,
+        "lamp": 10
+      }
+    },
+    "doors": {
+      "door": 0.3
+    }
+  },
+  "end_state": {
+    "map": "station_workshop",
+    "actors": {
+      "mark": {
+        "x": 4.65,
+        "y": 0,
+        "z": 3.15,
+        "rotationY": -1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null,
+          "belt_right": "wrench"
+        }
+      },
+      "brother": {
+        "x": 3.85,
+        "y": 0,
+        "z": 2.75,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      },
+      "girl": {
+        "x": 1.9,
+        "y": 0,
+        "z": 2.25,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      }
+    },
+    "surfaces": {},
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp_bench": 14,
+        "lamp": 10
+      }
+    },
+    "doors": {
+      "door": 0.3
+    }
+  },
+  "scenes": [
+    {
+      "id": "act3_p23",
+      "map": "station_workshop",
+      "passport": "station_workshop.scene.json",
+      "timeOfDay": "dawn",
+      "steps": [
+        {
+          "actor": "girl",
+          "action": "walk_to",
+          "duration": 6,
+          "args": {
+            "x": 1.9,
+            "z": 2.25
+          },
+          "mood": "fear",
+          "drama": 0.72,
+          "important": [
+            "girl"
+          ]
+        },
+        {
+          "actor": "girl",
+          "action": "look_at",
+          "duration": 4.5,
+          "args": {
+            "target": "mark"
+          },
+          "mood": "fear",
+          "drama": 0.7,
+          "important": [
+            "girl",
+            "mark"
+          ]
+        },
+        {
+          "actor": "mark",
+          "action": "walk_to",
+          "duration": 3.5,
+          "args": {
+            "x": 4.65,
+            "z": 3.15
+          },
+          "mood": "tension",
+          "drama": 0.65,
+          "important": [
+            "mark"
+          ]
+        },
+        {
+          "actor": "mark",
+          "action": "emote",
+          "duration": 5.5,
+          "args": {
+            "id": "think_scratch",
+            "expression": "sad"
+          },
+          "mood": "sadness",
+          "drama": 0.68,
+          "important": [
+            "mark"
+          ]
+        },
+        {
+          "actor": "brother",
+          "action": "walk_to",
+          "duration": 4,
+          "args": {
+            "x": 3.85,
+            "z": 2.75
+          },
+          "mood": "tension",
+          "drama": 0.72,
+          "important": [
+            "brother",
+            "mark"
+          ]
+        },
+        {
+          "actor": "brother",
+          "action": "emote",
+          "duration": 6.5,
+          "args": {
+            "id": "arms_crossed",
+            "expression": "neutral"
+          },
+          "mood": "tension",
+          "drama": 0.74,
+          "important": [
+            "brother",
+            "mark"
+          ]
+        }
+      ]
+    }
+  ]
+}

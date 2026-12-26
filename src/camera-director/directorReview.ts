@@ -29,6 +29,8 @@ export interface DirectorAutoFixResult {
   finalPart: ScenarioData;
   finalReview: DirectorReviewResult;
   changesLog: string[];
+  chosenVariantLabel: string;
+  selectionReason: string;
   reason?: string;
 }
 
@@ -43,7 +45,8 @@ function statusLabelFor(s: DirectorPartStatus): string {
  * A part receives status "ready" ("готова") ONLY if:
  * - errorCount === 0
  * - no high-severity tone conflicts
- * - overallScore >= 0.70
+ * - overallScore >= 0.80
+ * - no single step has score < 0.50
  */
 export function buildDirectorReviewFromCameraReport(
   cameraReport: StoryCameraReport,
@@ -72,7 +75,7 @@ export function buildDirectorReviewFromCameraReport(
       }
     }
 
-    // Surface critical framing reasons (< 0.50) as director errors if not already covered
+    // Surface critical framing reasons (< 0.50) as director errors
     if (shot.score < 0.5 && shot.reasons.length > 0) {
       issues.push({
         code: 'framing',
@@ -90,9 +93,13 @@ export function buildDirectorReviewFromCameraReport(
   const errorCount = issues.filter((i) => i.severity === 'error').length;
   const warnCount = issues.filter((i) => i.severity === 'warn').length;
   const overallScore = cameraReport.averageScore;
+  const minStepScore = stepScores.length > 0 ? Math.min(...stepScores.map((s) => s.score)) : overallScore;
 
-  // Deduplicate tone high penalty if it didn't already tank score
-  const isReady = errorCount === 0 && toneHighConflicts.length === 0 && overallScore >= 0.7;
+  const isReady =
+    errorCount === 0 &&
+    toneHighConflicts.length === 0 &&
+    overallScore >= 0.8 &&
+    minStepScore >= 0.5;
   const status: DirectorPartStatus = isReady ? 'ready' : 'needs_fix';
 
   const items: ThreeLevelItem[] = issues.map((i) => ({
@@ -105,6 +112,7 @@ export function buildDirectorReviewFromCameraReport(
   const threeLevelReport = buildThreeLevelReport(cameraReport.title || 'director', items, {
     status: statusLabelFor(status),
     overallScore,
+    minStepScore,
     errorCount,
     warnCount,
     toneHighConflicts,
@@ -123,8 +131,11 @@ export function buildDirectorReviewFromCameraReport(
   if (errorCount > 0) {
     reasonParts.push(`ошибок: ${errorCount}`);
   }
-  if (overallScore < 0.7) {
-    reasonParts.push(`общий балл ${Math.round(overallScore * 100)}% < 70%`);
+  if (minStepScore < 0.5) {
+    reasonParts.push(`слабый шаг ${Math.round(minStepScore * 100)}% < 50%`);
+  }
+  if (overallScore < 0.8) {
+    reasonParts.push(`общий балл ${Math.round(overallScore * 100)}% < 80%`);
   }
 
   return {
@@ -185,7 +196,6 @@ function applyOneAutoFixPass(
         continue;
       }
     }
-    // Otherwise patch all matching conflicting expression/emote steps in the scenario
     for (const scene of part.scenes) {
       for (const s of scene.steps) {
         if (s.action === 'expression' && ['smile', 'laugh'].includes(String(s.args?.type || ''))) {
@@ -194,6 +204,68 @@ function applyOneAutoFixPass(
         } else if (s.action === 'emote' && ['smile', 'laugh'].includes(String(s.args?.expression || ''))) {
           s.args = { ...(s.args ?? {}), expression: issue.suggestedEmote, id: 'sad_slump', name: undefined };
           changes.push(`Попытка ${attempt}: эмоция заменена на «${issue.suggestedEmote}»`);
+        }
+      }
+    }
+  }
+
+  // 1b. Apply blocking mark suggestions (moving an actor off camera→object sightline)
+  for (const issue of review.issues) {
+    if (
+      (issue.code !== 'blocking_mark_suggested' && issue.code !== 'back_to_camera_blocking') ||
+      !issue.suggestedMark
+    ) {
+      continue;
+    }
+    const sm = issue.suggestedMark;
+    const mKey = `${issue.stepIndex}:mark:${sm.actorId}:${sm.markId}`;
+    if (triedAnchors.has(mKey)) continue;
+    triedAnchors.add(mKey);
+
+    const step = findStepByGlobalIndex(part, issue.stepIndex);
+    const startActor = part.start_state?.actors?.[sm.actorId];
+    if (step && step.actor === sm.actorId && (step.action === 'walk_to' || step.action === 'turn')) {
+      step.args = {
+        ...(step.args ?? {}),
+        x: sm.position[0],
+        z: sm.position[2],
+        rotationY: sm.lookYaw,
+      };
+      changes.push(
+        `Попытка ${attempt}: шаг ${issue.stepIndex} — ${sm.actorLabel} на метке ${sm.markId}${sm.prevMarkId ? ` вместо ${sm.prevMarkId}` : ''}`
+      );
+      handledSteps.add(issue.stepIndex);
+      continue;
+    }
+    if (startActor && !startActor.seated) {
+      startActor.x = sm.position[0];
+      startActor.y = sm.position[1];
+      startActor.z = sm.position[2];
+      startActor.rotationY = sm.lookYaw;
+      changes.push(
+        `Попытка ${attempt}: шаг ${issue.stepIndex} — ${sm.actorLabel} переставлен на метку ${sm.markId}${sm.prevMarkId ? ` вместо ${sm.prevMarkId}` : ''}`
+      );
+      handledSteps.add(issue.stepIndex);
+      continue;
+    }
+    // Insert a quick walk_to right before or update target coordinates in step if appropriate
+    if (step && step.camera && typeof step.camera === 'object') {
+      const targetScene = part.scenes.find((sc) => sc.steps.includes(step));
+      if (targetScene) {
+        const sIdx = targetScene.steps.indexOf(step);
+        if (sIdx >= 0) {
+          targetScene.steps.splice(sIdx, 0, {
+            t: Math.max(0, (typeof step.t === 'number' ? step.t : issue.timeSec) - 0.1),
+            parallel: true,
+            actor: sm.actorId,
+            action: 'turn',
+            args: { x: sm.position[0], z: sm.position[2], angleDeg: (sm.lookYaw * 180) / Math.PI },
+            duration: 0.4,
+          });
+          changes.push(
+            `Попытка ${attempt}: шаг ${issue.stepIndex} — ${sm.actorLabel} развёрнут на метке ${sm.markId}`
+          );
+          handledSteps.add(issue.stepIndex);
         }
       }
     }
@@ -209,7 +281,6 @@ function applyOneAutoFixPass(
   for (const issue of priorityIssues) {
     if (handledSteps.has(issue.stepIndex)) continue;
     if (!['important_hidden', 'important_occluded', 'important_tiny', 'framing'].includes(issue.code)) continue;
-    // Only auto-move camera for blocking errors or clearly weak shots
     if (issue.severity !== 'error' && issue.code !== 'framing') continue;
 
     const step = findStepByGlobalIndex(part, issue.stepIndex);
@@ -286,7 +357,7 @@ function applyOneAutoFixPass(
     if (!step || !step.camera || typeof step.camera === 'string' || !shot || shot.alternatives.length === 0) continue;
 
     const alt = shot.alternatives.find(
-      (a) => !triedAnchors.has(altKey(issue.stepIndex, a.position)) && a.score >= Math.max(0.7, shot.score + 0.03)
+      (a) => !triedAnchors.has(altKey(issue.stepIndex, a.position)) && a.score >= Math.max(0.72, shot.score + 0.03)
     );
     if (alt) {
       triedAnchors.add(altKey(issue.stepIndex, alt.position));
@@ -307,9 +378,23 @@ function applyOneAutoFixPass(
   return changes;
 }
 
+function isBetterReview(cand: DirectorReviewResult, best: DirectorReviewResult): boolean {
+  if (cand.status === 'ready' && best.status !== 'ready') return true;
+  if (cand.status !== 'ready' && best.status === 'ready') return false;
+  if (cand.toneHighConflicts.length !== best.toneHighConflicts.length) {
+    return cand.toneHighConflicts.length < best.toneHighConflicts.length;
+  }
+  if (cand.errorCount !== best.errorCount) {
+    return cand.errorCount < best.errorCount;
+  }
+  if (cand.overallScore > best.overallScore + 0.002) return true;
+  if (Math.abs(cand.overallScore - best.overallScore) <= 0.002 && cand.warnCount < best.warnCount) return true;
+  return false;
+}
+
 /**
  * Runs director.review() up to maxAttempts (default 3) with deterministic auto-fixes.
- * If the part still fails after maxAttempts, marks status as "needs_human" ("нужен человек").
+ * Always returns the BEST variant including the original — never a worse final attempt.
  */
 export function runDirectorAutoFixLoop(
   initialPart: ScenarioData,
@@ -320,20 +405,25 @@ export function runDirectorAutoFixLoop(
   let working: ScenarioData = JSON.parse(JSON.stringify(initialPart)) as ScenarioData;
   const changesLog: string[] = [];
   const triedAnchors = new Set<string>();
-  let lastReview = buildDirectorReviewFromCameraReport(evaluatePartFn(working), true);
+  const initialReview = buildDirectorReviewFromCameraReport(evaluatePartFn(working), true);
+  let lastReview = initialReview;
 
-  if (lastReview.status === 'ready') {
+  if (initialReview.status === 'ready') {
     return {
       attempts: 1,
       status: 'ready',
       finalPart: working,
-      finalReview: lastReview,
+      finalReview: initialReview,
       changesLog: ['Проверка с 1-й попытки: всё чисто, статус «готова».'],
+      chosenVariantLabel: 'исходный',
+      selectionReason: `Исходный вариант уже проходит все критерии (${Math.round(initialReview.overallScore * 100)}%, 0 ошибок).`,
     };
   }
 
   let bestWorking: ScenarioData = JSON.parse(JSON.stringify(working)) as ScenarioData;
-  let bestReview = lastReview;
+  let bestReview = initialReview;
+  let bestLabel = 'исходный';
+  let bestReason = `Сохранили исходный вариант (${Math.round(initialReview.overallScore * 100)}%, ошибок: ${initialReview.errorCount}), так как попытки не дали лучшего результата.`;
   let attemptsDone = 0;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -344,14 +434,7 @@ export function runDirectorAutoFixLoop(
     if (changes.length === 0) break;
 
     const candidateReview = buildDirectorReviewFromCameraReport(evaluatePartFn(candidate), false);
-    const improved =
-      candidateReview.status === 'ready' ||
-      candidateReview.errorCount < bestReview.errorCount ||
-      (candidateReview.errorCount === bestReview.errorCount &&
-        candidateReview.overallScore > bestReview.overallScore + 0.002) ||
-      (candidateReview.errorCount === bestReview.errorCount &&
-        Math.abs(candidateReview.overallScore - bestReview.overallScore) <= 0.002 &&
-        candidateReview.warnCount < bestReview.warnCount);
+    const improved = isBetterReview(candidateReview, bestReview);
 
     working = candidate;
     lastReview = candidateReview;
@@ -359,6 +442,8 @@ export function runDirectorAutoFixLoop(
     if (improved) {
       bestWorking = JSON.parse(JSON.stringify(candidate)) as ScenarioData;
       bestReview = candidateReview;
+      bestLabel = `попытка ${attempt}`;
+      bestReason = `Выбрана попытка ${attempt}: ${Math.round(candidateReview.overallScore * 100)}% (было ${Math.round(initialReview.overallScore * 100)}%), ошибок: ${candidateReview.errorCount} (было ${initialReview.errorCount}), предупр.: ${candidateReview.warnCount}.`;
     }
 
     if (candidateReview.status === 'ready') {
@@ -368,15 +453,17 @@ export function runDirectorAutoFixLoop(
         finalPart: candidate,
         finalReview: candidateReview,
         changesLog,
+        chosenVariantLabel: `попытка ${attempt}`,
+        selectionReason: bestReason,
       };
     }
   }
 
-  const finalReason = bestReview.reason || 'Не удалось устранить ошибки за 3 попытки';
+  const finalReason = bestReview.reason || 'Не удалось достичь статуса «готова» за 3 попытки';
   const finalReview: DirectorReviewResult = {
     ...bestReview,
     status: 'needs_human',
-    statusLabel: 'нужен человек',
+    statusLabel: 'требует правок',
     reason: finalReason,
   };
   return {
@@ -385,6 +472,8 @@ export function runDirectorAutoFixLoop(
     finalPart: bestWorking,
     finalReview,
     changesLog,
+    chosenVariantLabel: bestLabel,
+    selectionReason: bestReason,
     reason: finalReason,
   };
 }

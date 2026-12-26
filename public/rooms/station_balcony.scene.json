@@ -262,5 +262,72 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-25T08:45:49.408Z"
+  "generatedAt": "2026-12-25T08:45:49.408Z",
+  "marks": [
+    {
+      "id": "rail_center",
+      "zoneId": "balcony",
+      "label": "У перил в центре",
+      "position": [
+        3,
+        0,
+        1.3
+      ],
+      "lookYaw": 3.14,
+      "near": "chair_sit",
+      "visibleFromAnchors": [
+        "wide_balcony",
+        "medium_rail",
+        "from_door"
+      ]
+    },
+    {
+      "id": "rail_left",
+      "zoneId": "balcony",
+      "label": "Слева у перил",
+      "position": [
+        1.5,
+        0,
+        1.4
+      ],
+      "lookYaw": 2.8,
+      "near": "lamp",
+      "visibleFromAnchors": [
+        "wide_balcony",
+        "from_door"
+      ]
+    },
+    {
+      "id": "rail_right",
+      "zoneId": "balcony",
+      "label": "Справа у перил",
+      "position": [
+        4.5,
+        0,
+        1.4
+      ],
+      "lookYaw": -2.8,
+      "near": "chair_sit",
+      "visibleFromAnchors": [
+        "wide_balcony",
+        "corner_west"
+      ]
+    },
+    {
+      "id": "door_inside",
+      "zoneId": "entry",
+      "label": "У двери на балкон",
+      "position": [
+        3,
+        0,
+        3.1
+      ],
+      "lookYaw": 3.14,
+      "near": "door",
+      "visibleFromAnchors": [
+        "wide_balcony",
+        "corner_west"
+      ]
+    }
+  ]
 }

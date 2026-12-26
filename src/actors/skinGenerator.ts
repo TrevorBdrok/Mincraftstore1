@@ -80,7 +80,7 @@ export const STORY_CHARACTER_PRESETS: Record<string, CharacterPresetSpec> = {
   brother: { id: 'brother', displayName: 'Брат', scale: 0.9, armModel: 'slim' },
   guard: {
     id: 'guard',
-    displayName: 'Страж',
+    displayName: 'Охранник',
     scale: 1.04,
     armModel: 'classic',
     armor: true,

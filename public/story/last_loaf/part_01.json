@@ -148,8 +148,8 @@
           },
           "duration": 4,
           "important": [
-            "mark",
-            "oldman"
+            "oldman",
+            "mark"
           ],
           "mood": "calm",
           "drama": 0.2
@@ -171,8 +171,7 @@
           "sound_cue": "lamp_buzz",
           "duration": 6,
           "important": [
-            "oldman",
-            "lamp_corner"
+            "oldman"
           ],
           "mood": "tension",
           "drama": 0.2
@@ -204,8 +203,7 @@
           },
           "duration": 5,
           "important": [
-            "oldman",
-            "lamp_corner"
+            "oldman"
           ],
           "mood": "tension",
           "drama": 0.35
@@ -237,8 +235,7 @@
           },
           "duration": 4.5,
           "important": [
-            "oldman",
-            "lamp_corner"
+            "oldman"
           ],
           "mood": "calm",
           "drama": 0.2
@@ -259,8 +256,7 @@
           },
           "duration": 3.5,
           "important": [
-            "oldman",
-            "lamp_corner"
+            "oldman"
           ],
           "mood": "calm",
           "drama": 0.2
@@ -274,8 +270,8 @@
           },
           "duration": 4.5,
           "important": [
-            "mark",
-            "oldman"
+            "oldman",
+            "mark"
           ],
           "mood": "calm",
           "drama": 0.2
@@ -323,8 +319,8 @@
           },
           "duration": 3.5,
           "important": [
-            "mark",
-            "oldman"
+            "oldman",
+            "mark"
           ],
           "mood": "calm",
           "drama": 0.2

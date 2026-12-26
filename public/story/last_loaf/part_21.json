@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "chapter": "3",
+  "part": 21,
+  "act": 3,
+  "title": "Появление брата",
+  "silent": true,
+  "start_state": {
+    "map": "station_workshop",
+    "actors": {
+      "mark": {
+        "x": 5.9,
+        "y": 0,
+        "z": 3,
+        "rotationY": -1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null,
+          "belt_right": "wrench"
+        }
+      },
+      "brother": {
+        "x": 3.6,
+        "y": 0,
+        "z": 2.85,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      },
+      "girl": {
+        "x": 2.25,
+        "y": 0,
+        "z": 3.45,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      }
+    },
+    "surfaces": {},
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp_bench": 14,
+        "lamp": 10
+      }
+    },
+    "doors": {
+      "door": 0.85
+    }
+  },
+  "end_state": {
+    "map": "station_workshop",
+    "actors": {
+      "mark": {
+        "x": 5.15,
+        "y": 0,
+        "z": 3.1,
+        "rotationY": -1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null,
+          "belt_right": "wrench"
+        }
+      },
+      "brother": {
+        "x": 3.6,
+        "y": 0,
+        "z": 2.85,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      },
+      "girl": {
+        "x": 2.25,
+        "y": 0,
+        "z": 3.45,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      }
+    },
+    "surfaces": {},
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp_bench": 14,
+        "lamp": 10
+      }
+    },
+    "doors": {
+      "door": 0.3
+    }
+  },
+  "scenes": [
+    {
+      "id": "act3_p21",
+      "map": "station_workshop",
+      "passport": "station_workshop.scene.json",
+      "timeOfDay": "dawn",
+      "steps": [
+        {
+          "actor": "mark",
+          "action": "door",
+          "duration": 4,
+          "args": {
+            "id": "door",
+            "from": 0.85,
+            "to": 0.3
+          },
+          "mood": "tension",
+          "drama": 0.66,
+          "important": [
+            "mark",
+            "door"
+          ]
+        },
+        {
+          "actor": "mark",
+          "action": "walk_to",
+          "duration": 4.5,
+          "args": {
+            "x": 5.15,
+            "z": 3.1
+          },
+          "mood": "tension",
+          "drama": 0.68,
+          "important": [
+            "mark"
+          ]
+        },
+        {
+          "actor": "mark",
+          "action": "look_at",
+          "duration": 4,
+          "args": {
+            "target": "brother"
+          },
+          "mood": "tension",
+          "drama": 0.74,
+          "important": [
+            "mark",
+            "brother"
+          ]
+        },
+        {
+          "actor": "brother",
+          "action": "emote",
+          "duration": 5.5,
+          "args": {
+            "id": "arms_crossed",
+            "expression": "angry"
+          },
+          "mood": "tension",
+          "drama": 0.78,
+          "important": [
+            "brother",
+            "mark"
+          ]
+        },
+        {
+          "actor": "girl",
+          "action": "emote",
+          "duration": 5.5,
+          "args": {
+            "id": "fear_tremble",
+            "expression": "scared"
+          },
+          "mood": "fear",
+          "drama": 0.8,
+          "important": [
+            "girl",
+            "brother"
+          ]
+        },
+        {
+          "actor": "mark",
+          "action": "emote",
+          "duration": 6.5,
+          "args": {
+            "id": "surprise_hop",
+            "expression": "neutral"
+          },
+          "mood": "tension",
+          "drama": 0.76,
+          "important": [
+            "mark",
+            "brother",
+            "girl"
+          ]
+        }
+      ]
+    }
+  ]
+}

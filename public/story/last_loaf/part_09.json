@@ -112,7 +112,7 @@
           "drama": 0.25,
           "important": [
             "mark",
-            "desk"
+            "mug"
           ],
           "camera": {
             "mode": "static",
@@ -188,8 +188,7 @@
           "mood": "tension",
           "drama": 0.4,
           "important": [
-            "oldman",
-            "door"
+            "oldman"
           ]
         },
         {
@@ -202,8 +201,7 @@
           "mood": "tension",
           "drama": 0.5,
           "important": [
-            "oldman",
-            "door"
+            "oldman"
           ]
         },
         {

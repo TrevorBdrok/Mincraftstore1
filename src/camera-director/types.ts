@@ -107,6 +107,15 @@ export interface DramaEval {
   missing: string[];
 }
 
+export interface SuggestedActorMark {
+  actorId: string;
+  actorLabel: string;
+  markId: string;
+  prevMarkId?: string;
+  position: [number, number, number];
+  lookYaw: number;
+}
+
 export interface DirectorIssue {
   code:
     | 'important_hidden'
@@ -117,7 +126,10 @@ export interface DirectorIssue {
     | 'lighting_mismatch'
     | 'context_missing'
     | 'drama_underplayed'
-    | 'framing';
+    | 'framing'
+    | 'shot_too_long'
+    | 'blocking_mark_suggested'
+    | 'back_to_camera_blocking';
   severity: 'error' | 'warn';
   stepIndex: number;
   timeSec: number;
@@ -125,6 +137,7 @@ export interface DirectorIssue {
   fixHint: string;
   anchorId?: string;
   suggestedEmote?: string;
+  suggestedMark?: SuggestedActorMark;
 }
 
 export interface DirectionEvaluation {

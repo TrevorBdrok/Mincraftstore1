@@ -164,8 +164,7 @@
           },
           "duration": 3.5,
           "important": [
-            "girl",
-            "door"
+            "girl"
           ],
           "mood": "fear",
           "drama": 0.75
@@ -182,8 +181,7 @@
           "sound_cue": "footsteps_run",
           "duration": 3,
           "important": [
-            "girl",
-            "door"
+            "girl"
           ],
           "mood": "fear",
           "drama": 0.75
@@ -265,8 +263,8 @@
           },
           "duration": 4.5,
           "important": [
-            "oldman",
-            "mark"
+            "mark",
+            "oldman"
           ],
           "mood": "tension",
           "drama": 0.45
@@ -314,8 +312,8 @@
           },
           "duration": 5,
           "important": [
-            "oldman",
-            "mark"
+            "mark",
+            "oldman"
           ],
           "mood": "tension",
           "drama": 0.45

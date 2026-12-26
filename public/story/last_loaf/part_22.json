@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "chapter": "3",
+  "part": 22,
+  "act": 3,
+  "title": "Неловкая встреча",
+  "silent": true,
+  "start_state": {
+    "map": "station_workshop",
+    "actors": {
+      "mark": {
+        "x": 5.15,
+        "y": 0,
+        "z": 3.1,
+        "rotationY": -1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null,
+          "belt_right": "wrench"
+        }
+      },
+      "brother": {
+        "x": 3.6,
+        "y": 0,
+        "z": 2.85,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      },
+      "girl": {
+        "x": 2.25,
+        "y": 0,
+        "z": 3.45,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      }
+    },
+    "surfaces": {},
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp_bench": 14,
+        "lamp": 10
+      }
+    },
+    "doors": {
+      "door": 0.3
+    }
+  },
+  "end_state": {
+    "map": "station_workshop",
+    "actors": {
+      "mark": {
+        "x": 4.75,
+        "y": 0,
+        "z": 3.25,
+        "rotationY": -1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null,
+          "belt_right": "wrench"
+        }
+      },
+      "brother": {
+        "x": 3.75,
+        "y": 0,
+        "z": 2.85,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      },
+      "girl": {
+        "x": 2.25,
+        "y": 0,
+        "z": 3.45,
+        "rotationY": 1.57,
+        "seated": false,
+        "slots": {
+          "right_hand": null,
+          "left_hand": null
+        }
+      }
+    },
+    "surfaces": {},
+    "lighting": {
+      "time_of_day": "dawn",
+      "lamps": {
+        "lamp_bench": 14,
+        "lamp": 10
+      }
+    },
+    "doors": {
+      "door": 0.3
+    }
+  },
+  "scenes": [
+    {
+      "id": "act3_p22",
+      "map": "station_workshop",
+      "passport": "station_workshop.scene.json",
+      "timeOfDay": "dawn",
+      "steps": [
+        {
+          "actor": "mark",
+          "action": "walk_to",
+          "duration": 4,
+          "args": {
+            "x": 4.75,
+            "z": 3.25
+          },
+          "mood": "tension",
+          "drama": 0.68,
+          "important": [
+            "mark",
+            "brother"
+          ]
+        },
+        {
+          "actor": "mark",
+          "action": "emote",
+          "duration": 5.5,
+          "args": {
+            "id": "shrug",
+            "expression": "neutral"
+          },
+          "mood": "tension",
+          "drama": 0.66,
+          "important": [
+            "mark",
+            "brother"
+          ]
+        },
+        {
+          "actor": "brother",
+          "action": "walk_to",
+          "duration": 3.5,
+          "args": {
+            "x": 3.75,
+            "z": 2.85
+          },
+          "mood": "tension",
+          "drama": 0.72,
+          "important": [
+            "brother",
+            "mark"
+          ]
+        },
+        {
+          "actor": "brother",
+          "action": "emote",
+          "duration": 5.5,
+          "args": {
+            "id": "point",
+            "expression": "angry"
+          },
+          "mood": "conflict",
+          "drama": 0.8,
+          "important": [
+            "brother",
+            "mark"
+          ]
+        },
+        {
+          "actor": "girl",
+          "action": "emote",
+          "duration": 6,
+          "args": {
+            "id": "sad_slump",
+            "expression": "sad"
+          },
+          "mood": "sadness",
+          "drama": 0.76,
+          "important": [
+            "girl"
+          ]
+        },
+        {
+          "actor": "mark",
+          "action": "look_at",
+          "duration": 5.5,
+          "args": {
+            "target": "girl"
+          },
+          "mood": "sadness",
+          "drama": 0.72,
+          "important": [
+            "mark",
+            "girl"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -359,5 +359,91 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-25T08:45:49.407Z"
+  "generatedAt": "2026-12-25T08:45:49.407Z",
+  "marks": [
+    {
+      "id": "west_door",
+      "zoneId": "west",
+      "label": "У двери столовой",
+      "position": [
+        1.25,
+        0,
+        2
+      ],
+      "lookYaw": 1.57,
+      "near": "door",
+      "visibleFromAnchors": [
+        "wide_corridor",
+        "from_workshop",
+        "corner_east"
+      ]
+    },
+    {
+      "id": "mid_left",
+      "zoneId": "middle",
+      "label": "Середина слева",
+      "position": [
+        3.4,
+        0,
+        1.25
+      ],
+      "lookYaw": 1.57,
+      "near": "torch_mid",
+      "visibleFromAnchors": [
+        "wide_corridor",
+        "from_dining",
+        "from_workshop"
+      ]
+    },
+    {
+      "id": "mid_right",
+      "zoneId": "middle",
+      "label": "Середина справа",
+      "position": [
+        4.6,
+        0,
+        2.75
+      ],
+      "lookYaw": -1.57,
+      "near": "torch_mid",
+      "visibleFromAnchors": [
+        "wide_corridor",
+        "from_dining",
+        "mid_angle"
+      ]
+    },
+    {
+      "id": "crate_hide",
+      "zoneId": "west",
+      "label": "За ящиком",
+      "position": [
+        2.25,
+        0,
+        1.25
+      ],
+      "lookYaw": 1.57,
+      "near": "crate_w",
+      "visibleFromAnchors": [
+        "wide_corridor",
+        "from_workshop"
+      ]
+    },
+    {
+      "id": "east_door",
+      "zoneId": "east",
+      "label": "У двери мастерской",
+      "position": [
+        7.2,
+        0,
+        2
+      ],
+      "lookYaw": -1.57,
+      "near": "door_east",
+      "visibleFromAnchors": [
+        "wide_corridor",
+        "from_dining",
+        "mid_angle"
+      ]
+    }
+  ]
 }

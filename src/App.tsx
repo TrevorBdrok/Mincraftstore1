@@ -701,6 +701,42 @@ export default function App() {
     []
   );
 
+  const handleExportDiagnosticPartsZip = useCallback(
+    async (parts: StoryPartFile[], archiveBaseName: string): Promise<boolean> => {
+      const engine = engineRef.current;
+      if (!engine || parts.length === 0) return false;
+      cancelOfflineRef.current = false;
+      try {
+        const specs = parts.map((p) => ({
+          id: formatPartFilename(p.part).replace(/\.json$/, ''),
+          title: `Часть ${p.part}: ${p.title}`,
+          timeline: compileScenarioFromJson(JSON.stringify(p)),
+        }));
+        const res = await engine.exportPartsDiagnosticZip(
+          specs,
+          archiveBaseName,
+          (p) => setOfflineProgress(p),
+          () => cancelOfflineRef.current,
+          true,
+          false
+        );
+        if (!res || res.cancelled || !res.ok) {
+          setNotice(res?.cancelled ? 'Экспорт частей отменён.' : res?.error || 'Не удалось собрать диагностический ZIP.');
+          return false;
+        }
+        const mb = (res.sizeBytes / (1024 * 1024)).toFixed(1);
+        setNotice(
+          `Экспорт частей готов: ${res.zipFilename} (${res.partsCount} ч., контакт-лист ${res.sheetResolution}, ${mb} МБ).`
+        );
+        return true;
+      } finally {
+        setOfflineProgress(null);
+        cancelOfflineRef.current = false;
+      }
+    },
+    []
+  );
+
   const handleChangeCameraOverlay = useCallback((patch: Partial<CameraOverlayOptions>) => {
     engineRef.current?.setCameraOverlayOptions(patch);
   }, []);
@@ -1119,6 +1155,7 @@ export default function App() {
           onScoreStoryPartCamera={handleScoreStoryPartCamera}
           onRecordStoryPart={handleRecordStoryPart}
           onRecordStoryPartsZip={handleRecordStoryPartsZip}
+          onExportDiagnosticPartsZip={handleExportDiagnosticPartsZip}
           onCancelOfflineRecord={handleCancelOfflineRecord}
           offlineProgress={offlineProgress}
           onDiagnoseStoryPart={handleDiagnoseStoryPart}

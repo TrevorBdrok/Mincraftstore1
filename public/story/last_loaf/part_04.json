@@ -125,7 +125,7 @@
           "duration": 2.5,
           "important": [
             "mark",
-            "lamp_corner"
+            "wrench"
           ],
           "mood": "calm",
           "drama": 0.3
@@ -140,8 +140,7 @@
           },
           "duration": 4,
           "important": [
-            "mark",
-            "lamp_corner"
+            "mark"
           ],
           "mood": "calm",
           "drama": 0.3
@@ -173,8 +172,7 @@
           },
           "duration": 5.5,
           "important": [
-            "mark",
-            "lamp_corner"
+            "mark"
           ],
           "mood": "calm",
           "drama": 0.3
@@ -220,8 +218,7 @@
           },
           "duration": 3.5,
           "important": [
-            "mark",
-            "lamp_corner"
+            "mark"
           ],
           "mood": "tension",
           "drama": 0.3
@@ -243,8 +240,7 @@
           "sound_cue": "lamp_buzz",
           "duration": 5.5,
           "important": [
-            "mark",
-            "lamp_corner"
+            "mark"
           ],
           "mood": "tension",
           "drama": 0.45
@@ -261,7 +257,7 @@
           "duration": 4.5,
           "important": [
             "mark",
-            "lamp_corner"
+            "wrench"
           ],
           "mood": "tension",
           "drama": 0.3
@@ -294,8 +290,7 @@
           },
           "duration": 4.5,
           "important": [
-            "mark",
-            "lamp_corner"
+            "mark"
           ],
           "mood": "calm",
           "drama": 0.3

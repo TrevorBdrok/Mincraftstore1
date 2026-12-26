@@ -1,5 +1,6 @@
 import { ANIMATIONS } from '../animations';
 import type { CameraCommand } from '../camera/cameraController';
+import { applyAutoCoverageToTimeline } from '../camera-director/coverage';
 import { emoteLibraryStore, emoteRegistry } from '../emotes';
 import type { TimeOfDay } from '../world/types';
 import type {
@@ -335,7 +336,7 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
     actorSet.add('mark');
   }
 
-  return {
+  const compiled: CompiledTimeline = {
     chapter: data.chapter,
     title: data.title || 'Без названия',
     duration: Math.max(globalTime, 0.1),
@@ -349,4 +350,6 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
     initialActors: data.start_state?.actors,
     initialSurfaces: data.start_state?.surfaces,
   };
+  compiled.cameraCues = applyAutoCoverageToTimeline(compiled);
+  return compiled;
 }

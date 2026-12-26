@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ClipboardCheck,
+  Download,
   FileText,
   Film,
   ListVideo,
@@ -41,6 +42,7 @@ interface StoryStudioPanelProps {
   onScorePartCamera: (part: StoryPartFile) => Promise<number>;
   onRecordPart: (part: StoryPartFile) => Promise<boolean>;
   onRecordPartsZip: (parts: StoryPartFile[], archiveBaseName: string) => Promise<boolean>;
+  onExportDiagnosticPartsZip: (parts: StoryPartFile[], archiveBaseName: string) => Promise<boolean>;
   onCancelOfflineRecord: () => void;
   offlineProgress: OfflineRenderProgress | null;
   onDiagnosePart: (part: StoryPartFile) => Promise<void>;
@@ -56,7 +58,7 @@ const STATUS_STYLE: Record<PartStatus, string> = {
 };
 
 function cameraBadgeStyle(score: number): string {
-  if (score >= 0.75) return 'text-emerald-300 bg-emerald-950/50 border-emerald-700/60';
+  if (score >= 0.8) return 'text-emerald-300 bg-emerald-950/50 border-emerald-700/60';
   if (score >= 0.5) return 'text-amber-300 bg-amber-950/50 border-amber-700/60';
   return 'text-red-300 bg-red-950/50 border-red-700/60';
 }
@@ -67,6 +69,7 @@ export function StoryStudioPanel({
   onScorePartCamera,
   onRecordPart,
   onRecordPartsZip,
+  onExportDiagnosticPartsZip,
   onCancelOfflineRecord,
   offlineProgress,
   onDiagnosePart,
@@ -469,6 +472,41 @@ export function StoryStudioPanel({
     void handleRecordCombinedZip(nums, 'Запись выбранных частей одним файлом…');
   };
 
+  const handleExportPartsDiagnostic = async () => {
+    if (!bible) return;
+    const targetNums =
+      selectedParts.size > 0
+        ? Array.from(selectedParts).sort((a, b) => a - b)
+        : bible.partsIndex
+            .map((e) => e.part)
+            .filter((num) => results[num] && results[num].status !== 'missing');
+    if (targetNums.length === 0) {
+      // Fallback: try loading all parts declared in bible
+      for (const e of bible.partsIndex) {
+        const p = await loadStoryPart(e.part, DEFAULT_STORY_ID);
+        if (p) targetNums.push(e.part);
+      }
+    }
+    if (targetNums.length === 0) {
+      onNotice('Нет собранных частей для экспорта.');
+      return;
+    }
+    setBusyLabel(`Экспорт ${targetNums.length} частей (контакт-листы + report.json + 1080p WebM)…`);
+    const loaded: StoryPartFile[] = [];
+    for (const num of targetNums) {
+      const p = await loadStoryPart(num, DEFAULT_STORY_ID);
+      if (p) loaded.push(p);
+    }
+    if (loaded.length === 0) {
+      setBusyLabel(null);
+      onNotice('Не удалось загрузить части для экспорта.');
+      return;
+    }
+    const baseName = `${DEFAULT_STORY_ID}_export_${String(loaded[0].part).padStart(2, '0')}-${String(loaded[loaded.length - 1].part).padStart(2, '0')}`;
+    await onExportDiagnosticPartsZip(loaded, baseName);
+    setBusyLabel(null);
+  };
+
   const handleImportEmote = () => {
     const res = importEmoteFromJson(importText);
     if (!res.emote) {
@@ -598,6 +636,21 @@ export function StoryStudioPanel({
             </span>
           </button>
         </div>
+
+        {/* Diagnostic export ZIP (contact sheets + report.json + 1080p WebM, capped at 100 MB) */}
+        <button
+          type="button"
+          data-testid="export-parts-btn"
+          disabled={Boolean(busyLabel || offlineProgress)}
+          onClick={() => void handleExportPartsDiagnostic()}
+          className="w-full px-2 py-1.5 rounded-sm bg-emerald-950/50 hover:bg-emerald-900/60 border border-emerald-700/60 text-[10px] font-medium text-emerald-200 inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+          title="ZIP: на каждую часть контакт-лист 4×2 (8 кадров с таймкодом, планом и баллом), report.json и видео 1920×1080 .webm (лимит 100 МБ)"
+        >
+          <Download className="w-3 h-3 text-emerald-300 shrink-0" />
+          <span className="truncate">
+            Экспорт частей{selectedParts.size > 0 ? ` (${selectedParts.size})` : ' (все)'}
+          </span>
+        </button>
 
         {/* Detailed offline frame-by-frame render progress */}
         {offlineProgress && (
