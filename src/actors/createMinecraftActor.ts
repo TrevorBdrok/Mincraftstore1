@@ -190,6 +190,7 @@ export function createMinecraftActor(
   skinTex.colorSpace = THREE.SRGBColorSpace;
 
   let currentSkinTex: THREE.Texture = skinTex;
+  let blinkClosed = false;
 
   const faceRenderer = new FaceExpressionRenderer();
   faceRenderer.captureBaseFace(fallbackData.canvas, fallbackData.width, fallbackData.height);
@@ -624,7 +625,19 @@ export function createMinecraftActor(
     setExpression: (expr: FaceExpression, talkOpen = false) => {
       actor.activeExpression = expr;
       actor.expressionTalkOpen = talkOpen;
-      faceRenderer.render(expr, talkOpen);
+      if (!blinkClosed) {
+        faceRenderer.render(expr, talkOpen);
+      }
+    },
+
+    setBlinkClosed: (closed: boolean) => {
+      if (closed === blinkClosed) return;
+      blinkClosed = closed;
+      if (closed) {
+        faceRenderer.render('sleepy', false);
+      } else {
+        faceRenderer.render(actor.activeExpression, actor.expressionTalkOpen);
+      }
     },
 
     setLightTint: (r, g, b) => {

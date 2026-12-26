@@ -244,7 +244,8 @@ export function findBestCameraAnchor(
   passport: ScenePassport,
   zoneId?: string,
   preferredRoles?: CameraAnchorRole[],
-  targetId?: string
+  targetId?: string,
+  requireTargetMatch = false
 ): CameraAnchor | null {
   const anchors = passport.cameraAnchors;
   if (anchors.length === 0) return null;
@@ -254,7 +255,13 @@ export function findBestCameraAnchor(
 
   if (targetId) {
     const targeted = pool.filter((a) => a.targets?.includes(targetId));
-    if (targeted.length > 0) pool = targeted;
+    if (targeted.length > 0) {
+      pool = targeted;
+    } else if (requireTargetMatch) {
+      const globalTargeted = anchors.filter((a) => a.targets?.includes(targetId));
+      if (globalTargeted.length === 0) return null;
+      pool = globalTargeted;
+    }
   }
 
   if (preferredRoles && preferredRoles.length > 0) {

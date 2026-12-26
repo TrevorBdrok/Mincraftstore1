@@ -155,11 +155,16 @@ function findStepByGlobalIndex(part: ScenarioData, targetStepIndex: number): Sce
   return null;
 }
 
+function altKey(stepIndex: number, pos: [number, number, number]): string {
+  return `${stepIndex}:alt:${pos.map((v) => v.toFixed(2)).join(',')}`;
+}
+
 function applyOneAutoFixPass(
   part: ScenarioData,
   review: DirectorReviewResult,
   passport: ScenePassport | null,
-  attempt: number
+  attempt: number,
+  triedAnchors: Set<string>
 ): string[] {
   const changes: string[] = [];
   const handledSteps = new Set<number>();
@@ -194,10 +199,18 @@ function applyOneAutoFixPass(
     }
   }
 
-  // 2. Fix occluded / hidden important objects or poor framing using passport anchor or top search alternative
-  for (const issue of review.issues) {
+  // 2. Fix occluded / hidden important objects or poor framing using verified target-matching anchors or untried alternatives
+  const priorityIssues = [...review.issues].sort((a, b) => {
+    const rank = (c: string, sev: string) =>
+      sev === 'error' ? (c === 'important_occluded' || c === 'important_hidden' ? 0 : 1) : 2;
+    return rank(a.code, a.severity) - rank(b.code, b.severity);
+  });
+
+  for (const issue of priorityIssues) {
     if (handledSteps.has(issue.stepIndex)) continue;
     if (!['important_hidden', 'important_occluded', 'important_tiny', 'framing'].includes(issue.code)) continue;
+    // Only auto-move camera for blocking errors or clearly weak shots
+    if (issue.severity !== 'error' && issue.code !== 'framing') continue;
 
     const step = findStepByGlobalIndex(part, issue.stepIndex);
     const shot = review.cameraReport.shots.find((s) => s.stepIndex === issue.stepIndex);
@@ -205,8 +218,10 @@ function applyOneAutoFixPass(
 
     let applied = false;
     if (passport && issue.anchorId) {
+      const aKey = `${issue.stepIndex}:anchor:${issue.anchorId}`;
       const anchor = passport.cameraAnchors.find((a) => a.id === issue.anchorId);
-      if (anchor && attempt === 1) {
+      if (anchor && !triedAnchors.has(aKey)) {
+        triedAnchors.add(aKey);
         step.camera = {
           ...step.camera,
           mode: 'static',
@@ -222,24 +237,28 @@ function applyOneAutoFixPass(
     }
 
     if (!applied && shot && shot.alternatives.length > 0) {
-      const altIdx = Math.min(attempt - 1, shot.alternatives.length - 1);
-      const alt = shot.alternatives[altIdx];
-      step.camera = {
-        ...step.camera,
-        mode: 'static',
-        x: alt.position[0],
-        y: alt.position[1],
-        z: alt.position[2],
-        look_at: alt.lookAt,
-        fov: alt.fov,
-      };
-      changes.push(`Попытка ${attempt}: шаг ${issue.stepIndex} — камера заменена на альтернативу #${alt.rank} (${Math.round(alt.score * 100)}%)`);
-      applied = true;
+      const alt = shot.alternatives.find((a) => !triedAnchors.has(altKey(issue.stepIndex, a.position)));
+      if (alt) {
+        triedAnchors.add(altKey(issue.stepIndex, alt.position));
+        step.camera = {
+          ...step.camera,
+          mode: 'static',
+          x: alt.position[0],
+          y: alt.position[1],
+          z: alt.position[2],
+          look_at: alt.lookAt,
+          fov: alt.fov,
+        };
+        changes.push(`Попытка ${attempt}: шаг ${issue.stepIndex} — камера заменена на альтернативу #${alt.rank} (${Math.round(alt.score * 100)}%)`);
+        applied = true;
+      }
     }
 
-    if (!applied && passport) {
-      const fallback = findBestCameraAnchor(passport, undefined, ['table_close', 'corner', 'wide']);
-      if (fallback) {
+    if (!applied && passport && issue.severity === 'error') {
+      const fallback = findBestCameraAnchor(passport, undefined, ['table_close', 'corner', 'wide'], undefined, false);
+      const fKey = fallback ? `${issue.stepIndex}:anchor:${fallback.id}` : '';
+      if (fallback && !triedAnchors.has(fKey)) {
+        triedAnchors.add(fKey);
         step.camera = {
           ...step.camera,
           mode: 'static',
@@ -257,6 +276,34 @@ function applyOneAutoFixPass(
     if (applied) handledSteps.add(issue.stepIndex);
   }
 
+  // 3. Gently improve emotion_plan_mismatch steps when no higher-priority error handled them
+  for (const issue of review.issues) {
+    if (handledSteps.has(issue.stepIndex)) continue;
+    if (issue.code !== 'emotion_plan_mismatch') continue;
+
+    const step = findStepByGlobalIndex(part, issue.stepIndex);
+    const shot = review.cameraReport.shots.find((s) => s.stepIndex === issue.stepIndex);
+    if (!step || !step.camera || typeof step.camera === 'string' || !shot || shot.alternatives.length === 0) continue;
+
+    const alt = shot.alternatives.find(
+      (a) => !triedAnchors.has(altKey(issue.stepIndex, a.position)) && a.score >= Math.max(0.7, shot.score + 0.03)
+    );
+    if (alt) {
+      triedAnchors.add(altKey(issue.stepIndex, alt.position));
+      step.camera = {
+        ...step.camera,
+        mode: 'static',
+        x: alt.position[0],
+        y: alt.position[1],
+        z: alt.position[2],
+        look_at: alt.lookAt,
+        fov: alt.fov,
+      };
+      changes.push(`Попытка ${attempt}: шаг ${issue.stepIndex} — план под эмоцию улучшен (альтернатива #${alt.rank}, ${Math.round(alt.score * 100)}%)`);
+      handledSteps.add(issue.stepIndex);
+    }
+  }
+
   return changes;
 }
 
@@ -272,6 +319,7 @@ export function runDirectorAutoFixLoop(
 ): DirectorAutoFixResult {
   let working: ScenarioData = JSON.parse(JSON.stringify(initialPart)) as ScenarioData;
   const changesLog: string[] = [];
+  const triedAnchors = new Set<string>();
   let lastReview = buildDirectorReviewFromCameraReport(evaluatePartFn(working), true);
 
   if (lastReview.status === 'ready') {
@@ -291,7 +339,7 @@ export function runDirectorAutoFixLoop(
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     attemptsDone = attempt;
     const candidate: ScenarioData = JSON.parse(JSON.stringify(working)) as ScenarioData;
-    const changes = applyOneAutoFixPass(candidate, lastReview, passport, attempt);
+    const changes = applyOneAutoFixPass(candidate, lastReview, passport, attempt, triedAnchors);
     changesLog.push(...changes);
     if (changes.length === 0) break;
 
@@ -300,7 +348,10 @@ export function runDirectorAutoFixLoop(
       candidateReview.status === 'ready' ||
       candidateReview.errorCount < bestReview.errorCount ||
       (candidateReview.errorCount === bestReview.errorCount &&
-        candidateReview.overallScore > bestReview.overallScore);
+        candidateReview.overallScore > bestReview.overallScore + 0.002) ||
+      (candidateReview.errorCount === bestReview.errorCount &&
+        Math.abs(candidateReview.overallScore - bestReview.overallScore) <= 0.002 &&
+        candidateReview.warnCount < bestReview.warnCount);
 
     working = candidate;
     lastReview = candidateReview;

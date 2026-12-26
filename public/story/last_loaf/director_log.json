@@ -1,1 +1,56 @@
-{"version":1,"updatedAt":"2026-12-25T08:48:54.562Z","totalReviews":14,"entries":[{"code":"emotion_plan_mismatch","sampleMessage":"план не совпадает с эмоцией (medium/сзади)","count":28,"lastSeenAt":"2026-12-25T08:48:54.562Z","lastPartTitle":"Утренний завтрак и тишина"},{"code":"important_occluded","sampleMessage":"«Угловая лампа» (lamp_corner) заслонён (oldman)","count":26,"lastSeenAt":"2026-12-25T08:48:54.562Z","lastPartTitle":"Утренний завтрак и тишина"},{"code":"important_hidden","sampleMessage":"важный предмет «Последняя буханка» (bread) не виден","count":12,"lastSeenAt":"2026-12-25T08:48:46.210Z","lastPartTitle":"Тень у приоткрытой двери"},{"code":"important_tiny","sampleMessage":"важный предмет «Угловая лампа» слишком мелкий (0.26% кадра)","count":6,"lastSeenAt":"2026-12-25T08:48:31.818Z","lastPartTitle":"Пробуждение механика"},{"code":"framing","sampleMessage":"низкая оценка кадра (47%) — Слишком много пустоты над головой (25%)","count":6,"lastSeenAt":"2026-12-25T08:48:40.705Z","lastPartTitle":"Починка светом и ключом"},{"code":"lighting_mismatch","sampleMessage":"свет не соответствует «tension»","count":6,"lastSeenAt":"2026-12-25T08:48:46.210Z","lastPartTitle":"Тень у приоткрытой двери"},{"code":"drama_underplayed","sampleMessage":"драма 0.8 не поддержана камерой (нужен более крупный план (close_up/medium))","count":1,"lastSeenAt":"2026-12-25T08:48:50.729Z","lastPartTitle":"Бегство голодной девочки"}]}
+{
+  "version": 1,
+  "updatedAt": "2026-12-25T21:10:15.770Z",
+  "totalReviews": 22,
+  "entries": [
+    {
+      "code": "emotion_plan_mismatch",
+      "sampleMessage": "план не совпадает с эмоцией (close_up/спереди)",
+      "count": 39,
+      "lastSeenAt": "2026-12-25T21:10:15.770Z",
+      "lastPartTitle": "Дверь в коридор открыта"
+    },
+    {
+      "code": "important_hidden",
+      "sampleMessage": "важный персонаж «Марк» не виден в кадре",
+      "count": 19,
+      "lastSeenAt": "2026-12-25T21:09:53.861Z",
+      "lastPartTitle": "Тень у приоткрытой двери"
+    },
+    {
+      "code": "lighting_mismatch",
+      "sampleMessage": "свет не соответствует «tragedy»",
+      "count": 8,
+      "lastSeenAt": "2026-12-25T21:10:11.254Z",
+      "lastPartTitle": "Проверка полок"
+    },
+    {
+      "code": "framing",
+      "sampleMessage": "низкая оценка кадра (48%) — Марк виден на 75%, цель 85%",
+      "count": 7,
+      "lastSeenAt": "2026-12-25T21:09:49.855Z",
+      "lastPartTitle": "Починка светом и ключом"
+    },
+    {
+      "code": "important_occluded",
+      "sampleMessage": "«Буханка хлеба» (bread_01) заслонён (oldman)",
+      "count": 3,
+      "lastSeenAt": "2026-12-25T21:09:38.790Z",
+      "lastPartTitle": "Холодный рассвет в столовой"
+    },
+    {
+      "code": "tone_conflict",
+      "sampleMessage": "Смех/улыбка в трагичный момент (mark: joy)",
+      "count": 2,
+      "lastSeenAt": "2026-12-25T21:09:28.947Z",
+      "lastPartTitle": "Тест 2: Трагедия со смехом (конфликт тона)"
+    },
+    {
+      "code": "drama_underplayed",
+      "sampleMessage": "драма 0.8 не поддержана камерой (нужен более крупный план (close_up/medium))",
+      "count": 1,
+      "lastSeenAt": "2026-12-25T21:09:57.280Z",
+      "lastPartTitle": "Бегство голодной девочки"
+    }
+  ]
+}

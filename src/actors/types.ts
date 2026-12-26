@@ -121,6 +121,8 @@ export interface MinecraftActor {
   ) => void;
   setArmModel: (model: SkinArmModel) => void;
   setExpression: (expr: FaceExpression, talkOpen?: boolean) => void;
+  /** Transient eye-blink overlay without altering activeExpression metadata */
+  setBlinkClosed?: (closed: boolean) => void;
   setLightTint: (r: number, g: number, b: number) => void;
   resetPose: (spawnX: number, spawnY: number, spawnZ: number, rotationY: number) => void;
   dispose: () => void;

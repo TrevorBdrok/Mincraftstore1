@@ -225,7 +225,7 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
         score: Number(score.toFixed(2)),
       });
       if (!visible) {
-        const anchor = passport ? findBestCameraAnchor(passport, undefined, ['medium', 'wide'], id) : null;
+        const anchor = passport ? findBestCameraAnchor(passport, undefined, ['medium', 'wide'], id, true) : null;
         issues.push({
           code: 'important_hidden',
           severity: 'error',
@@ -244,11 +244,18 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
     const wProp = props.get(id);
     if (!pObj && !wProp) continue;
 
+    const HERO_KINDS = new Set(['food', 'weapon', 'tool']);
+    const FURNITURE_KINDS = new Set(['table', 'chair_sit', 'chair_eat', 'bed', 'shelf', 'window', 'decor']);
+    const isHero = !pObj || HERO_KINDS.has(pObj.kind) || pObj.defaultImportance >= 0.8;
+    const isFixtureLamp = Boolean(pObj && pObj.kind === 'lamp' && !isHero);
+    const isFurniture = Boolean(pObj && FURNITURE_KINDS.has(pObj.kind) && !isHero);
+
     let minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
     let label = id;
     let importance = 0.9;
     let occluded = false;
     let blockedBy: string | undefined;
+    let occludedByActor = false;
 
     if (pObj) {
       const aabb = getObjectAabb(pObj);
@@ -260,6 +267,7 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
       if (!visRes.visible) {
         occluded = true;
         blockedBy = visRes.blockedBy;
+        occludedByActor = Boolean(visRes.byActor);
       }
     } else if (wProp) {
       const pos = wProp.homePosition;
@@ -268,9 +276,20 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
       minZ = pos.z - 0.24; maxZ = pos.z + 0.24;
     }
 
+    const blockedByFurniture =
+      Boolean(blockedBy && passport && getObjectById(passport, blockedBy)) &&
+      (() => {
+        const blocker = passport && blockedBy ? getObjectById(passport, blockedBy) : undefined;
+        return Boolean(blocker && FURNITURE_KINDS.has(blocker.kind));
+      })();
+
+    // Seated actors or their own chairs naturally overlap background tables/chairs
+    const isBenignFurnitureOcclusion = isFurniture && occluded && (occludedByActor || blockedByFurniture);
+    const effectiveOccluded = isBenignFurnitureOcclusion ? false : occluded;
+
     const proj = projectBoxAreaPct(cam, minX, minY, minZ, maxX, maxY, maxZ);
-    const tiny = proj.visible && proj.areaPct < 0.004;
-    const score = !proj.visible ? 0 : occluded ? 0.15 : tiny ? 0.55 : clamp01(0.45 + proj.clipped * 0.55);
+    const tiny = proj.visible && !isFixtureLamp && proj.areaPct < 0.004;
+    const score = !proj.visible ? 0 : effectiveOccluded ? 0.15 : tiny ? 0.55 : clamp01(0.45 + proj.clipped * 0.55);
     importantObjects.push({
       id,
       label,
@@ -278,28 +297,30 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
       importance,
       visible: proj.visible,
       screenAreaPct: Number((proj.areaPct * 100).toFixed(2)),
-      occluded,
-      blockedBy,
+      occluded: effectiveOccluded,
+      blockedBy: effectiveOccluded ? blockedBy : undefined,
       tiny,
       score: Number(score.toFixed(2)),
     });
 
     if (!proj.visible) {
-      const anchor = passport ? findBestCameraAnchor(passport, undefined, ['table_close', 'medium', 'wide'], id) : null;
+      const anchor = passport ? findBestCameraAnchor(passport, undefined, ['table_close', 'medium', 'wide'], id, true) : null;
       issues.push({
         code: 'important_hidden',
-        severity: 'error',
+        severity: isHero ? 'error' : 'warn',
         stepIndex,
         timeSec,
-        message: `шаг ${stepIndex}: важный предмет «${label}» (${id}) не виден`,
+        message: isHero
+          ? `шаг ${stepIndex}: важный предмет «${label}» (${id}) не виден`
+          : `шаг ${stepIndex}: объект сцены «${label}» (${id}) вне кадра`,
         fixHint: anchor ? `Поставьте камеру в якорь ${anchor.id}` : `Перенаправьте камеру на «${id}»`,
         anchorId: anchor?.id,
       });
-    } else if (occluded) {
-      const anchor = passport ? findBestCameraAnchor(passport, undefined, ['table_close', 'corner', 'medium'], id) : null;
+    } else if (effectiveOccluded) {
+      const anchor = passport ? findBestCameraAnchor(passport, undefined, ['table_close', 'corner', 'medium'], id, true) : null;
       issues.push({
         code: 'important_occluded',
-        severity: 'error',
+        severity: isHero ? 'error' : 'warn',
         stepIndex,
         timeSec,
         message: `шаг ${stepIndex}: «${label}» (${id}) заслонён (${blockedBy || 'препятствие'})`,
@@ -307,7 +328,7 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
         anchorId: anchor?.id,
       });
     } else if (tiny) {
-      const anchor = passport ? findBestCameraAnchor(passport, undefined, ['table_close', 'close_up'], id) : null;
+      const anchor = passport ? findBestCameraAnchor(passport, undefined, ['table_close', 'close_up'], id, true) : null;
       issues.push({
         code: 'important_tiny',
         severity: 'warn',

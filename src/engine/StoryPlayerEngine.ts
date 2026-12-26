@@ -33,6 +33,7 @@ import type {
 import { cameraWeightsStore } from '../camera-director/weightsStore';
 import { evaluateDirectionForFrame } from '../camera-director/directionEval';
 import { directionRulesStore } from '../camera-director/directionRulesStore';
+import { applyMoodToLightSample, getMoodLightProfile } from '../camera-director/moodLighting';
 import {
   buildDirectorReviewFromCameraReport,
   runDirectorAutoFixLoop,
@@ -221,6 +222,8 @@ export class StoryPlayerEngine {
     mood: 'calm',
     shot: undefined,
   };
+  private baseFogColor = new THREE.Color(0x050609);
+  private moodFogScratch = new THREE.Color();
   private offlineRecordingActive = false;
 
   constructor(
@@ -273,6 +276,9 @@ export class StoryPlayerEngine {
     this.scene = new THREE.Scene();
     this.currentPack = createBuiltInTexturePack('classic');
     this.world = buildWorld(this.currentMap, this.currentPack, this.scene, this.isSoftwareGl);
+    if (this.scene.fog instanceof THREE.Fog) {
+      this.baseFogColor.copy(this.scene.fog.color);
+    }
     this.callbacks.onWorldWarnings(this.world.warnings);
 
     this.cameraCtrl = new StoryCameraController(width / height, this.world.bounds);
@@ -892,6 +898,9 @@ export class StoryPlayerEngine {
     this.world.dispose();
 
     this.world = buildWorld(mapData, this.currentPack, this.scene, this.isSoftwareGl);
+    if (this.scene.fog instanceof THREE.Fog) {
+      this.baseFogColor.copy(this.scene.fog.color);
+    }
     this.cameraCtrl.configureRoom(this.world.bounds, this.world.defaultWideCamera);
     this.rebuildFloorGrid();
     if (mapData.id === 'showcase_room') {
@@ -1376,7 +1385,8 @@ export class StoryPlayerEngine {
       const lightPos = primaryActorRef
         ? [primaryActorRef.root.position.x, primaryActorRef.root.position.y + 1.35, primaryActorRef.root.position.z]
         : [(this.world.bounds.minX + this.world.bounds.maxX) * 0.5, 1.5, (this.world.bounds.minZ + this.world.bounds.maxZ) * 0.5];
-      const lightSample = this.world.sampleLightAt(lightPos[0], lightPos[1], lightPos[2]);
+      const rawLightSample = this.world.sampleLightAt(lightPos[0], lightPos[1], lightPos[2]);
+      const lightSample = applyMoodToLightSample(rawLightSample, moodAtMid);
       const passport = passportStore.get(this.currentMap.id);
 
       // Re-evaluate midTime pose right before calling direction eval so actor positions match midTime
@@ -1406,7 +1416,10 @@ export class StoryPlayerEngine {
       } else if (direction.toneConflicts.length > 0) {
         baseAvg *= 0.88;
       }
-      if (direction.importantObjects.some((o) => !o.visible || o.occluded)) {
+      const hasBlockingObjectError = direction.issues.some(
+        (iss) => iss.severity === 'error' && (iss.code === 'important_hidden' || iss.code === 'important_occluded')
+      );
+      if (hasBlockingObjectError) {
         baseAvg *= 0.68;
       }
       if (!direction.lighting.ok) {
@@ -2057,6 +2070,9 @@ export class StoryPlayerEngine {
     if (activeScene && activeScene.timeOfDay !== this.lastAppliedTimeOfDay) {
       this.lastAppliedTimeOfDay = activeScene.timeOfDay;
       this.world.updateTimeOfDay(activeScene.timeOfDay);
+      if (this.scene.fog instanceof THREE.Fog) {
+        this.baseFogColor.copy(this.scene.fog.color);
+      }
     }
 
     this.resetWorldAndActors();
@@ -2126,34 +2142,84 @@ export class StoryPlayerEngine {
     }
     this.disposeUnusedDataItems();
 
+    // Resolve active cue early so mood-driven lighting, fog, and auto-gaze match the shot
+    let activeCue = this.timeline.cameraCues[0];
+    for (const cue of this.timeline.cameraCues) {
+      if (cue.startTime <= timeSec) {
+        activeCue = cue;
+      } else {
+        break;
+      }
+    }
+    const activeActionsNow = this.timeline.actions.filter(
+      (a) => timeSec >= a.startTime - 0.01 && timeSec <= a.startTime + Math.max(0.1, a.duration) + 0.01
+    );
+    const activeMood: MomentMood =
+      activeCue?.mood ??
+      activeCue?.command.mood ??
+      activeActionsNow.find((a) => a.mood)?.mood ??
+      'calm';
+    const moodProfile = getMoodLightProfile(activeMood);
+
     const idleDef = ANIMATIONS.idle;
-    if (idleDef) {
-      for (const actor of this.actors.values()) {
-        const hasActiveMove = this.timeline.actions.some(
-          (a) =>
-            a.actor === actor.id &&
-            a.action !== 'expression' &&
-            a.action !== 'sound_cue' &&
-            a.action !== 'door' &&
-            a.action !== 'light_shift' &&
-            timeSec >= a.startTime &&
-            timeSec <= a.startTime + a.duration
-        );
-        if (!hasActiveMove) {
-          idleDef.apply(actor, 0.5, timeSec, 2.0, undefined, ctx);
-        }
+    const hashActorSeed = (id: string) => {
+      let h = 0;
+      for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 997;
+      return h;
+    };
+
+    for (const actor of this.actors.values()) {
+      const seed = hashActorSeed(actor.id);
+      const actorActions = activeActionsNow.filter((a) => a.actor === actor.id);
+      const hasActiveMove = actorActions.some(
+        (a) =>
+          a.action !== 'expression' &&
+          a.action !== 'sound_cue' &&
+          a.action !== 'door' &&
+          a.action !== 'light_shift' &&
+          timeSec >= a.startTime &&
+          timeSec <= a.startTime + a.duration
+      );
+      const isLocomotingOrFullEmote = actorActions.some((a) =>
+        ['walk', 'run', 'sleep', 'lie', 'emote', 'collapse', 'jump'].includes(a.action)
+      );
+      const isSleepingOrLying = actorActions.some((a) => ['sleep', 'lie', 'collapse'].includes(a.action));
+
+      if (!hasActiveMove && idleDef) {
+        idleDef.apply(actor, 0.5, timeSec, 2.0, undefined, ctx);
+      } else if (!isLocomotingOrFullEmote) {
+        // Subtle continuous chest/head breathing for seated or reacting actors
+        const breath = Math.sin(timeSec * 2.1 + seed * 0.13);
+        actor.bodyPivot.position.y += breath * 0.0055;
+        actor.headPivot.rotation.x += breath * 0.01;
+      }
+
+      // Deterministic natural blinking (non-destructive: never overwrites actor.activeExpression)
+      const shouldSkipBlink = isSleepingOrLying || actor.activeExpression === 'sleepy';
+      if (shouldSkipBlink) {
+        actor.setBlinkClosed?.(false);
+      } else {
+        const period = 3.6 + (seed % 7) * 0.27;
+        const phase = (timeSec + (seed % 19) * 0.31) % period;
+        actor.setBlinkClosed?.(phase >= period - 0.13);
       }
     }
 
-    // Update voxel lighting flicker & tint actors AND items (min 35% item brightness!)
+    // Update voxel lighting flicker, apply mood tint to fog/actors/items (min 35% item brightness)
     this.world.updateAtmosphere(timeSec);
+    if (this.scene.fog instanceof THREE.Fog) {
+      this.moodFogScratch.setHex(moodProfile.fogHex);
+      this.scene.fog.color.copy(this.baseFogColor).lerp(this.moodFogScratch, moodProfile.fogMix);
+    }
+
     let maxBlink = 0;
     for (const actor of this.actors.values()) {
-      const s = this.world.sampleLightAt(actor.root.position.x, actor.root.position.y + 1.0, actor.root.position.z);
+      const rawS = this.world.sampleLightAt(actor.root.position.x, actor.root.position.y + 1.0, actor.root.position.z);
+      const s = applyMoodToLightSample(rawS, activeMood);
       actor.setLightTint(s.r, s.g, s.b);
       if (actor.blinkAlpha > maxBlink) maxBlink = actor.blinkAlpha;
 
-      // Apply min-35% light tint to every item in this actor's slots
+      // Apply min-35% mood-tinted light to every item in this actor's slots
       for (const slotId of CHARACTER_SLOT_IDS) {
         const entry = actor.slotState[slotId];
         if (!entry) continue;
@@ -2167,14 +2233,15 @@ export class StoryPlayerEngine {
       }
     }
 
-    // Apply min-35% light tint to world mug / surface items too
+    // Apply min-35% mood-tinted light to world mug / surface items too
     const worldMug = this.world.props.get('mug');
     if (worldMug && worldMug.mesh.parent === this.world.group) {
-      const ms = this.world.sampleLightAt(
+      const rawMs = this.world.sampleLightAt(
         worldMug.mesh.position.x,
         worldMug.mesh.position.y + 0.1,
         worldMug.mesh.position.z
       );
+      const ms = applyMoodToLightSample(rawMs, activeMood);
       applyPropLightTint(worldMug.mesh, ms.r, ms.g, ms.b);
     }
 
@@ -2188,14 +2255,6 @@ export class StoryPlayerEngine {
       this.actorOutline.visible = primary !== null;
     }
 
-    let activeCue = this.timeline.cameraCues[0];
-    for (const cue of this.timeline.cameraCues) {
-      if (cue.startTime <= timeSec) {
-        activeCue = cue;
-      } else {
-        break;
-      }
-    }
     if (activeCue) {
       let effectiveCmd = activeCue.command;
       if (effectiveCmd.mode === 'auto') {
@@ -2230,6 +2289,79 @@ export class StoryPlayerEngine {
       snapCamera,
       cueElapsedSec
     );
+
+    // Soft deterministic auto-gaze: look gently toward nearest other actor & avoid dead-on camera stare
+    const visibleActors = Array.from(this.actors.values()).filter((a) => a.root.visible);
+    const camPos = this.cameraCtrl.camera.position;
+    const normAngle = (rad: number) => {
+      let a = rad;
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a < -Math.PI) a += Math.PI * 2;
+      return a;
+    };
+    const clampYaw = (v: number, lim: number) => Math.max(-lim, Math.min(lim, v));
+
+    for (const actor of visibleActors) {
+      const hasExplicitGazeOrEmote = activeActionsNow.some(
+        (a) =>
+          a.actor === actor.id &&
+          ['look_at', 'turn_to', 'emote', 'sleep', 'lie', 'collapse'].includes(a.action)
+      );
+      if (hasExplicitGazeOrEmote) continue;
+
+      const bodyYaw = actor.root.rotation.y + actor.bodyPivot.rotation.y;
+      let targetYawOffset = actor.headPivot.rotation.y;
+
+      // Nearest active other actor within 8m
+      let nearest: MinecraftActor | null = null;
+      let bestDist = 8.0;
+      for (const other of visibleActors) {
+        if (other.id === actor.id) continue;
+        const d = Math.hypot(
+          other.root.position.x - actor.root.position.x,
+          other.root.position.z - actor.root.position.z
+        );
+        if (d > 0.25 && d < bestDist) {
+          bestDist = d;
+          nearest = other;
+        }
+      }
+
+      if (nearest) {
+        const dx = nearest.root.position.x - actor.root.position.x;
+        const dz = nearest.root.position.z - actor.root.position.z;
+        const desiredWorldYaw = Math.atan2(dx, dz);
+        const rel = clampYaw(normAngle(desiredWorldYaw - bodyYaw), 0.52);
+        targetYawOffset = targetYawOffset * 0.45 + rel * 0.55;
+      }
+
+      // Avoid dead-on stare directly into the camera lens (< ~19.5°)
+      const cdx = camPos.x - actor.root.position.x;
+      const cdz = camPos.z - actor.root.position.z;
+      if (Math.hypot(cdx, cdz) > 0.5) {
+        const camWorldYaw = Math.atan2(cdx, cdz);
+        const headWorldYaw = bodyYaw + targetYawOffset;
+        const diffToCam = normAngle(headWorldYaw - camWorldYaw);
+        if (Math.abs(diffToCam) < 0.34) {
+          const avertSign =
+            nearest
+              ? Math.sign(
+                  normAngle(
+                    Math.atan2(
+                      nearest.root.position.x - actor.root.position.x,
+                      nearest.root.position.z - actor.root.position.z
+                    ) - camWorldYaw
+                  )
+                ) || 1
+              : hashActorSeed(actor.id) % 2 === 0
+                ? 1
+                : -1;
+          targetYawOffset = clampYaw(normAngle(camWorldYaw + avertSign * 0.42 - bodyYaw), 0.62);
+        }
+      }
+
+      actor.headPivot.rotation.y = clampYaw(targetYawOffset, 0.62);
+    }
   }
 
   private renderFrameToCanvases(): void {
