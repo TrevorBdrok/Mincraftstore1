@@ -130,7 +130,9 @@ export interface PassportValidationIssue {
     | 'object_overlap'
     | 'anchor_inside_block'
     | 'anchor_out_of_bounds'
-    | 'anchor_occluded';
+    | 'anchor_occluded'
+    | 'room_not_enclosed'
+    | 'anchor_looks_outside';
   severity: 'error' | 'warn';
   objectId?: string;
   anchorId?: string;

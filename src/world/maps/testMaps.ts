@@ -181,10 +181,55 @@ function buildWindowLampRoom(): RoomMapData {
   };
 }
 
+/**
+ * Defect-test room: intentionally missing north wall (z = -0.5) so ID-pass must detect black void.
+ */
+function buildVoidTestRoom(): RoomMapData {
+  const blocks: BlockData[] = [];
+  for (let x = 0; x <= 6; x++) {
+    for (let z = 0; z <= 5; z++) {
+      blocks.push({ type: 'stone', x, y: -0.5, z });
+      blocks.push({ type: 'ceiling_tile', x, y: 3.5, z });
+    }
+  }
+  for (let x = 0; x <= 6; x++) {
+    for (let y = 0; y < 3; y++) {
+      // North wall (z = -0.5) intentionally omitted!
+      blocks.push({ type: 'stone_brick', x, y: y + 0.5, z: 5.5 });
+    }
+  }
+  for (let z = 0; z <= 5; z++) {
+    for (let y = 0; y < 3; y++) {
+      blocks.push({ type: 'stone_brick', x: -0.5, y: y + 0.5, z });
+      blocks.push({ type: 'stone_brick', x: 6.5, y: y + 0.5, z });
+    }
+  }
+  blocks.push({ type: 'cool_lamp', x: 3.0, y: 2.9, z: 2.5, id: 'lamp', lightLevel: 13, lightColor: 'cool', flicker: 'none' });
+  return {
+    id: 'void_test_room',
+    name: 'Тест дыры в стене (void)',
+    bounds: { minX: 0.5, maxX: 5.5, minY: 0.55, maxY: 2.75, minZ: 0.5, maxZ: 4.5 },
+    spawnPoint: { x: 3.0, y: 0, z: 2.6, rotationY: Math.PI },
+    chairTarget: { x: 3.0, seatY: 0.5, z: 2.6, facingRotationY: Math.PI },
+    defaultWideCamera: {
+      position: { x: 3.0, y: 1.8, z: 4.2 },
+      lookAt: { x: 3.0, y: 1.3, z: 0.6 },
+    },
+    colliders: [
+      { id: 'wall_front', label: 'Южная стена', minX: -1, maxX: 7, minZ: 5.0, maxZ: 6.0, maxY: 3.0 },
+      { id: 'wall_left', label: 'Западная стена', minX: -1, maxX: 0.0, minZ: -1, maxZ: 6, maxY: 3.0 },
+      { id: 'wall_right', label: 'Восточная стена', minX: 6.0, maxX: 7.0, minZ: -1, maxZ: 6, maxY: 3.0 },
+    ],
+    hasOpenSky: false,
+    blocks,
+  };
+}
+
 export const STEP_ROOM = buildStepRoom();
 export const DARK_CORRIDOR = buildDarkCorridor();
 export const EMERGENCY_ROOM = buildEmergencyRoom();
 export const WINDOW_LAMP_ROOM = buildWindowLampRoom();
+export const VOID_TEST_ROOM = buildVoidTestRoom();
 
 export const BUILT_IN_MAPS: Record<string, RoomMapData> = {
   room_01: ROOM_01,
@@ -198,4 +243,5 @@ export const BUILT_IN_MAPS: Record<string, RoomMapData> = {
   station_workshop: STATION_WORKSHOP,
   station_balcony: STATION_BALCONY,
   director_test_room: DIRECTOR_TEST_ROOM_MAP,
+  void_test_room: VOID_TEST_ROOM,
 };

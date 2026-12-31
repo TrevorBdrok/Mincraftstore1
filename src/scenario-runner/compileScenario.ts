@@ -11,10 +11,12 @@ import type {
   ScenarioWarning,
   TimelineAction,
   TimelineCameraCue,
+  TimelineFxEvent,
   TimelineSceneCue,
   TimelineSoundCue,
   TimelineSubtitle,
 } from './types';
+import { DEFAULT_ACTING_GAIN } from '../animations/actingCurve';
 
 function normalizeCameraCommand(value: CameraStepValue, fallbackLookAt?: unknown): CameraCommand {
   if (typeof value === 'string') {
@@ -118,8 +120,13 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
   const actions: TimelineAction[] = [];
   const subtitles: TimelineSubtitle[] = [];
   const soundCues: TimelineSoundCue[] = [];
+  const fxEvents: TimelineFxEvent[] = [];
   const cameraCues: TimelineCameraCue[] = [];
   const actorSet = new Set<string>();
+  const scenarioActingGain =
+    typeof data.acting_gain === 'number' && Number.isFinite(data.acting_gain)
+      ? Math.max(0.5, Math.min(2.2, data.acting_gain))
+      : DEFAULT_ACTING_GAIN;
 
   let globalTime = 0;
   let globalStepIndex = 0;
@@ -268,6 +275,10 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
           args: step.args,
           startTime: stepStartAbs,
           duration: stepDuration,
+          actingGain:
+            typeof step.acting_gain === 'number' && Number.isFinite(step.acting_gain)
+              ? Math.max(0.5, Math.min(2.2, step.acting_gain))
+              : scenarioActingGain,
           important: stepImportant,
           mood: stepMood,
           drama: stepDrama,
@@ -276,17 +287,70 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
         actorSet.add(step.actor);
       }
 
-      // Handle placeholder sound cue marker
+      // Handle placeholder sound cue / sfx / music markers (exported in report.json)
       if (step.sound_cue) {
         if (typeof step.sound_cue === 'string') {
-          soundCues.push({ stepIndex: idx, id: step.sound_cue, time: stepStartAbs });
+          soundCues.push({ stepIndex: idx, kind: 'sound_cue', id: step.sound_cue, time: stepStartAbs });
         } else {
           soundCues.push({
             stepIndex: idx,
+            kind: 'sound_cue',
             id: step.sound_cue.id,
             label: step.sound_cue.label,
             volume: step.sound_cue.volume,
             time: stepStartAbs,
+          });
+        }
+      }
+      if (step.sfx) {
+        if (typeof step.sfx === 'string') {
+          soundCues.push({ stepIndex: idx, kind: 'sfx', id: step.sfx, time: stepStartAbs });
+        } else {
+          soundCues.push({
+            stepIndex: idx,
+            kind: 'sfx',
+            id: step.sfx.id,
+            label: step.sfx.label,
+            volume: step.sfx.volume,
+            time: stepStartAbs,
+          });
+        }
+      }
+      if (step.music) {
+        if (typeof step.music === 'string') {
+          soundCues.push({ stepIndex: idx, kind: 'music', id: step.music, time: stepStartAbs });
+        } else {
+          soundCues.push({
+            stepIndex: idx,
+            kind: 'music',
+            id: step.music.id,
+            label: step.music.label,
+            volume: step.music.volume,
+            time: stepStartAbs,
+          });
+        }
+      }
+
+      // Handle explicit cubic particle FX events
+      if (step.fx) {
+        const fxDur = Math.max(0.6, stepDuration || 1.5);
+        if (typeof step.fx === 'string') {
+          fxEvents.push({
+            stepIndex: idx,
+            kind: step.fx,
+            actor: step.actor,
+            startTime: stepStartAbs,
+            endTime: stepStartAbs + fxDur,
+          });
+        } else {
+          fxEvents.push({
+            stepIndex: idx,
+            kind: step.fx.kind,
+            actor: step.actor,
+            target: step.fx.target,
+            intensity: step.fx.intensity,
+            startTime: stepStartAbs,
+            endTime: stepStartAbs + fxDur,
           });
         }
       }
@@ -340,11 +404,13 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
     chapter: data.chapter,
     title: data.title || 'Без названия',
     duration: Math.max(globalTime, 0.1),
+    actingGain: scenarioActingGain,
     actorIds: Array.from(actorSet),
     scenes,
     actions,
     subtitles,
     soundCues,
+    fxEvents,
     cameraCues,
     warnings,
     initialActors: data.start_state?.actors,

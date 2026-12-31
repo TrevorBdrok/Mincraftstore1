@@ -4,7 +4,10 @@
   "part": 10,
   "act": 2,
   "title": "Пустой стол",
+  "durationSec": 30,
+  "acting_gain": 1.3,
   "silent": true,
+  "summary": "Марк подходит к столу и обнаруживает, что буханка пропала. Он резко отшатывается от неожиданности, затем Старик входит к столу — между ними повисает напряжение.",
   "start_state": {
     "map": "station_dining",
     "actors": {
@@ -98,151 +101,188 @@
       "timeOfDay": "dawn",
       "steps": [
         {
+          "t": 0,
           "actor": "mark",
           "action": "turn",
-          "duration": 2,
+          "duration": 3,
           "args": {
             "angle": 120
           },
           "mood": "tension",
           "drama": 0.4,
-          "important": [
-            "mark"
-          ],
+          "music": "suspense_pulse",
+          "sfx": "room_hum",
+          "important": ["mark"],
           "camera": {
             "mode": "static",
-            "x": 5.55,
-            "y": 1.8,
+            "x": 6.15,
+            "y": 1.98,
             "z": 5.15,
-            "look_at": [
-              3.2,
-              1.15,
-              2.8
-            ],
-            "fov": 50
+            "look_at": [4.35, 1.15, 2.75],
+            "fov": 58,
+            "shot": "wide",
+            "mood": "calm"
           }
         },
         {
+          "t": 3,
           "actor": "mark",
           "action": "walk_to",
-          "duration": 4,
+          "duration": 4.5,
           "args": {
             "x": 3.9,
             "z": 3.55
           },
           "mood": "tension",
           "drama": 0.5,
-          "important": [
-            "mark"
-          ]
+          "sfx": "footsteps_wood",
+          "fx": "dust",
+          "important": ["mark"],
+          "camera": {
+            "mode": "static",
+            "x": 6.85,
+            "y": 1.85,
+            "z": 1.05,
+            "look_at": [3.35, 1.15, 3.2],
+            "fov": 58,
+            "shot": "wide",
+            "mood": "tension"
+          }
         },
         {
+          "t": 7.5,
           "actor": "mark",
           "action": "look_at",
-          "duration": 3.5,
+          "duration": 4,
           "args": {
             "target": "desk"
           },
           "mood": "tension",
           "drama": 0.65,
-          "important": [
-            "mark"
-          ],
+          "sfx": "desk_creak",
+          "important": ["mark"],
           "camera": {
             "mode": "static",
-            "x": 4.05,
-            "y": 1.65,
-            "z": 4.4,
-            "look_at": [
-              3.95,
-              1.05,
-              2.35
-            ],
-            "fov": 44
+            "x": 2.95,
+            "y": 1.66,
+            "z": 1.05,
+            "look_at": [3.95, 1.24, 3.45],
+            "fov": 52,
+            "shot": "medium",
+            "mood": "reveal"
           }
         },
         {
+          "t": 11.5,
           "actor": "mark",
-          "action": "emote",
+          "action": "gesture",
           "duration": 4,
           "args": {
-            "id": "surprise_hop",
+            "type": "double_take",
             "expression": "scared"
           },
+          "acting_gain": 1.4,
           "mood": "fear",
-          "drama": 0.72,
-          "important": [
-            "mark"
-          ]
+          "drama": 0.78,
+          "sfx": "gasp_sharp",
+          "music": "sting_missing_bread",
+          "important": ["mark"],
+          "camera": {
+            "mode": "static",
+            "x": 5.15,
+            "y": 1.62,
+            "z": 1.15,
+            "look_at": [3.9, 1.28, 3.55],
+            "fov": 48,
+            "shot": "medium",
+            "mood": "reaction"
+          }
         },
         {
+          "t": 15.5,
           "actor": "mark",
           "action": "sound_cue",
-          "duration": 2,
+          "duration": 1.5,
           "args": {
             "tag": "sigh_soft"
           },
+          "sfx": "sigh_soft",
           "mood": "tension",
-          "drama": 0.6,
-          "important": [
-            "mark"
-          ]
+          "drama": 0.62,
+          "important": ["mark"]
         },
         {
+          "t": 17,
           "actor": "oldman",
           "action": "walk_to",
-          "duration": 4,
+          "duration": 4.5,
           "args": {
             "x": 5.6,
             "z": 3.3
           },
           "mood": "tension",
-          "drama": 0.55,
-          "important": [
-            "oldman",
-            "mark"
-          ],
+          "drama": 0.58,
+          "sfx": "footsteps_heavy",
+          "fx": "dust",
+          "important": ["oldman", "mark"],
           "camera": {
             "mode": "static",
-            "x": 6.15,
-            "y": 1.98,
-            "z": 5.1,
-            "look_at": [
-              4.2,
-              1.18,
-              3
-            ],
-            "fov": 56
+            "x": 6.45,
+            "y": 1.92,
+            "z": 5.05,
+            "look_at": [4.65, 1.24, 3.25],
+            "fov": 54,
+            "shot": "wide",
+            "mood": "tension"
           }
         },
         {
+          "t": 21.5,
           "actor": "oldman",
           "action": "look_at",
-          "duration": 4.5,
+          "duration": 4,
           "args": {
             "target": "desk"
           },
           "mood": "tension",
-          "drama": 0.6,
-          "important": [
-            "oldman",
-            "mark"
-          ]
+          "drama": 0.65,
+          "sfx": "floor_creak",
+          "important": ["oldman", "mark"],
+          "camera": {
+            "mode": "static",
+            "x": 3.45,
+            "y": 1.68,
+            "z": 0.95,
+            "look_at": [4.85, 1.26, 3.35],
+            "fov": 56,
+            "shot": "medium",
+            "mood": "tension"
+          }
         },
         {
+          "t": 25.5,
           "actor": "mark",
           "action": "emote",
-          "duration": 6,
+          "duration": 4.5,
           "args": {
             "id": "shrug",
             "expression": "angry"
           },
+          "acting_gain": 1.35,
+          "music": "tension_hold_out",
           "mood": "tension",
-          "drama": 0.65,
-          "important": [
-            "mark",
-            "oldman"
-          ]
+          "drama": 0.72,
+          "important": ["mark", "oldman"],
+          "camera": {
+            "mode": "static",
+            "x": 5.35,
+            "y": 1.68,
+            "z": 0.95,
+            "look_at": [4.5, 1.24, 3.4],
+            "fov": 56,
+            "shot": "medium",
+            "mood": "tension"
+          }
         }
       ]
     }

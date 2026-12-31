@@ -276,9 +276,9 @@ export function CameraDirectorPanel({
               onClick={() => void handleRunTests()}
               disabled={busy}
               className="px-2 py-1.5 rounded-sm bg-sky-900/60 hover:bg-sky-800/70 disabled:opacity-50 border border-sky-700/60 text-[11px] text-sky-200 inline-flex items-center gap-1 cursor-pointer"
-              title="Прогнать 3 тестовых сценария (трагедия, конфликт тона, заслонённый хлеб)"
+              title="Прогнать 6 тестовых сценариев (трагедия, конфликт тона, заслонённый хлеб, затылок, пустота, стол)"
             >
-              <span>3 теста</span>
+              <span>6 тестов</span>
             </button>
           )}
         </div>
@@ -520,10 +520,10 @@ export function CameraDirectorPanel({
 
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
-        {/* 3 Director test scenarios results */}
+        {/* Director test scenarios results */}
         {testResults && (
           <section className="p-2.5 rounded-md bg-[#101319] border border-sky-800/40 space-y-2">
-            <p className="text-xs font-medium text-sky-200">Результаты 3 тестов режиссёра</p>
+            <p className="text-xs font-medium text-sky-200">Результаты {testResults.length} тестов режиссёра</p>
             {testResults.map((t) => (
               <div
                 key={t.id}
@@ -609,7 +609,7 @@ export function CameraDirectorPanel({
         {/* Full director review report */}
         {!report || !review ? (
           <p className="text-xs text-[#8b95a7] text-center py-6">
-            Нажмите «Review» для полной режиссёрской оценки или «3 теста» для проверки тестовой сцены.
+            Нажмите «Review» для полной режиссёрской оценки или «6 тестов» для проверки дефектов.
           </p>
         ) : (
           <section className="space-y-2.5">

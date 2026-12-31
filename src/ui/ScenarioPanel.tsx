@@ -17,6 +17,8 @@ import { StoryStudioPanel } from './StoryStudioPanel';
 import { CameraDirectorPanel, type DirectorTestSummary } from './CameraDirectorPanel';
 import type { DirectorAutoFixResult } from '../camera-director/directorReview';
 import { EmotesPanel } from './EmotesPanel';
+import { ReferencesPanel } from './ReferencesPanel';
+import type { ReferenceFrameEntry, ReferenceLabel, ReferenceReason } from '../camera-director/referencesStore';
 import { ThreeLevelReportView } from './ThreeLevelReportView';
 import {
   buildThreeLevelReport,
@@ -28,11 +30,13 @@ import type {
   CameraOverlayOptions,
   StoryCameraReport,
 } from '../camera-director/types';
-import type { OfflineRenderProgress } from '../recorder/offlineRecorder';
+import type { OfflineRenderProgress, VideoQuality } from '../recorder/offlineRecorder';
+import type { ParallelRenderSnapshot } from '../recorder/parallelRenderer';
 
 export type RightPanelTab =
   | 'studio'
   | 'camera'
+  | 'references'
   | 'emotes'
   | 'tests'
   | 'showcase'
@@ -82,11 +86,19 @@ interface ScenarioPanelProps {
   onPlayStoryPart: (part: StoryPartFile) => void;
   onCheckStoryPartEngine: (part: StoryPartFile) => Promise<number>;
   onScoreStoryPartCamera: (part: StoryPartFile) => Promise<number>;
-  onRecordStoryPart: (part: StoryPartFile) => Promise<boolean>;
-  onRecordStoryPartsZip: (parts: StoryPartFile[], archiveBaseName: string) => Promise<boolean>;
+  onRecordStoryPart: (part: StoryPartFile, quality?: VideoQuality) => Promise<boolean>;
+  onRecordStoryPartsZip: (parts: StoryPartFile[], archiveBaseName: string, quality?: VideoQuality) => Promise<boolean>;
+  onRecordStoryPartsParallel?: (
+    parts: StoryPartFile[],
+    archiveBaseName: string,
+    concurrency: number,
+    quality: VideoQuality
+  ) => Promise<boolean>;
   onExportDiagnosticPartsZip: (parts: StoryPartFile[], archiveBaseName: string) => Promise<boolean>;
   onCancelOfflineRecord: () => void;
   offlineProgress: OfflineRenderProgress | null;
+  parallelProgress?: ParallelRenderSnapshot | null;
+  popupBlockedNotice?: boolean;
   onDiagnoseStoryPart: (part: StoryPartFile) => Promise<void>;
   cameraOverlay: CameraOverlayOptions;
   liveCameraEval: CameraFrameEvaluation | null;
@@ -97,6 +109,11 @@ interface ScenarioPanelProps {
   onAutoFixCurrent?: () => Promise<DirectorAutoFixResult | null>;
   onRunDirectorTests?: () => Promise<DirectorTestSummary[]>;
   onLoadDirectorTest?: (file: string) => Promise<void>;
+  onCaptureReference?: (
+    label: ReferenceLabel,
+    reason?: ReferenceReason,
+    note?: string
+  ) => Omit<ReferenceFrameEntry, 'id' | 'createdAt'> | null;
   onPlayEmote: (emoteId: string, mirror: boolean, speed?: number) => Promise<void> | void;
 }
 
@@ -175,9 +192,12 @@ export function ScenarioPanel({
   onScoreStoryPartCamera,
   onRecordStoryPart,
   onRecordStoryPartsZip,
+  onRecordStoryPartsParallel,
   onExportDiagnosticPartsZip,
   onCancelOfflineRecord,
   offlineProgress,
+  parallelProgress = null,
+  popupBlockedNotice = false,
   onDiagnoseStoryPart,
   cameraOverlay,
   liveCameraEval,
@@ -188,6 +208,7 @@ export function ScenarioPanel({
   onAutoFixCurrent,
   onRunDirectorTests,
   onLoadDirectorTest,
+  onCaptureReference,
   onPlayEmote,
 }: ScenarioPanelProps) {
   const issueCount = selfCheck.issues.length;
@@ -202,6 +223,7 @@ export function ScenarioPanel({
             [
               ['studio', 'Студия'],
               ['camera', 'Камера'],
+              ['references', 'Эталоны'],
               ['emotes', 'Эмоции'],
               ['tests', 'Тесты'],
               ['showcase', 'Витрина'],
@@ -245,9 +267,15 @@ export function ScenarioPanel({
           onScorePartCamera={onScoreStoryPartCamera}
           onRecordPart={onRecordStoryPart}
           onRecordPartsZip={onRecordStoryPartsZip}
+          onRecordPartsParallel={
+            onRecordStoryPartsParallel ??
+            (async (parts, base, _conc, qual) => onRecordStoryPartsZip(parts, base, qual))
+          }
           onExportDiagnosticPartsZip={onExportDiagnosticPartsZip}
           onCancelOfflineRecord={onCancelOfflineRecord}
           offlineProgress={offlineProgress}
+          parallelProgress={parallelProgress}
+          popupBlockedNotice={popupBlockedNotice}
           onDiagnosePart={onDiagnoseStoryPart}
           onNotice={onNotice}
         />
@@ -265,6 +293,14 @@ export function ScenarioPanel({
           onAutoFixCurrent={onAutoFixCurrent}
           onRunDirectorTests={onRunDirectorTests}
           onLoadDirectorTest={onLoadDirectorTest}
+          onNotice={onNotice}
+        />
+      )}
+
+      {/* Reference Frames Calibration Tab */}
+      {tab === 'references' && (
+        <ReferencesPanel
+          onCaptureReference={onCaptureReference}
           onNotice={onNotice}
         />
       )}

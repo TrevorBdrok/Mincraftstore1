@@ -5,6 +5,7 @@ import { findBestCameraAnchor, getObjectAabb, getObjectById, isObjectVisibleFrom
 import type { SceneActorMark, ScenePassport } from '../rooms/types';
 import type { SolidCollider, VoxelLightSample, WorldPropHandle } from '../world/types';
 import { directionRulesStore } from './directionRulesStore';
+import type { IdPassResult } from './idPass';
 import { pointToSegmentDistXZ } from './rayHelper';
 import type {
   CameraFrameEvaluation,
@@ -226,6 +227,13 @@ export interface DirectionEvalInput {
   lightSample: VoxelLightSample | null;
   allCandidatesOccluded?: boolean;
   occludedBlocker?: { objectId: string; blockedBy: string; byActor: boolean } | null;
+  idPass?: IdPassResult | null;
+  roomBounds?: { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number } | null;
+  hasOpenSky?: boolean;
+  /** Active non-idle action names occurring at midTime */
+  activeActionNames?: string[];
+  /** Whether this shot is the opening shot of a scene */
+  isSceneIntro?: boolean;
 }
 
 export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionEvaluation {
@@ -246,6 +254,11 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
     lightSample,
     allCandidatesOccluded = false,
     occludedBlocker = null,
+    idPass = null,
+    roomBounds = null,
+    hasOpenSky = false,
+    activeActionNames = [],
+    isSceneIntro = false,
   } = input;
 
   const rules = directionRulesStore.get();
@@ -265,11 +278,17 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
     const actor = actors.get(id);
     if (actor && actor.root.visible) {
       const box = frameEval.boxes.find((b) => b.id === id && b.kind === 'actor');
-      const areaPct = box ? Math.max(0, (Math.min(1, box.maxX) - Math.max(0, box.minX)) * (Math.min(1, box.maxY) - Math.max(0, box.minY))) : 0;
-      const occluded = Boolean(box?.occludedHead && box?.occludedChest);
-      const visible = Boolean(box?.inFront && box.visibility > 0.25);
+      const idm = idPass?.objects[id];
+      const areaPct = idm
+        ? idm.areaPct
+        : box
+          ? Math.max(0, (Math.min(1, box.maxX) - Math.max(0, box.minX)) * (Math.min(1, box.maxY) - Math.max(0, box.minY)))
+          : 0;
+      const occluded = idm ? idm.occludedFrac >= 0.35 : Boolean(box?.occludedHead && box?.occludedChest);
+      const visible = idm ? idm.areaPct > 0.004 : Boolean(box?.inFront && box.visibility > 0.25);
       const tiny = areaPct < 0.015;
-      const score = !visible ? 0 : occluded ? 0.25 : clamp01(box!.visibility * (tiny ? 0.7 : 1));
+      const visRatio = idm ? Math.max(0, 1 - idm.occludedFrac) : (box?.visibility ?? 0);
+      const score = !visible ? 0 : occluded ? 0.25 : clamp01(visRatio * (tiny ? 0.7 : 1));
       importantObjects.push({
         id,
         label: box?.label || id,
@@ -278,6 +297,7 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
         visible,
         screenAreaPct: Number((areaPct * 100).toFixed(1)),
         occluded,
+        blockedBy: occluded ? idm?.blockedBy : undefined,
         tiny,
         score: Number(score.toFixed(2)),
       });
@@ -290,6 +310,17 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
           timeSec,
           message: `шаг ${stepIndex}: важный персонаж «${box?.label || id}» не виден в кадре`,
           fixHint: anchor ? `Поставьте камеру в якорь «${anchor.id}» (${anchor.label})` : `Сдвиньте камеру, чтобы включить «${id}»`,
+          anchorId: anchor?.id,
+        });
+      } else if (occluded && idm && idm.occludedFrac >= 0.35) {
+        const anchor = passport ? findBestCameraAnchor(passport, undefined, ['medium', 'corner', 'wide'], id, true) : null;
+        issues.push({
+          code: 'important_occluded',
+          severity: 'error',
+          stepIndex,
+          timeSec,
+          message: `шаг ${stepIndex}: «${box?.label || id}» закрыт на ${Math.round(idm.occludedFrac * 100)}% (${idm.blockedBy || 'препятствие'})`,
+          fixHint: anchor ? `Поставьте камеру в якорь ${anchor.id}` : `Смените ракурс, чтобы открыть «${id}»`,
           anchorId: anchor?.id,
         });
       }
@@ -315,6 +346,7 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
     let occluded = false;
     let blockedBy: string | undefined;
     let occludedByActor = false;
+    const propIdm = idPass?.objects[id];
 
     if (pObj) {
       const aabb = getObjectAabb(pObj);
@@ -322,17 +354,30 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
       maxX = aabb.maxX; maxY = aabb.maxY; maxZ = aabb.maxZ;
       label = pObj.label || id;
       importance = pObj.defaultImportance;
-      const visRes = isObjectVisibleFromPoint(passport!, frameEval.cameraPos, id, colliders, allActors);
-      if (!visRes.visible) {
-        occluded = true;
-        blockedBy = visRes.blockedBy;
-        occludedByActor = Boolean(visRes.byActor);
+      if (propIdm) {
+        if (propIdm.occludedFrac >= 0.35) {
+          occluded = true;
+          blockedBy = propIdm.blockedBy;
+          occludedByActor = Boolean(propIdm.blockedByActor);
+        }
+      } else {
+        const visRes = isObjectVisibleFromPoint(passport!, frameEval.cameraPos, id, colliders, allActors);
+        if (!visRes.visible) {
+          occluded = true;
+          blockedBy = visRes.blockedBy;
+          occludedByActor = Boolean(visRes.byActor);
+        }
       }
     } else if (wProp) {
       const pos = wProp.homePosition;
       minX = pos.x - 0.24; maxX = pos.x + 0.24;
       minY = pos.y; maxY = pos.y + 0.28;
       minZ = pos.z - 0.24; maxZ = pos.z + 0.24;
+      if (propIdm && propIdm.occludedFrac >= 0.35) {
+        occluded = true;
+        blockedBy = propIdm.blockedBy;
+        occludedByActor = Boolean(propIdm.blockedByActor);
+      }
     }
 
     const blockedByFurniture =
@@ -347,15 +392,17 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
     const effectiveOccluded = isBenignFurnitureOcclusion ? false : occluded;
 
     const proj = projectBoxAreaPct(cam, minX, minY, minZ, maxX, maxY, maxZ);
-    const tiny = proj.visible && proj.areaPct < 0.004;
-    const score = !proj.visible ? 0 : effectiveOccluded ? 0.15 : tiny ? 0.55 : clamp01(0.45 + proj.clipped * 0.55);
+    const idAreaPct = propIdm ? propIdm.areaPct : proj.areaPct;
+    const isVisible = propIdm ? (propIdm.areaPct > 0.001 || (propIdm.unoccludedAreaPct > 0.003 && occluded)) : proj.visible;
+    const tiny = isVisible && !effectiveOccluded && idAreaPct < 0.004;
+    const score = !isVisible ? 0 : effectiveOccluded ? 0.15 : tiny ? 0.55 : clamp01(0.45 + (propIdm ? 1 - propIdm.occludedFrac : proj.clipped) * 0.55);
     importantObjects.push({
       id,
       label,
       kind: 'prop',
       importance,
-      visible: proj.visible,
-      screenAreaPct: Number((proj.areaPct * 100).toFixed(2)),
+      visible: isVisible,
+      screenAreaPct: Number((idAreaPct * 100).toFixed(2)),
       occluded: effectiveOccluded,
       blockedBy: effectiveOccluded ? blockedBy : undefined,
       tiny,
@@ -474,6 +521,181 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
     }
   }
 
+  // 1b. Pixel-exact ID-pass checks (void, luminance, single object too large, table blocked by actor, back-of-head, foreground, head distance, reaction face visibility)
+  if (idPass) {
+    // Check black void / missing wall (> 3% of frame)
+    if (idPass.mainStats.voidPct > 0.03) {
+      issues.push({
+        code: 'void_detected',
+        severity: 'error',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: в кадре пустота/дыра за стеной (${(idPass.mainStats.voidPct * 100).toFixed(1)}% > 3%)`,
+        fixHint: 'Закройте стены/потолок комнаты или разверните камеру внутрь',
+      });
+    }
+
+    // Check dark frame warning
+    if (idPass.mainStats.meanLuminance < 0.14) {
+      issues.push({
+        code: 'too_dark',
+        severity: 'warn',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: кадр слишком тёмный (яркость ${(idPass.mainStats.meanLuminance * 100).toFixed(0)}%)`,
+        fixHint: 'Добавьте источник света или поднимите яркость лампы',
+      });
+    }
+
+    // Single object > 40% of frame (warn unless intentional primary close_up)
+    const primaryActorIdForSize = frameEval.boxes.find((b) => b.isPrimary && b.kind === 'actor')?.id;
+    const isPrimaryCloseUp =
+      (frameEval.requestedShot === 'close_up' || cameraMode === 'close_up' || cameraMode === 'reaction') &&
+      idPass.mainStats.maxSingleObjectId === primaryActorIdForSize;
+    if (idPass.mainStats.maxSingleObjectPct > 0.4 && !isPrimaryCloseUp) {
+      issues.push({
+        code: 'object_too_large',
+        severity: 'warn',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: «${idPass.mainStats.maxSingleObjectId}» занимает ${(idPass.mainStats.maxSingleObjectPct * 100).toFixed(0)}% кадра (> 40%)`,
+        fixHint: 'Отодвиньте камеру назад или выберите план wide/medium',
+      });
+    }
+
+    // Explicit key desk/table occlusion by an actor even if desk is NOT listed in important[]
+    for (const keyPropId of ['desk', 'table_01', 'bread', 'bread_01']) {
+      if (importantIds.includes(keyPropId)) continue;
+      const kp = idPass.objects[keyPropId];
+      if (kp && kp.blockedByActor && kp.blockedBy && kp.occludedFrac >= 0.30 && kp.unoccludedAreaPct >= 0.015) {
+        const blockerName = actorLabelRu(kp.blockedBy);
+        const anchor = passport ? findBestCameraAnchor(passport, undefined, ['table_close', 'corner', 'wide'], keyPropId, true) : null;
+        issues.push({
+          code: 'important_occluded',
+          severity: 'error',
+          stepIndex,
+          timeSec,
+          message: `шаг ${stepIndex}: ${blockerName} закрывает «${keyPropId}» на ${Math.round(kp.occludedFrac * 100)}%`,
+          fixHint: anchor ? `Переставьте камеру в якорь ${anchor.id} или сдвиньте ${blockerName}` : `Сдвиньте ${blockerName} или смените ракурс`,
+          anchorId: anchor?.id,
+        });
+      }
+    }
+
+    // Forbid back/back-of-head of ANY actor > 30% of frame for > 1.0s
+    if (idPass.largestBackActorId && idPass.largestBackActorAreaPct > 0.30 && durationSec > 1.0) {
+      const aName = actorLabelRu(idPass.largestBackActorId);
+      const anchor = passport ? findBestCameraAnchor(passport, undefined, ['medium', 'wide'], undefined, false) : null;
+      issues.push({
+        code: 'back_too_large',
+        severity: 'error',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: спина/затылок «${aName}» занимает ${(idPass.largestBackActorAreaPct * 100).toFixed(0)}% кадра (> 30%, ${durationSec.toFixed(1)} с)`,
+        fixHint: anchor ? `Отодвиньте камеру в якорь ${anchor.id} или смените ракурс на 3/4/профиль` : 'Отодвиньте камеру назад и снимите в профиль или 3/4',
+        anchorId: anchor?.id,
+      });
+    }
+
+    // Over-shoulder foreground actor rules: <= 25% area, centroid in outer third (<=0.35 or >=0.65), not covering target face
+    if (cameraMode === 'over_shoulder' && idPass.foregroundActorId) {
+      const fgArea = idPass.foregroundActorAreaPct;
+      const fgX = idPass.foregroundActorCenterX;
+      const fgName = actorLabelRu(idPass.foregroundActorId);
+      if (fgArea > 0.25) {
+        issues.push({
+          code: 'foreground_violation',
+          severity: 'error',
+          stepIndex,
+          timeSec,
+          message: `шаг ${stepIndex}: передний план «${fgName}» в over_shoulder занимает ${(fgArea * 100).toFixed(0)}% (> 25%)`,
+          fixHint: 'Отодвиньте камеру минимум на 0.8 м от головы актёра переднего плана',
+        });
+      } else if (fgX > 0.35 && fgX < 0.65) {
+        issues.push({
+          code: 'foreground_violation',
+          severity: 'warn',
+          stepIndex,
+          timeSec,
+          message: `шаг ${stepIndex}: передний план «${fgName}» не в крайней трети (x=${fgX.toFixed(2)})`,
+          fixHint: 'Сместите камеру вбок, чтобы плечо осталось в левой или правой трети',
+        });
+      }
+      // Check if foreground actor blocks primary target's face
+      const targetId = frameEval.boxes.find((b) => b.isPrimary && b.kind === 'actor')?.id;
+      if (targetId && targetId !== idPass.foregroundActorId) {
+        const tm = idPass.objects[targetId];
+        if (tm && tm.blockedBy === idPass.foregroundActorId && tm.headOccludedFrac > 0.25) {
+          issues.push({
+            code: 'foreground_violation',
+            severity: 'error',
+            stepIndex,
+            timeSec,
+            message: `шаг ${stepIndex}: передний план «${fgName}» закрывает лицо «${actorLabelRu(targetId)}»`,
+            fixHint: 'Сместите камеру вбок, чтобы открыть лицо собеседника',
+          });
+        }
+      }
+    }
+
+    // Reaction / close_up: target actor face visibility >= 70%
+    if (cameraMode === 'reaction' || cameraMode === 'close_up' || frameEval.requestedShot === 'close_up') {
+      const targetId = frameEval.boxes.find((b) => b.isPrimary && b.kind === 'actor')?.id;
+      const tm = targetId ? idPass.objects[targetId] : undefined;
+      if (targetId && (!tm || tm.headAreaPct <= 0.002 || 1 - tm.headOccludedFrac < 0.70)) {
+        const visPct = tm && tm.headAreaPct > 0.002 ? Math.round((1 - tm.headOccludedFrac) * 100) : 0;
+        issues.push({
+          code: 'reaction_face_hidden',
+          severity: 'error',
+          stepIndex,
+          timeSec,
+          message: `шаг ${stepIndex}: лицо «${actorLabelRu(targetId)}» в ${cameraMode || frameEval.requestedShot} видно на ${visPct}% (< 70%)`,
+          fixHint: 'Разверните камеру к лицу актёра (спереди или 3/4)',
+        });
+      }
+    }
+  }
+
+  // Min camera-to-any-actor-head distance >= 0.8 blocks
+  for (const actor of allActors) {
+    const s = actor.root.scale.y || 1;
+    const hd = Math.hypot(
+      frameEval.cameraPos[0] - actor.root.position.x,
+      frameEval.cameraPos[1] - (actor.root.position.y + 1.56 * s),
+      frameEval.cameraPos[2] - actor.root.position.z
+    );
+    if (hd < 0.8) {
+      issues.push({
+        code: 'too_close_to_head',
+        severity: 'error',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: камера слишком близко к голове «${actorLabelRu(actor.id)}» (${hd.toFixed(2)} м < 0.80 м)`,
+        fixHint: 'Отодвиньте камеру минимум на 0.8 м от головы каждого персонажа',
+      });
+    }
+  }
+
+  // Forbid camera looking outside closed room bounds
+  if (roomBounds && !hasOpenSky) {
+    const [lx, , lz] = frameEval.lookAt;
+    if (
+      lx < roomBounds.minX - 1.2 ||
+      lx > roomBounds.maxX + 1.2 ||
+      lz < roomBounds.minZ - 1.2 ||
+      lz > roomBounds.maxZ + 1.2
+    ) {
+      issues.push({
+        code: 'camera_looking_outside',
+        severity: 'error',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: камера направлена за пределы закрытой комнаты (${lx.toFixed(1)}, ${lz.toFixed(1)})`,
+        fixHint: 'Направьте lookAt внутрь границ комнаты',
+      });
+    }
+  }
+
   // Rule: shot duration cap (max 8s per direction-rules.json)
   const maxShotSec = rules.coverageRules?.maxShotDurationSec ?? 8;
   if (durationSec > maxShotSec + 0.1) {
@@ -485,6 +707,82 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
       message: `шаг ${stepIndex}: план длится ${durationSec.toFixed(1)} с (> ${maxShotSec} с)`,
       fixHint: 'Разбейте план покрытием: общий → средний → крупный → возврат',
     });
+  }
+
+  // Rule: rhythm & coverage rules (head height <= 60%, wide intro <= 4s, walk framing 20-35%, action readability >= 8%)
+  const rr = rules.rhythmRules;
+  if (rr) {
+    // Max head height in frame <= 60%
+    for (const box of frameEval.boxes) {
+      if (box.kind !== 'actor' || !box.inFront || !box.headVisible || box.visibility < 0.15) continue;
+      if (idPass && (idPass.objects[box.id]?.areaPct ?? 0) < 0.02) continue;
+      if (box.headHeightPct > rr.maxHeadHeightPct) {
+        issues.push({
+          code: 'head_too_tall',
+          severity: 'error',
+          stepIndex,
+          timeSec,
+          message: `шаг ${stepIndex}: голова «${box.label}» занимает ${Math.round(box.headHeightPct * 100)}% высоты кадра (> ${Math.round(rr.maxHeadHeightPct * 100)}%)`,
+          fixHint: 'Отодвиньте камеру назад (минимум 0.8 м от головы) или выберите средний план',
+        });
+      }
+    }
+
+    // Wide shot rule: only 2–4s at start of scene
+    if (frameEval.detectedShot === 'wide' && isSceneIntro && durationSec > rr.wideIntroMaxSec + 0.25) {
+      issues.push({
+        code: 'wide_intro_too_long',
+        severity: 'warn',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: общий план в начале сцены длится ${durationSec.toFixed(1)} с (> ${rr.wideIntroMaxSec} с)`,
+        fixHint: `Сократите общий план до 2–${rr.wideIntroMaxSec} с и перейдите на средний (3/4)`,
+      });
+    }
+
+    // Walk framing: actor height should be 20–35% of frame height
+    const isWalking = activeActionNames.includes('walk_to') || activeActionNames.includes('walk');
+    if (isWalking) {
+      const pBox = frameEval.boxes.find((b) => b.isPrimary && b.kind === 'actor') ?? frameEval.boxes.find((b) => b.kind === 'actor');
+      if (pBox && pBox.inFront) {
+        const heightPct = Math.max(0, Math.min(1, pBox.maxY) - Math.max(0, pBox.minY));
+        const [minH, maxH] = rr.walkActorHeightRangePct;
+        if (heightPct < minH - 0.04 || heightPct > maxH + 0.14) {
+          issues.push({
+            code: 'walk_framing',
+            severity: 'warn',
+            stepIndex,
+            timeSec,
+            message: `шаг ${stepIndex}: при ходьбе «${pBox.label}» занимает ${Math.round(heightPct * 100)}% высоты (норма ${Math.round(minH * 100)}–${Math.round(maxH * 100)}%)`,
+            fixHint: 'Поставьте камеру дальше/ближе, чтобы идущий персонаж занимал 20–35% высоты кадра',
+          });
+        }
+      }
+    }
+
+    // Action readability: during non-idle actions, acting actor/prop must occupy >= 8% of frame
+    const nonIdleActions = activeActionNames.filter(
+      (n) => !['idle', 'sound_cue', 'expression', 'door', 'light_shift'].includes(n)
+    );
+    if (nonIdleActions.length > 0 && idPass) {
+      const primaryActor = frameEval.boxes.find((b) => b.isPrimary && b.kind === 'actor')?.id;
+      const candidateIds = Array.from(new Set([...(primaryActor ? [primaryActor] : []), ...importantIds]));
+      let maxVisibleArea = 0;
+      for (const cid of candidateIds) {
+        const m = idPass.objects[cid];
+        if (m && m.areaPct > maxVisibleArea) maxVisibleArea = m.areaPct;
+      }
+      if (maxVisibleArea > 0 && maxVisibleArea < rr.minActionAreaPct) {
+        issues.push({
+          code: 'action_unreadable',
+          severity: 'warn',
+          stepIndex,
+          timeSec,
+          message: `шаг ${stepIndex}: действие (${nonIdleActions[0]}) мелкое — ${(maxVisibleArea * 100).toFixed(1)}% кадра (< ${Math.round(rr.minActionAreaPct * 100)}%)`,
+          fixHint: 'Укрупните план (переведите на medium/close_up), чтобы действие читалось',
+        });
+      }
+    }
   }
 
   // Rule: no foreground actor standing with back to camera blocking table/prop for > 2s without reason
@@ -762,5 +1060,6 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
     lighting,
     drama: dramaEval,
     issues,
+    idPass: idPass ?? undefined,
   };
 }

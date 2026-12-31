@@ -39,6 +39,17 @@ export interface CoverageRules {
   minShotDurationSec: number;
 }
 
+export interface RhythmRules {
+  beatDurationSec: [number, number];
+  minShotsPer30s: number;
+  maxShotsPer30s: number;
+  maxHeadHeightPct: number;
+  maxBackAreaPct: number;
+  wideIntroMaxSec: number;
+  walkActorHeightRangePct: [number, number];
+  minActionAreaPct: number;
+}
+
 export interface DirectionRulesConfig {
   version: number;
   description?: string;
@@ -52,6 +63,7 @@ export interface DirectionRulesConfig {
     preferredAngles: string[];
   };
   coverageRules: CoverageRules;
+  rhythmRules?: RhythmRules;
   cameraMotionByMood: Record<MomentMood, MoodCameraMotionRule>;
 }
 
@@ -101,10 +113,10 @@ export const DEFAULT_DIRECTION_RULES: DirectionRulesConfig = {
     tension: {
       label: 'Напряжение / осторожность',
       preferredShots: ['medium', 'close_up'],
-      preferredAngles: ['сзади', 'профиль', '3/4'],
+      preferredAngles: ['профиль', '3/4'],
       preferredHeight: 'eye_or_low',
-      preferredCameraMotion: ['over_shoulder', 'static', 'pan'],
-      note: 'Спина, профиль или из-за плеча',
+      preferredCameraMotion: ['static', 'pan', 'over_shoulder'],
+      note: 'Профиль или 3/4 с безопасным отступом, без затылка на полкадра',
     },
     reveal: {
       label: 'Раскрытие / находка',
@@ -190,6 +202,16 @@ export const DEFAULT_DIRECTION_RULES: DirectionRulesConfig = {
     maxShotDurationSec: 8,
     minShotDurationSec: 2,
   },
+  rhythmRules: {
+    beatDurationSec: [3, 6],
+    minShotsPer30s: 5,
+    maxShotsPer30s: 9,
+    maxHeadHeightPct: 0.6,
+    maxBackAreaPct: 0.3,
+    wideIntroMaxSec: 4,
+    walkActorHeightRangePct: [0.2, 0.35],
+    minActionAreaPct: 0.08,
+  },
   cameraMotionByMood: {
     calm: { defaultMotion: 'drift', driftAmount: 0.055, pushInSpeed: 0.08, pullOutSpeed: 0.14, panSpeed: 0.12 },
     warmth: { defaultMotion: 'drift', driftAmount: 0.05, pushInSpeed: 0.09, pullOutSpeed: 0.14, panSpeed: 0.12 },
@@ -248,6 +270,10 @@ class DirectionRulesStore {
                 ...DEFAULT_DIRECTION_RULES.coverageRules,
                 ...(parsed.coverageRules ?? {}),
               },
+              rhythmRules: {
+                ...DEFAULT_DIRECTION_RULES.rhythmRules!,
+                ...(parsed.rhythmRules ?? {}),
+              },
               cameraMotionByMood: {
                 ...DEFAULT_DIRECTION_RULES.cameraMotionByMood,
                 ...(parsed.cameraMotionByMood ?? {}),
@@ -290,6 +316,10 @@ class DirectionRulesStore {
         coverageRules: {
           ...DEFAULT_DIRECTION_RULES.coverageRules,
           ...(parsed.coverageRules ?? {}),
+        },
+        rhythmRules: {
+          ...DEFAULT_DIRECTION_RULES.rhythmRules!,
+          ...(parsed.rhythmRules ?? {}),
         },
         cameraMotionByMood: {
           ...DEFAULT_DIRECTION_RULES.cameraMotionByMood,

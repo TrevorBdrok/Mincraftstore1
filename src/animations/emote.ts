@@ -6,6 +6,7 @@ import {
 } from '../emotes/emoteSampler';
 import { emoteRegistry, type EmoteBone } from '../emotes';
 import type { FaceExpression, MinecraftActor } from '../actors/types';
+import { DEFAULT_ACTING_GAIN } from './actingCurve';
 import type { AnimationDefinition } from './types';
 
 function getBonePivot(actor: MinecraftActor, bone: EmoteBone) {
@@ -40,7 +41,7 @@ export const emoteAnimation: AnimationDefinition = {
     'Воспроизводит эмоцию из библиотеки / Emotecraft (с поддержкой speed, mirror, easing, loop и returnTick)',
   defaultDuration: 2.0,
   argsHint: '{ name: "bow1", speed?: 1.0, mirror?: false, loop?: boolean, expression?: string, weight?: number }',
-  apply(actor, progress, localTime, duration, args) {
+  apply(actor, progress, localTime, duration, args, ctx) {
     const emoteId =
       typeof args?.name === 'string' && args.name.trim().length > 0
         ? args.name.trim()
@@ -55,6 +56,11 @@ export const emoteAnimation: AnimationDefinition = {
     const mirror = Boolean(args?.mirror);
     const shouldLoop = typeof args?.loop === 'boolean' ? args.loop : Boolean(def.loop);
     const weight = typeof args?.weight === 'number' ? Math.max(0, Math.min(1, args.weight)) : 1.0;
+    const gainRaw =
+      typeof args?.acting_gain === 'number' && Number.isFinite(args.acting_gain)
+        ? args.acting_gain
+        : ctx?.actingGain ?? DEFAULT_ACTING_GAIN;
+    const actingGain = Math.max(0.7, Math.min(1.8, gainRaw));
 
     const scaledLocal = localTime * speed;
     const effectiveDur = Math.max(0.05, def.defaultDuration);
@@ -114,9 +120,11 @@ export const emoteAnimation: AnimationDefinition = {
 
       const pivot = getBonePivot(actor, bone);
       pivot.rotation.order = 'ZYX';
-      pivot.rotation.x = lerpNum(pivot.rotation.x, pose.x, weight);
-      pivot.rotation.y = lerpNum(pivot.rotation.y, pose.y, weight);
-      pivot.rotation.z = lerpNum(pivot.rotation.z, pose.z, weight);
+      // Scale upper-body expressive bones by actingGain without breaking lying/sitting legs
+      const boneScale = isLying || bone === 'rightLeg' || bone === 'leftLeg' ? 1.0 : Math.min(1.45, actingGain);
+      pivot.rotation.x = lerpNum(pivot.rotation.x, pose.x * boneScale, weight);
+      pivot.rotation.y = lerpNum(pivot.rotation.y, pose.y * boneScale, weight);
+      pivot.rotation.z = lerpNum(pivot.rotation.z, pose.z * boneScale, weight);
     }
 
     if (needsHipPivotComp) {

@@ -326,9 +326,13 @@ export function buildRoomFromCommands(spec: RoomBuildSpec): {
         }
       }
       for (let y = 0; y < 3; y++) {
-        blocks.push({ type: 'stone_brick', x: width + 2.5, y: y + 0.5, z: dz });
-        blocks.push({ type: 'stone_brick', x: width + 1.5, y: y + 0.5, z: dz - 1.5 });
-        blocks.push({ type: 'stone_brick', x: width + 1.5, y: y + 0.5, z: dz + 1.5 });
+        for (let cz = dz - 1; cz <= dz + 1; cz++) {
+          blocks.push({ type: 'stone_brick', x: width + 2.5, y: y + 0.5, z: cz });
+        }
+        for (let cx = width + 1; cx <= width + 2; cx++) {
+          blocks.push({ type: 'stone_brick', x: cx, y: y + 0.5, z: dz - 1.5 });
+          blocks.push({ type: 'stone_brick', x: cx, y: y + 0.5, z: dz + 1.5 });
+        }
       }
     }
   }

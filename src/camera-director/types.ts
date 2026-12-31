@@ -1,3 +1,5 @@
+import type { IdPassResult } from './idPass';
+
 export type MomentMood =
   | 'calm'
   | 'emotion'
@@ -129,7 +131,20 @@ export interface DirectorIssue {
     | 'framing'
     | 'shot_too_long'
     | 'blocking_mark_suggested'
-    | 'back_to_camera_blocking';
+    | 'back_to_camera_blocking'
+    | 'void_detected'
+    | 'too_dark'
+    | 'object_too_large'
+    | 'back_too_large'
+    | 'foreground_violation'
+    | 'too_close_to_head'
+    | 'reaction_face_hidden'
+    | 'camera_looking_outside'
+    | 'action_unreadable'
+    | 'head_too_tall'
+    | 'rhythm_violation'
+    | 'wide_intro_too_long'
+    | 'walk_framing';
   severity: 'error' | 'warn';
   stepIndex: number;
   timeSec: number;
@@ -151,6 +166,7 @@ export interface DirectionEvaluation {
   lighting: LightingMoodEval;
   drama: DramaEval;
   issues: DirectorIssue[];
+  idPass?: IdPassResult;
 }
 
 export interface ProjectedBox2D {
@@ -213,6 +229,7 @@ export interface CameraFrameEvaluation {
   symmetryAxisLabel: string | null;
   angleLabel: string;
   direction?: DirectionEvaluation;
+  idPass?: IdPassResult;
 }
 
 export interface CameraShotReportEntry {

@@ -46,6 +46,8 @@ import {
   type BodyDiagnosticsBundle,
   type BodySampleFrame,
 } from '../camera-director/bodyDiagnostics';
+import { frameIdPassAnalyzer } from '../camera-director/idPass';
+import type { ReferenceFrameEntry, ReferenceLabel, ReferenceReason } from '../camera-director/referencesStore';
 import { passportStore } from '../rooms/passportStore';
 import type { ScenePassport } from '../rooms/types';
 import { compileScenarioFromJson } from '../scenario-runner/compileScenario';
@@ -67,6 +69,7 @@ import {
 import {
   OFFLINE_HEIGHT,
   OFFLINE_WIDTH,
+  QUALITY_PRESETS,
   recordPartOffline,
   recordPartsCombinedToZip,
   triggerBlobDownload,
@@ -74,7 +77,10 @@ import {
   type OfflineRecordResult,
   type OfflineRenderProgress,
   type OfflineZipResult,
+  type VideoQuality,
 } from '../recorder/offlineRecorder';
+import { CubicParticleSystem, type CubicParticleEmitter } from '../world/cubicParticles';
+import { DEFAULT_ACTING_GAIN } from '../animations/actingCurve';
 import {
   exportDiagnosticPartsZip,
   type DiagnosticPartExportSpec,
@@ -230,6 +236,8 @@ export class StoryPlayerEngine {
   private baseFogColor = new THREE.Color(0x050609);
   private moodFogScratch = new THREE.Color();
   private offlineRecordingActive = false;
+  private cubicParticles = new CubicParticleSystem();
+  private dynamicFxEmitters: CubicParticleEmitter[] = [];
 
   constructor(
     container: HTMLElement,
@@ -298,6 +306,7 @@ export class StoryPlayerEngine {
     this.actorOutline = new THREE.Box3Helper(this.actorOutlineBox, 0xfbbf24);
     this.actorOutline.visible = this.showActorOutline;
     this.scene.add(this.actorOutline);
+    this.scene.add(this.cubicParticles.group);
 
     this.displayCanvas.addEventListener('pointerdown', this.handlePointerDown);
     this.displayCanvas.addEventListener('wheel', this.handleWheel, { passive: false });
@@ -1394,8 +1403,20 @@ export class StoryPlayerEngine {
       const lightSample = applyMoodToLightSample(rawLightSample, moodAtMid);
       const passport = passportStore.get(this.currentMap.id);
 
-      // Re-evaluate midTime pose right before calling direction eval so actor positions match midTime
+      // Re-evaluate midTime pose right before calling ID-pass & direction eval so actor positions match midTime
       this.evaluateTimeline(midTime, 0.033, true);
+      const idPassRes = frameIdPassAnalyzer.analyze(
+        this.renderer,
+        this.scene,
+        this.cameraCtrl.camera,
+        this.actors,
+        this.world.props,
+        Array.from(importantSet),
+        this.currentMap.hasOpenSky !== false
+      );
+      midEval.idPass = idPassRes;
+
+      const activeActionNames = Array.from(new Set(activeActionsAtMid.map((a) => a.action)));
       const direction = evaluateDirectionForFrame({
         frameEval: midEval,
         stepIndex: cue.stepIndex,
@@ -1413,10 +1434,15 @@ export class StoryPlayerEngine {
         lightSample,
         allCandidatesOccluded: midAltResult?.allCandidatesOccluded ?? false,
         occludedBlocker: midAltResult?.occludedBlocker ?? null,
+        idPass: idPassRes,
+        roomBounds: this.world.bounds,
+        hasOpenSky: this.currentMap.hasOpenSky !== false,
+        activeActionNames,
+        isSceneIntro: i === 0,
       });
       midEval.direction = direction;
 
-      // Apply transparent director score adjustments for critical story violations
+      // Apply transparent director score adjustments for critical story & pixel violations
       let baseAvg = (startScore + midScore + endScore) / 3;
       if (direction.toneConflicts.some((t) => t.severity === 'high')) {
         baseAvg *= 0.62;
@@ -1428,6 +1454,21 @@ export class StoryPlayerEngine {
       );
       if (hasBlockingObjectError) {
         baseAvg *= 0.68;
+      }
+      if (direction.issues.some((iss) => iss.code === 'void_detected')) {
+        baseAvg *= 0.55;
+      }
+      if (direction.issues.some((iss) => iss.code === 'back_too_large')) {
+        baseAvg *= 0.58;
+      }
+      if (direction.issues.some((iss) => iss.code === 'too_close_to_head')) {
+        baseAvg *= 0.65;
+      }
+      if (direction.issues.some((iss) => iss.code === 'reaction_face_hidden')) {
+        baseAvg *= 0.68;
+      }
+      if (direction.issues.some((iss) => iss.code === 'foreground_violation' && iss.severity === 'error')) {
+        baseAvg *= 0.72;
       }
       if (!direction.lighting.ok) {
         baseAvg *= 0.94;
@@ -1504,6 +1545,74 @@ export class StoryPlayerEngine {
       shotCount: shots.length,
       weakestShots: weakest,
       shots,
+    };
+  }
+
+  public captureReferenceSnapshot(
+    partNumber: number,
+    label: ReferenceLabel,
+    reason?: ReferenceReason,
+    note?: string
+  ): Omit<ReferenceFrameEntry, 'id' | 'createdAt'> {
+    const t = this.currentTime;
+    const activeCue =
+      [...this.timeline.cameraCues].reverse().find((c) => t >= c.startTime - 0.01) ??
+      this.timeline.cameraCues[0];
+    const key = activeCue ? `${activeCue.stepIndex}_${activeCue.startTime.toFixed(2)}` : '';
+    const resolvedCmd = (key && this.resolvedAutoCues.get(key)) || activeCue?.command || { mode: 'wide' as const };
+    const focusInput = this.getCurrentCueFocusInput(resolvedCmd);
+    const weights = cameraWeightsStore.get();
+    const look = new THREE.Vector3(0, 0, -1)
+      .applyQuaternion(this.cameraCtrl.camera.quaternion)
+      .add(this.cameraCtrl.camera.position);
+    const ev = evaluateCameraPose(
+      this.cameraCtrl.camera.position,
+      look,
+      this.cameraCtrl.camera.fov,
+      16 / 9,
+      {
+        actors: this.actors,
+        props: this.world.props,
+        colliders: this.world.colliders,
+        bounds: this.world.bounds,
+        weights,
+        focusInput,
+        previousShot: null,
+      }
+    );
+    const idPass = frameIdPassAnalyzer.analyze(
+      this.renderer,
+      this.scene,
+      this.cameraCtrl.camera,
+      this.actors,
+      this.world.props,
+      activeCue?.important ?? resolvedCmd.important ?? [],
+      this.currentMap.hasOpenSky !== false
+    );
+    let maxOcc = 0;
+    for (const m of Object.values(idPass.objects)) {
+      if (m.occludedFrac > maxOcc) maxOcc = m.occludedFrac;
+    }
+    return {
+      part: partNumber,
+      timeSec: Number(t.toFixed(2)),
+      label,
+      reason: label === 'bad' ? (reason ?? 'перекрыто') : undefined,
+      note,
+      shot: ev.requestedShot,
+      mood: focusInput.mood,
+      angleLabel: ev.angleLabel,
+      cameraPos: ev.cameraPos,
+      lookAt: ev.lookAt,
+      fov: ev.fov,
+      metrics: ev.metrics,
+      idPassSummary: {
+        voidPct: Number(idPass.mainStats.voidPct.toFixed(4)),
+        meanLuminance: Number(idPass.mainStats.meanLuminance.toFixed(3)),
+        foregroundActorAreaPct: Number(idPass.foregroundActorAreaPct.toFixed(3)),
+        largestBackActorAreaPct: Number(idPass.largestBackActorAreaPct.toFixed(3)),
+        maxOccludedFrac: Number(maxOcc.toFixed(3)),
+      },
     };
   }
 
@@ -1627,11 +1736,13 @@ export class StoryPlayerEngine {
     title: string,
     onProgress?: (p: OfflineRenderProgress) => void,
     shouldCancel?: () => boolean,
-    autoDownload = true
+    autoDownload = true,
+    quality: VideoQuality = '1080p'
   ): Promise<OfflineRecordResult | null> {
     if (this.offlineRecordingActive) return null;
     this.offlineRecordingActive = true;
 
+    const preset = QUALITY_PRESETS[quality] ?? QUALITY_PRESETS['1080p'];
     const prevTime = this.currentTime;
     const prevTimeline = this.timeline;
     const prevMap = this.currentMap;
@@ -1644,7 +1755,7 @@ export class StoryPlayerEngine {
     try {
       this.isPlaying = false;
       this.renderer.setPixelRatio(1);
-      this.renderer.setSize(OFFLINE_WIDTH, OFFLINE_HEIGHT, false);
+      this.renderer.setSize(preset.width, preset.height, false);
 
       const spec: OfflinePartSpec = {
         id: baseId,
@@ -1669,8 +1780,9 @@ export class StoryPlayerEngine {
       };
 
       const res = await recordPartOffline(spec, {
-        width: OFFLINE_WIDTH,
-        height: OFFLINE_HEIGHT,
+        width: preset.width,
+        height: preset.height,
+        bitrate: preset.bitrate,
         onProgress,
         shouldCancel,
       });
@@ -1703,11 +1815,13 @@ export class StoryPlayerEngine {
     archiveBaseName: string,
     onProgress?: (p: OfflineRenderProgress) => void,
     shouldCancel?: () => boolean,
-    autoDownload = true
+    autoDownload = true,
+    quality: VideoQuality = '1080p'
   ): Promise<OfflineZipResult | null> {
     if (this.offlineRecordingActive || parts.length === 0) return null;
     this.offlineRecordingActive = true;
 
+    const preset = QUALITY_PRESETS[quality] ?? QUALITY_PRESETS['1080p'];
     const prevTime = this.currentTime;
     const prevTimeline = this.timeline;
     const prevMap = this.currentMap;
@@ -1720,7 +1834,7 @@ export class StoryPlayerEngine {
     try {
       this.isPlaying = false;
       this.renderer.setPixelRatio(1);
-      this.renderer.setSize(OFFLINE_WIDTH, OFFLINE_HEIGHT, false);
+      this.renderer.setSize(preset.width, preset.height, false);
 
       const specs: OfflinePartSpec[] = parts.map((p) => ({
         id: p.id,
@@ -1745,8 +1859,9 @@ export class StoryPlayerEngine {
       }));
 
       const res = await recordPartsCombinedToZip(specs, archiveBaseName, {
-        width: OFFLINE_WIDTH,
-        height: OFFLINE_HEIGHT,
+        width: preset.width,
+        height: preset.height,
+        bitrate: preset.bitrate,
         onProgress,
         shouldCancel,
       });
@@ -1817,6 +1932,7 @@ export class StoryPlayerEngine {
         id: p.id,
         title: p.title,
         durationSec: p.timeline.duration,
+        soundCues: p.timeline.soundCues ?? [],
         prepare: () => {
           preparePart(p);
         },
@@ -2185,6 +2301,8 @@ export class StoryPlayerEngine {
 
     this.resetWorldAndActors();
 
+    this.dynamicFxEmitters.length = 0;
+
     const ctx: AnimationContext = {
       elapsedTime: timeSec,
       props: this.world.props,
@@ -2204,6 +2322,16 @@ export class StoryPlayerEngine {
         this.lastLightShifts.set(targetId, { level, color });
         this.world.setBlockLightLevel(x, y, z, level, color);
       },
+      actingGain: this.timeline.actingGain ?? DEFAULT_ACTING_GAIN,
+      triggerFx: (kind, x, y, z) => {
+        this.dynamicFxEmitters.push({
+          id: `dyn_${kind}_${x.toFixed(1)}_${z.toFixed(1)}`,
+          kind,
+          origin: [x, y, z],
+          startTime: Math.max(0, timeSec - 0.1),
+          endTime: timeSec + 0.6,
+        });
+      },
     };
 
     for (const act of this.timeline.actions) {
@@ -2214,7 +2342,11 @@ export class StoryPlayerEngine {
 
       const localTime = Math.min(Math.max(0, timeSec - act.startTime), act.duration);
       const progress = act.duration > 0 ? localTime / act.duration : 1;
-      def.apply(actor, progress, localTime, act.duration, act.args, ctx);
+      const actionCtx =
+        typeof act.actingGain === 'number'
+          ? { ...ctx, actingGain: act.actingGain }
+          : ctx;
+      def.apply(actor, progress, localTime, act.duration, act.args, actionCtx);
     }
 
     // Immediately remove & dispose any dynamic item no longer referenced in any slot or surface
@@ -2352,6 +2484,9 @@ export class StoryPlayerEngine {
       const ms = applyMoodToLightSample(rawMs, activeMood);
       applyPropLightTint(worldMug.mesh, ms.r, ms.g, ms.b);
     }
+
+    // Build deterministic cubic particle emitters (sparks, steam, crumbs, dust, smoke)
+    this.updateCubicParticlesForTime(timeSec);
 
     this.activeBlinkAlpha = maxBlink;
 
@@ -2504,6 +2639,121 @@ export class StoryPlayerEngine {
     if (this.recorder.isRecording()) {
       this.recorder.compositeFrame(sub, this.activeBlinkAlpha);
     }
+  }
+
+  private updateCubicParticlesForTime(timeSec: number): void {
+    const emitters: CubicParticleEmitter[] = [...this.dynamicFxEmitters];
+
+    // 1. Ambient steam over mug when visible on table or held
+    const mug = this.world.props.get('mug');
+    if (mug && mug.mesh.visible) {
+      const mp = mug.mesh.getWorldPosition(_tmpVec);
+      emitters.push({
+        id: 'ambient_mug_steam',
+        kind: 'steam',
+        origin: [mp.x, mp.y + 0.22, mp.z],
+        startTime: 0,
+        endTime: Math.max(0.5, this.timeline.duration),
+        intensity: 0.9,
+      });
+    }
+
+    // 2. Explicit fx events from scenario steps
+    if (this.timeline.fxEvents) {
+      for (const fx of this.timeline.fxEvents) {
+        let origin: [number, number, number] | null = null;
+        if (Array.isArray(fx.target) && fx.target.length >= 3) {
+          origin = [fx.target[0], fx.target[1], fx.target[2]];
+        } else if (typeof fx.target === 'string') {
+          const tgt = this.resolveTarget(fx.target);
+          if (tgt) origin = [tgt.x, tgt.y, tgt.z];
+        }
+        if (!origin && fx.actor) {
+          const actor = this.actors.get(fx.actor);
+          if (actor) {
+            origin = [actor.root.position.x, actor.root.position.y + 1.05, actor.root.position.z];
+          }
+        }
+        if (origin) {
+          emitters.push({
+            id: `fx_${fx.stepIndex}_${fx.kind}`,
+            kind: fx.kind,
+            origin,
+            startTime: fx.startTime,
+            endTime: fx.endTime,
+            intensity: fx.intensity ?? 1.0,
+          });
+        }
+      }
+    }
+
+    // 3. Automatic action-driven cubic particles (wrench sparks + lamp flicker, bread crumbs, walk dust)
+    for (const act of this.timeline.actions) {
+      const actEnd = act.startTime + Math.max(0.2, act.duration);
+      const actor = this.actors.get(act.actor);
+
+      // Wrench use on/near a lamp triggers cubic sparks + light flicker
+      if (
+        act.action === 'use' &&
+        act.args?.item === 'wrench' &&
+        (act.args?.target === 'lamp' ||
+          String(act.args?.target || '').includes('lamp') ||
+          act.args?.mode === 'swing')
+      ) {
+        const targetId = typeof act.args?.target === 'string' ? act.args.target : 'lamp_corner';
+        const tgtVec = this.resolveTarget(targetId);
+        const sx = tgtVec ? tgtVec.x : actor ? actor.root.position.x + Math.sin(actor.root.rotation.y) * 0.55 : 1.2;
+        const sy = tgtVec ? tgtVec.y : actor ? actor.root.position.y + 1.45 : 1.5;
+        const sz = tgtVec ? tgtVec.z : actor ? actor.root.position.z + Math.cos(actor.root.rotation.y) * 0.55 : 0.35;
+
+        emitters.push({
+          id: `wrench_sparks_${act.stepIndex}`,
+          kind: 'sparks',
+          origin: [sx, sy, sz],
+          startTime: act.startTime + 0.15,
+          endTime: actEnd - 0.15,
+          intensity: 1.25,
+        });
+
+        // Deterministic flicker on targeted lamp while repairing
+        if (timeSec >= act.startTime && timeSec <= actEnd) {
+          const pulse = Math.sin(timeSec * 37.0) * Math.sin(timeSec * 13.0);
+          const lvl = pulse > 0.15 ? 14 : pulse > -0.25 ? 8 : 3;
+          this.world.setBlockLightLevel(sx, sy, sz, lvl, 'warm');
+        }
+      }
+
+      // Bread eating -> cubic bread crumbs
+      if (act.action === 'use' && act.args?.mode === 'eat' && actor) {
+        emitters.push({
+          id: `crumbs_${act.stepIndex}`,
+          kind: 'crumbs',
+          origin: [actor.root.position.x, actor.root.position.y + 1.42, actor.root.position.z],
+          startTime: act.startTime + 0.2,
+          endTime: actEnd - 0.1,
+          intensity: 1.0,
+        });
+      }
+
+      // Walking / running -> cubic dust puffs at feet
+      if ((act.action === 'walk_to' || act.action === 'walk') && actor && timeSec >= act.startTime && timeSec <= actEnd) {
+        emitters.push({
+          id: `dust_${act.stepIndex}`,
+          kind: 'dust',
+          origin: [actor.root.position.x, actor.root.position.y + 0.08, actor.root.position.z],
+          startTime: act.startTime,
+          endTime: actEnd,
+          dir: [Math.sin(actor.root.rotation.y), 0, Math.cos(actor.root.rotation.y)],
+          intensity: 0.85,
+        });
+      }
+    }
+
+    this.cubicParticles.update(timeSec, emitters);
+  }
+
+  public getVisibleParticleCount(): number {
+    return this.cubicParticles.getVisibleCount();
   }
 
   private getActiveSubtitle(timeSec: number): TimelineSubtitle | null {
@@ -2700,6 +2950,8 @@ export class StoryPlayerEngine {
     }
 
     this.recorder.dispose();
+    this.cubicParticles.dispose();
+    this.scene.remove(this.cubicParticles.group);
     this.disposeDataItems();
 
     for (const actor of this.actors.values()) {

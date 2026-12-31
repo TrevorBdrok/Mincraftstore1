@@ -3,6 +3,7 @@ import { findBestCameraAnchor } from '../rooms/queries';
 import type { ScenePassport } from '../rooms/types';
 import type { ScenarioData, ScenarioStep } from '../scenario-runner/types';
 import { directorLogStore } from './directorLog';
+import { directionRulesStore } from './directionRulesStore';
 import type { DirectorIssue, StoryCameraReport, ToneConflict } from './types';
 
 export type DirectorPartStatus = 'ready' | 'needs_fix' | 'needs_human';
@@ -87,6 +88,27 @@ export function buildDirectorReviewFromCameraReport(
           ? `Переставьте камеру: ${shot.alternatives[0].description}`
           : 'Выберите лучший ракурс из альтернатив',
       });
+    }
+  }
+
+  // Sequence-level rhythm check: 5–9 shots per 30s
+  const rr = directionRulesStore.get().rhythmRules;
+  if (rr && cameraReport.shots.length > 0) {
+    const lastEnd = cameraReport.shots[cameraReport.shots.length - 1].endTime;
+    const totalDur = Math.max(5, lastEnd);
+    if (totalDur >= 20) {
+      const scaledMin = Math.max(1, Math.round((rr.minShotsPer30s * totalDur) / 30));
+      const scaledMax = Math.max(scaledMin, Math.round((rr.maxShotsPer30s * totalDur) / 30));
+      if (cameraReport.shots.length < scaledMin || cameraReport.shots.length > scaledMax) {
+        issues.push({
+          code: 'rhythm_violation',
+          severity: 'warn',
+          stepIndex: 1,
+          timeSec: 0,
+          message: `ритм: ${cameraReport.shots.length} планов на ${totalDur.toFixed(0)} с (норма ${scaledMin}–${scaledMax})`,
+          fixHint: `Стройте часть из битов по ${rr.beatDurationSec[0]}–${rr.beatDurationSec[1]} с (setup → action → reaction)`,
+        });
+      }
     }
   }
 
@@ -274,14 +296,42 @@ function applyOneAutoFixPass(
   // 2. Fix occluded / hidden important objects or poor framing using verified target-matching anchors or untried alternatives
   const priorityIssues = [...review.issues].sort((a, b) => {
     const rank = (c: string, sev: string) =>
-      sev === 'error' ? (c === 'important_occluded' || c === 'important_hidden' ? 0 : 1) : 2;
+      sev === 'error'
+        ? c === 'void_detected' || c === 'important_occluded' || c === 'important_hidden' || c === 'back_too_large' || c === 'too_close_to_head'
+          ? 0
+          : 1
+        : 2;
     return rank(a.code, a.severity) - rank(b.code, b.severity);
   });
 
+  const fixableCamCodes = new Set([
+    'important_hidden',
+    'important_occluded',
+    'important_tiny',
+    'framing',
+    'void_detected',
+    'back_too_large',
+    'too_close_to_head',
+    'foreground_violation',
+    'reaction_face_hidden',
+    'camera_looking_outside',
+    'head_too_tall',
+    'action_unreadable',
+    'wide_intro_too_long',
+    'walk_framing',
+  ]);
   for (const issue of priorityIssues) {
     if (handledSteps.has(issue.stepIndex)) continue;
-    if (!['important_hidden', 'important_occluded', 'important_tiny', 'framing'].includes(issue.code)) continue;
-    if (issue.severity !== 'error' && issue.code !== 'framing') continue;
+    if (!fixableCamCodes.has(issue.code)) continue;
+    if (
+      issue.severity !== 'error' &&
+      issue.code !== 'framing' &&
+      issue.code !== 'action_unreadable' &&
+      issue.code !== 'walk_framing' &&
+      issue.code !== 'wide_intro_too_long'
+    ) {
+      continue;
+    }
 
     const step = findStepByGlobalIndex(part, issue.stepIndex);
     const shot = review.cameraReport.shots.find((s) => s.stepIndex === issue.stepIndex);

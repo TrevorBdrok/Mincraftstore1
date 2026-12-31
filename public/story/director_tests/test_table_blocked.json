@@ -1,0 +1,80 @@
+{
+  "part": 6,
+  "title": "Тест 6: Старик закрывает стол",
+  "durationSec": 12,
+  "silent": true,
+  "summary": "table_01 не указан в important, но Старик стоит ровно между камерой и столом с хлебом. ID-проход должен поймать important_occluded.",
+  "start_state": {
+    "map": "director_test_room",
+    "actors": {
+      "oldman": { "x": 3.95, "y": 0, "z": 3.15, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 1.7, "y": 0, "z": 3.2, "rotationY": 1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp_01": 12 } },
+    "doors": { "door_01": 0 }
+  },
+  "end_state": {
+    "map": "director_test_room",
+    "actors": {
+      "oldman": { "x": 3.95, "y": 0, "z": 3.15, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "mark": { "x": 1.7, "y": 0, "z": 3.2, "rotationY": 1.57, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp_01": 12 } },
+    "doors": { "door_01": 0 }
+  },
+  "scenes": [
+    {
+      "id": "dt_table_blocked",
+      "map": "director_test_room",
+      "time_of_day": "dawn",
+      "steps": [
+        {
+          "t": 0,
+          "actor": "mark",
+          "action": "look_at",
+          "args": { "target": "oldman" },
+          "mood": "calm",
+          "drama": 0.4,
+          "important": ["mark"],
+          "camera": {
+            "mode": "static",
+            "x": 3.95,
+            "y": 1.48,
+            "z": 4.95,
+            "look_at": [3.95, 1.0, 2.2],
+            "fov": 44,
+            "focus": ["oldman"],
+            "important": ["mark"],
+            "mood": "calm",
+            "drama": 0.4,
+            "shot": "medium"
+          },
+          "duration": 6.0
+        },
+        {
+          "t": 6.0,
+          "actor": "oldman",
+          "action": "emote",
+          "args": { "id": "idle_breathe", "expression": "neutral", "loop": true },
+          "mood": "calm",
+          "drama": 0.4,
+          "important": ["oldman"],
+          "camera": {
+            "mode": "static",
+            "x": 3.95,
+            "y": 1.45,
+            "z": 4.8,
+            "look_at": [3.95, 1.0, 2.2],
+            "fov": 42,
+            "focus": ["oldman"],
+            "important": ["oldman"],
+            "mood": "calm",
+            "drama": 0.4,
+            "shot": "medium"
+          },
+          "duration": 6.0
+        }
+      ]
+    }
+  ]
+}

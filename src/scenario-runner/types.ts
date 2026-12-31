@@ -65,6 +65,24 @@ export interface ScenarioStep {
   narrator?: boolean;
   /** Placeholder sound cue marker (audio playback added later) */
   sound_cue?: string | { id: string; label?: string; volume?: number };
+  /** Explicit SFX placeholder marker with timing */
+  sfx?: string | { id: string; label?: string; volume?: number };
+  /** Explicit music placeholder marker with timing */
+  music?: string | { id: string; label?: string; volume?: number };
+  /** Optional cubic particle FX emitter triggered on this step */
+  fx?:
+    | 'sparks'
+    | 'steam'
+    | 'crumbs'
+    | 'dust'
+    | 'smoke'
+    | {
+        kind: 'sparks' | 'steam' | 'crumbs' | 'dust' | 'smoke';
+        target?: string | [number, number, number];
+        intensity?: number;
+      };
+  /** Gesture/pose acting amplitude multiplier (default 1.3) */
+  acting_gain?: number;
   /** Step duration in seconds */
   duration?: number;
   /** Important actors/objects that must stay visible & readable on this step */
@@ -94,6 +112,7 @@ export interface InitialActorState {
 export interface ScenarioData {
   chapter?: number;
   title?: string;
+  acting_gain?: number;
   start_state?: {
     actors?: Record<string, InitialActorState>;
     surfaces?: Record<string, string>;
@@ -109,6 +128,7 @@ export interface TimelineAction {
   args?: Record<string, unknown>;
   startTime: number;
   duration: number;
+  actingGain?: number;
   important?: string[];
   mood?: MomentMood;
   drama?: number;
@@ -126,9 +146,20 @@ export interface TimelineSubtitle {
 export interface TimelineSoundCue {
   stepIndex: number;
   id: string;
+  kind?: 'sound_cue' | 'sfx' | 'music';
   label?: string;
   volume?: number;
   time: number;
+}
+
+export interface TimelineFxEvent {
+  stepIndex: number;
+  kind: 'sparks' | 'steam' | 'crumbs' | 'dust' | 'smoke';
+  actor?: string;
+  target?: string | [number, number, number];
+  intensity?: number;
+  startTime: number;
+  endTime: number;
 }
 
 export interface TimelineCameraCue {
@@ -159,11 +190,13 @@ export interface CompiledTimeline {
   chapter?: number;
   title: string;
   duration: number;
+  actingGain?: number;
   actorIds: string[];
   scenes: TimelineSceneCue[];
   actions: TimelineAction[];
   subtitles: TimelineSubtitle[];
   soundCues?: TimelineSoundCue[];
+  fxEvents?: TimelineFxEvent[];
   cameraCues: TimelineCameraCue[];
   warnings: ScenarioWarning[];
   initialActors?: Record<string, InitialActorState>;

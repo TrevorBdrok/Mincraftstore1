@@ -268,6 +268,7 @@ export function buildWorld(
     new THREE.MeshBasicMaterial({ map: skyTexture })
   );
   skyPlane.position.set(3.2, 2.2, -2.6);
+  skyPlane.userData.isSkyBackdrop = true;
   skyPlane.visible = mapData.hasOpenSky !== false;
   group.add(skyPlane);
 

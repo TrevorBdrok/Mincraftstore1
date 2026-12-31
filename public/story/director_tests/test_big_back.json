@@ -1,0 +1,80 @@
+{
+  "part": 4,
+  "title": "Тест 4: Затылок на полкадра",
+  "durationSec": 12,
+  "silent": true,
+  "summary": "Камера стоит в 0.55 м прямо за головой Марка в течение 6 секунд. ID-проход должен поймать back_too_large и too_close_to_head.",
+  "start_state": {
+    "map": "director_test_room",
+    "actors": {
+      "mark": { "x": 3.5, "y": 0, "z": 3.2, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "oldman": { "x": 3.5, "y": 0, "z": 1.4, "rotationY": 0, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp_01": 12 } },
+    "doors": { "door_01": 0 }
+  },
+  "end_state": {
+    "map": "director_test_room",
+    "actors": {
+      "mark": { "x": 3.5, "y": 0, "z": 3.2, "rotationY": 3.14, "seated": false, "slots": { "right_hand": null, "left_hand": null } },
+      "oldman": { "x": 3.5, "y": 0, "z": 1.4, "rotationY": 0, "seated": false, "slots": { "right_hand": null, "left_hand": null } }
+    },
+    "lighting": { "time_of_day": "dawn", "lamps": { "lamp_01": 12 } },
+    "doors": { "door_01": 0 }
+  },
+  "scenes": [
+    {
+      "id": "dt_big_back",
+      "map": "director_test_room",
+      "time_of_day": "dawn",
+      "steps": [
+        {
+          "t": 0,
+          "actor": "mark",
+          "action": "emote",
+          "args": { "id": "idle_breathe", "expression": "neutral", "loop": true },
+          "mood": "tension",
+          "drama": 0.6,
+          "important": ["mark", "oldman"],
+          "camera": {
+            "mode": "static",
+            "x": 3.5,
+            "y": 1.56,
+            "z": 3.76,
+            "look_at": [3.5, 1.45, 1.4],
+            "fov": 48,
+            "focus": ["oldman"],
+            "important": ["mark", "oldman"],
+            "mood": "tension",
+            "drama": 0.6,
+            "shot": "medium"
+          },
+          "duration": 6.0
+        },
+        {
+          "t": 6.0,
+          "actor": "oldman",
+          "action": "emote",
+          "args": { "id": "idle_breathe", "expression": "neutral", "loop": true },
+          "mood": "tension",
+          "drama": 0.6,
+          "important": ["mark", "oldman"],
+          "camera": {
+            "mode": "static",
+            "x": 3.52,
+            "y": 1.58,
+            "z": 3.78,
+            "look_at": [3.5, 1.42, 1.4],
+            "fov": 46,
+            "focus": ["oldman"],
+            "important": ["mark", "oldman"],
+            "mood": "tension",
+            "drama": 0.6,
+            "shot": "medium"
+          },
+          "duration": 6.0
+        }
+      ]
+    }
+  ]
+}

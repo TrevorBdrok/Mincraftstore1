@@ -259,6 +259,26 @@ export function validateScenePassport(passport: ScenePassport): PassportValidati
       continue;
     }
 
+    // Check that camera anchor lookAt stays inside room bounds (does not point out into void)
+    const [lx, ly, lz] = anchor.lookAt;
+    const lookMargin = 0.65;
+    if (
+      lx < bounds.minX - lookMargin ||
+      lx > bounds.maxX + lookMargin ||
+      ly < 0 - lookMargin ||
+      ly > bounds.maxY + lookMargin ||
+      lz < bounds.minZ - lookMargin ||
+      lz > bounds.maxZ + lookMargin
+    ) {
+      errors.push({
+        code: 'anchor_looks_outside',
+        severity: 'error',
+        anchorId: anchor.id,
+        message: `Якорь камеры «${anchor.id}» смотрит за пределы комнаты (${lx.toFixed(1)}, ${ly.toFixed(1)}, ${lz.toFixed(1)}).`,
+        fixHint: 'Направьте lookAt внутрь границ комнаты.',
+      });
+    }
+
     // Check ray from anchor to lookAt against tall solid blocks (ignore tables below look ray)
     let rayBlocker: SceneObjectEntry | null = null;
     for (const obj of passport.objects) {
@@ -286,4 +306,109 @@ export function validateScenePassport(passport: ScenePassport): PassportValidati
     errors,
     warnings,
   };
+}
+
+/**
+ * Checks whether a closed room map (hasOpenSky === false) has complete floor, ceiling,
+ * and 4 perimeter walls without holes revealing empty void.
+ */
+export function validateRoomEnclosure(mapData: {
+  id: string;
+  bounds: { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number };
+  hasOpenSky?: boolean;
+  blocks: Array<{ x: number; y: number; z: number; type: string }>;
+}): PassportValidationIssue[] {
+  const issues: PassportValidationIssue[] = [];
+  if (mapData.hasOpenSky) return issues;
+
+  const blocks = mapData.blocks;
+  if (blocks.length === 0) {
+    issues.push({
+      code: 'room_not_enclosed',
+      severity: 'error',
+      message: `Комната «${mapData.id}» пуста (нет блоков стен/пола).`,
+    });
+    return issues;
+  }
+
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, maxY = -Infinity;
+  for (const b of blocks) {
+    if (b.type === 'lamp' || b.type === 'cool_lamp' || b.type === 'red_lamp' || b.type === 'torch' || b.type === 'door' || b.type === 'desk' || b.type === 'chair' || b.type === 'bookshelf' || b.type === 'mug' || b.type === 'window_frame') continue;
+    if (b.x < minX) minX = b.x;
+    if (b.x > maxX) maxX = b.x;
+    if (b.z < minZ) minZ = b.z;
+    if (b.z > maxZ) maxZ = b.z;
+    if (b.y > maxY) maxY = b.y;
+  }
+
+  const hasBlockAt = (tx: number, ty: number, tz: number) =>
+    blocks.some(
+      (b) => Math.abs(b.x - tx) <= 0.6 && Math.abs(b.y - ty) <= 0.6 && Math.abs(b.z - tz) <= 0.6
+    );
+
+  // Check floor & ceiling coverage inside room bounds
+  const xStart = Math.round(mapData.bounds.minX);
+  const xEnd = Math.round(mapData.bounds.maxX);
+  const zStart = Math.round(mapData.bounds.minZ);
+  const zEnd = Math.round(mapData.bounds.maxZ);
+  let missingFloor = 0;
+  let missingCeiling = 0;
+  for (let x = xStart; x <= xEnd; x++) {
+    for (let z = zStart; z <= zEnd; z++) {
+      if (!hasBlockAt(x, -0.5, z)) missingFloor++;
+      if (!hasBlockAt(x, maxY, z)) missingCeiling++;
+    }
+  }
+  if (missingFloor > 0) {
+    issues.push({
+      code: 'room_not_enclosed',
+      severity: 'error',
+      message: `Комната «${mapData.id}»: дыры в полу (${missingFloor} клеток).`,
+    });
+  }
+  if (missingCeiling > 0) {
+    issues.push({
+      code: 'room_not_enclosed',
+      severity: 'error',
+      message: `Комната «${mapData.id}»: дыры в потолке (${missingCeiling} клеток).`,
+    });
+  }
+
+  // Check 4 perimeter walls up to y = 2.5 (3 rows)
+  const wallHeight = Math.min(3, Math.max(2, Math.floor(maxY - 0.5)));
+  const checkWall = (name: string, coords: Array<[number, number]>) => {
+    let holes = 0;
+    for (const [wx, wz] of coords) {
+      for (let y = 0; y < wallHeight; y++) {
+        if (!hasBlockAt(wx, y + 0.5, wz)) holes++;
+      }
+    }
+    if (holes > 0) {
+      issues.push({
+        code: 'room_not_enclosed',
+        severity: 'error',
+        message: `Комната «${mapData.id}»: открытые проёмы/дыры в стене ${name} (${holes} блоков).`,
+        fixHint: `Заделайте стену ${name} на всю высоту.`,
+      });
+    }
+  };
+
+  const north: Array<[number, number]> = [];
+  const south: Array<[number, number]> = [];
+  for (let x = xStart; x <= xEnd; x++) {
+    north.push([x, minZ]);
+    south.push([x, maxZ]);
+  }
+  const west: Array<[number, number]> = [];
+  const east: Array<[number, number]> = [];
+  for (let z = zStart; z <= zEnd; z++) {
+    west.push([minX, z]);
+    east.push([maxX, z]);
+  }
+  checkWall('северной (N)', north);
+  checkWall('южной (S)', south);
+  checkWall('западной (W)', west);
+  checkWall('восточной (E)', east);
+
+  return issues;
 }

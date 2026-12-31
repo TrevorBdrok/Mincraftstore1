@@ -4,7 +4,10 @@
   "part": 17,
   "act": 3,
   "title": "Крошки в коридоре",
+  "durationSec": 30,
+  "acting_gain": 1.3,
   "silent": true,
+  "summary": "Марк идёт по коридору станции, замечает след к двери мастерской, замирает от звука шагов и напряжённо вглядывается в дверь столовой.",
   "start_state": {
     "map": "station_corridor",
     "actors": {
@@ -73,6 +76,7 @@
       "timeOfDay": "dawn",
       "steps": [
         {
+          "t": 0,
           "actor": "mark",
           "action": "turn",
           "duration": 3,
@@ -81,25 +85,47 @@
           },
           "mood": "tension",
           "drama": 0.58,
-          "important": [
-            "mark"
-          ]
+          "music": "corridor_drone",
+          "sfx": "wind_draft",
+          "important": ["mark"],
+          "camera": {
+            "mode": "static",
+            "x": 1.45,
+            "y": 1.75,
+            "z": 3.05,
+            "look_at": [6.5, 1.15, 2.0],
+            "fov": 56,
+            "shot": "wide",
+            "mood": "calm"
+          }
         },
         {
+          "t": 3,
           "actor": "mark",
           "action": "walk_to",
-          "duration": 5.5,
+          "duration": 5,
           "args": {
             "x": 5.6,
             "z": 2.2
           },
           "mood": "tension",
           "drama": 0.62,
-          "important": [
-            "mark"
-          ]
+          "sfx": "footsteps_corridor",
+          "fx": "dust",
+          "important": ["mark"],
+          "camera": {
+            "mode": "static",
+            "x": 2.25,
+            "y": 1.52,
+            "z": 1.15,
+            "look_at": [5.65, 1.32, 2.2],
+            "fov": 52,
+            "shot": "wide",
+            "mood": "tension"
+          }
         },
         {
+          "t": 8,
           "actor": "mark",
           "action": "look_at",
           "duration": 4,
@@ -107,26 +133,48 @@
             "target": "door_east"
           },
           "mood": "tension",
-          "drama": 0.6,
-          "important": [
-            "mark",
-            "door_east"
-          ]
-        },
-        {
-          "actor": "mark",
-          "action": "sound_cue",
-          "duration": 2.5,
-          "args": {
-            "tag": "footsteps_slow"
-          },
-          "mood": "tension",
           "drama": 0.64,
-          "important": [
-            "mark"
-          ]
+          "sfx": "door_creak_far",
+          "important": ["mark", "door_east"],
+          "camera": {
+            "mode": "static",
+            "x": 3.85,
+            "y": 1.54,
+            "z": 3.05,
+            "look_at": [5.95, 1.24, 2.1],
+            "fov": 46,
+            "shot": "medium",
+            "mood": "reveal"
+          }
         },
         {
+          "t": 12,
+          "actor": "mark",
+          "action": "gesture",
+          "duration": 4,
+          "args": {
+            "type": "double_take",
+            "expression": "scared"
+          },
+          "acting_gain": 1.4,
+          "sfx": "footsteps_slow",
+          "music": "tension_sting",
+          "mood": "fear",
+          "drama": 0.74,
+          "important": ["mark"],
+          "camera": {
+            "mode": "static",
+            "x": 3.15,
+            "y": 1.48,
+            "z": 1.15,
+            "look_at": [5.55, 1.34, 2.2],
+            "fov": 48,
+            "shot": "medium",
+            "mood": "reaction"
+          }
+        },
+        {
+          "t": 16,
           "actor": "mark",
           "action": "walk_to",
           "duration": 4.5,
@@ -136,25 +184,47 @@
           },
           "mood": "tension",
           "drama": 0.65,
-          "important": [
-            "mark"
-          ]
+          "sfx": "footsteps_careful",
+          "fx": "dust",
+          "important": ["mark"],
+          "camera": {
+            "mode": "static",
+            "x": 1.45,
+            "y": 1.62,
+            "z": 2.95,
+            "look_at": [4.9, 1.15, 2.15],
+            "fov": 54,
+            "shot": "wide",
+            "mood": "tension"
+          }
         },
         {
+          "t": 20.5,
           "actor": "mark",
           "action": "emote",
-          "duration": 6,
+          "duration": 5,
           "args": {
             "id": "think_scratch",
-            "expression": "neutral"
+            "expression": "sad"
           },
+          "acting_gain": 1.35,
+          "sfx": "breath_quiet",
           "mood": "tension",
-          "drama": 0.68,
-          "important": [
-            "mark"
-          ]
+          "drama": 0.7,
+          "important": ["mark"],
+          "camera": {
+            "mode": "static",
+            "x": 2.55,
+            "y": 1.48,
+            "z": 3.0,
+            "look_at": [4.8, 1.32, 2.2],
+            "fov": 48,
+            "shot": "medium",
+            "mood": "reaction"
+          }
         },
         {
+          "t": 25.5,
           "actor": "mark",
           "action": "look_at",
           "duration": 4.5,
@@ -162,11 +232,20 @@
             "target": "door"
           },
           "mood": "fear",
-          "drama": 0.72,
-          "important": [
-            "mark",
-            "door"
-          ]
+          "drama": 0.78,
+          "music": "fear_riser_end",
+          "sfx": "wood_groan",
+          "important": ["mark", "door"],
+          "camera": {
+            "mode": "static",
+            "x": 2.25,
+            "y": 1.54,
+            "z": 1.25,
+            "look_at": [4.55, 1.24, 2.2],
+            "fov": 50,
+            "shot": "medium",
+            "mood": "tension"
+          }
         }
       ]
     }

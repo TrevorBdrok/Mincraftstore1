@@ -184,7 +184,7 @@ function buildStationCorridor(): RoomMapData {
   for (let x = 0; x <= 9; x++) {
     for (let y = 0; y < 3; y++) {
       blocks.push({ type: 'stone_brick', x, y: y + 0.5, z: -0.5 });
-      if (y === 0) blocks.push({ type: 'stone_brick', x, y: y + 0.5, z: 4.5 });
+      blocks.push({ type: 'stone_brick', x, y: y + 0.5, z: 4.5 });
     }
   }
   for (let z = 0; z <= 4; z++) {
@@ -234,7 +234,7 @@ function buildStationWorkshop(): RoomMapData {
   for (let x = 0; x <= 7; x++) {
     for (let y = 0; y < 4; y++) {
       blocks.push({ type: y === 0 ? 'cobblestone' : 'stone_brick', x, y: y + 0.5, z: -0.5 });
-      if (y === 0) blocks.push({ type: 'cobblestone', x, y: y + 0.5, z: 5.5 });
+      blocks.push({ type: y === 0 ? 'cobblestone' : 'stone_brick', x, y: y + 0.5, z: 5.5 });
     }
   }
   for (let z = 0; z <= 5; z++) {

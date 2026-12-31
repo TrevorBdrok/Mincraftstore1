@@ -23,6 +23,15 @@ export interface AnimationContext {
     level: number,
     color?: string
   ) => void;
+  /** Acting amplitude multiplier (default 1.3) */
+  actingGain?: number;
+  /** Optional trigger for deterministic cubic particles from inside animations */
+  triggerFx?: (
+    kind: 'sparks' | 'steam' | 'crumbs' | 'dust' | 'smoke',
+    x: number,
+    y: number,
+    z: number
+  ) => void;
 }
 
 export interface AnimationDefinition {

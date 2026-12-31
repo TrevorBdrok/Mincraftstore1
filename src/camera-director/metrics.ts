@@ -272,10 +272,10 @@ function scoreAngleForMood(dotFront: number, mood: MomentMood): number {
       if (angleType === 'профиль') return 0.45;
       return 0.16;
     case 'tension':
-      if (angleType === 'сзади') return 0.96;
-      if (angleType === 'профиль') return 0.92;
-      if (angleType === '3/4') return 0.65;
-      return 0.35;
+      if (angleType === 'профиль') return 0.96;
+      if (angleType === '3/4') return 0.92;
+      if (angleType === 'спереди') return 0.58;
+      return 0.45;
     case 'action':
       if (angleType === 'профиль') return 1.0;
       if (angleType === '3/4') return 0.85;
@@ -841,7 +841,19 @@ export function evaluateCameraPose(
   const sym = scoreSymmetry(cam, props, bounds, mood);
   const depth = scoreDepth(cam, visibleActors, props);
   const safetyRes = scoreSafety(cam, colliders, bounds, th.minWallDistance, th.minFloorClearance);
+  let safetyScore = safetyRes.score;
   if (safetyRes.reason) reasons.push(safetyRes.reason);
+
+  // Enforce min camera-to-any-visible-actor-head distance >= 0.8 blocks
+  for (const actor of visibleActors) {
+    const s = actorScaleOf(actor);
+    const headPos = _vA.set(actor.root.position.x, actor.root.position.y + 1.56 * s, actor.root.position.z);
+    const hd = cam.position.distanceTo(headPos);
+    if (hd < 0.8) {
+      safetyScore = Math.min(safetyScore, hd < 0.45 ? 0 : 0.25);
+      reasons.push(`Камера слишком близко к голове «${actorNameRu(actor.id)}» (${hd.toFixed(2)} м < 0.80 м)`);
+    }
+  }
 
   const contRes = scoreContinuity(cam.position, lookAt, detectedShot, focusActors, previousShot, th);
   if (contRes.reason) reasons.push(contRes.reason);
@@ -854,7 +866,7 @@ export function evaluateCameraPose(
     angle,
     symmetry: sym.score,
     depth,
-    safety: safetyRes.score,
+    safety: safetyScore,
     continuity: contRes.score,
   };
 

@@ -1,6 +1,13 @@
 import JSZip from 'jszip';
 import { ArrayBufferTarget, Muxer } from 'webm-muxer';
 
+export type VideoQuality = '720p' | '1080p';
+
+export const QUALITY_PRESETS: Record<VideoQuality, { width: number; height: number; bitrate: number; label: string }> = {
+  '720p': { width: 1280, height: 720, bitrate: 3_500_000, label: '720p (1280×720, быстрее)' },
+  '1080p': { width: 1920, height: 1080, bitrate: 6_000_000, label: '1080p (1920×1080)' },
+};
+
 export const OFFLINE_FPS = 30;
 export const OFFLINE_DT = 1 / OFFLINE_FPS;
 export const OFFLINE_WIDTH = 1920;
@@ -26,7 +33,7 @@ export interface OfflinePartSpec {
   durationSec: number;
   /** Called once before stepping this part (e.g. switch map, load timeline, ensure actors) */
   prepare: () => void | Promise<void>;
-  /** Renders exact timeline state at timeSec (fixed dt = 1/30) onto targetCanvas (1920×1080) with burned-in subtitles */
+  /** Renders exact timeline state at timeSec (fixed dt = 1/30) onto targetCanvas with burned-in subtitles */
   renderFrame: (targetCanvas: HTMLCanvasElement, timeSec: number, dt: number, snap: boolean) => void;
 }
 
@@ -96,7 +103,12 @@ export function buildRecordedFilename(baseId: string, durationSec: number, frame
   return `${baseId}_${formatDurationTag(durationSec)}_${frameCount}f.webm`;
 }
 
-async function pickWebCodecsConfig(width: number, height: number, fps: number): Promise<ActiveCodecChoice | null> {
+async function pickWebCodecsConfig(
+  width: number,
+  height: number,
+  fps: number,
+  bitrate = 6_000_000
+): Promise<ActiveCodecChoice | null> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
     return null;
   }
@@ -111,7 +123,7 @@ async function pickWebCodecsConfig(width: number, height: number, fps: number): 
         codec: c.codec,
         width,
         height,
-        bitrate: 6_000_000,
+        bitrate,
         framerate: fps,
       });
       if (support.supported) return c;
@@ -122,7 +134,13 @@ async function pickWebCodecsConfig(width: number, height: number, fps: number): 
   return null;
 }
 
-function createMuxerSession(choice: ActiveCodecChoice, width: number, height: number, fps: number) {
+function createMuxerSession(
+  choice: ActiveCodecChoice,
+  width: number,
+  height: number,
+  fps: number,
+  bitrate = 6_000_000
+) {
   const target = new ArrayBufferTarget();
   const muxer = new Muxer({
     target,
@@ -148,7 +166,7 @@ function createMuxerSession(choice: ActiveCodecChoice, width: number, height: nu
     codec: choice.codec,
     width,
     height,
-    bitrate: 6_000_000,
+    bitrate,
     framerate: fps,
     latencyMode: 'quality',
   });
@@ -182,6 +200,7 @@ async function recordSingleWithCaptureStream(
   width: number,
   height: number,
   fps: number,
+  bitrate = 6_000_000,
   onProgress?: (p: OfflineRenderProgress) => void,
   shouldCancel?: () => boolean,
   partIndex = 0,
@@ -219,7 +238,7 @@ async function recordSingleWithCaptureStream(
       ? 'video/webm;codecs=vp8'
       : 'video/webm';
 
-  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
+  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate });
   const chunks: BlobPart[] = [];
   recorder.ondataavailable = (ev) => {
     if (ev.data && ev.data.size > 0) chunks.push(ev.data);
@@ -324,6 +343,7 @@ export async function recordPartOffline(
     width?: number;
     height?: number;
     fps?: number;
+    bitrate?: number;
     onProgress?: (p: OfflineRenderProgress) => void;
     shouldCancel?: () => boolean;
   }
@@ -331,13 +351,14 @@ export async function recordPartOffline(
   const width = options?.width ?? OFFLINE_WIDTH;
   const height = options?.height ?? OFFLINE_HEIGHT;
   const fps = options?.fps ?? OFFLINE_FPS;
+  const bitrate = options?.bitrate ?? (width <= 1280 ? QUALITY_PRESETS['720p'].bitrate : QUALITY_PRESETS['1080p'].bitrate);
   const dt = 1 / fps;
   const frameDurationUs = Math.round(1_000_000 / fps);
   const totalFrames = Math.max(1, Math.round(spec.durationSec * fps));
 
-  const choice = await pickWebCodecsConfig(width, height, fps);
+  const choice = await pickWebCodecsConfig(width, height, fps, bitrate);
   if (!choice) {
-    return recordSingleWithCaptureStream(spec, width, height, fps, options?.onProgress, options?.shouldCancel);
+    return recordSingleWithCaptureStream(spec, width, height, fps, bitrate, options?.onProgress, options?.shouldCancel);
   }
 
   const canvas = document.createElement('canvas');
@@ -346,9 +367,9 @@ export async function recordPartOffline(
 
   let session: ReturnType<typeof createMuxerSession>;
   try {
-    session = createMuxerSession(choice, width, height, fps);
+    session = createMuxerSession(choice, width, height, fps, bitrate);
   } catch {
-    return recordSingleWithCaptureStream(spec, width, height, fps, options?.onProgress, options?.shouldCancel);
+    return recordSingleWithCaptureStream(spec, width, height, fps, bitrate, options?.onProgress, options?.shouldCancel);
   }
 
   const wallStart = performance.now();
@@ -413,7 +434,7 @@ export async function recordPartOffline(
 
     if (session.getError()) {
       session.abort();
-      return recordSingleWithCaptureStream(spec, width, height, fps, options?.onProgress, options?.shouldCancel);
+      return recordSingleWithCaptureStream(spec, width, height, fps, bitrate, options?.onProgress, options?.shouldCancel);
     }
   }
 
@@ -474,6 +495,7 @@ export async function recordPartsCombinedToZip(
     width?: number;
     height?: number;
     fps?: number;
+    bitrate?: number;
     onProgress?: (p: OfflineRenderProgress) => void;
     shouldCancel?: () => boolean;
   }
@@ -481,6 +503,7 @@ export async function recordPartsCombinedToZip(
   const width = options?.width ?? OFFLINE_WIDTH;
   const height = options?.height ?? OFFLINE_HEIGHT;
   const fps = options?.fps ?? OFFLINE_FPS;
+  const bitrate = options?.bitrate ?? (width <= 1280 ? QUALITY_PRESETS['720p'].bitrate : QUALITY_PRESETS['1080p'].bitrate);
   const dt = 1 / fps;
   const frameDurationUs = Math.round(1_000_000 / fps);
 
@@ -503,7 +526,7 @@ export async function recordPartsCombinedToZip(
   }
 
   const totalPlannedFrames = specs.reduce((acc, s) => acc + Math.max(1, Math.round(s.durationSec * fps)), 0);
-  const choice = await pickWebCodecsConfig(width, height, fps);
+  const choice = await pickWebCodecsConfig(width, height, fps, bitrate);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -515,12 +538,12 @@ export async function recordPartsCombinedToZip(
 
   if (choice) {
     // Dual muxing: one continuous combined muxer + one per-part muxer (single render pass!)
-    const combinedSession = createMuxerSession(choice, width, height, fps);
+    const combinedSession = createMuxerSession(choice, width, height, fps, bitrate);
 
     for (let pIdx = 0; pIdx < specs.length; pIdx++) {
       const spec = specs[pIdx];
       const partFrames = Math.max(1, Math.round(spec.durationSec * fps));
-      const partSession = createMuxerSession(choice, width, height, fps);
+      const partSession = createMuxerSession(choice, width, height, fps, bitrate);
       const partWallStart = performance.now();
 
       await spec.prepare();
@@ -668,6 +691,7 @@ export async function recordPartsCombinedToZip(
       width,
       height,
       fps,
+      bitrate,
       options?.onProgress,
       options?.shouldCancel,
       pIdx,

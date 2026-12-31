@@ -29,7 +29,15 @@ import type {
   StoryCameraReport,
 } from './camera-director/types';
 import { emoteLibraryStore } from './emotes';
-import type { OfflineRenderProgress } from './recorder/offlineRecorder';
+import {
+  triggerBlobDownload,
+  type OfflineRenderProgress,
+  type VideoQuality,
+} from './recorder/offlineRecorder';
+import {
+  runParallelRenderQueue,
+  type ParallelRenderSnapshot,
+} from './recorder/parallelRenderer';
 import type { RecordedVideoInfo } from './recorder/videoRecorder';
 import { compileScenarioFromJson } from './scenario-runner/compileScenario';
 import { DEFAULT_SCENARIO_JSON } from './scenario-runner/defaultScenario';
@@ -41,7 +49,9 @@ import { CameraToolbar } from './ui/CameraToolbar';
 import type { DirectorTestSummary } from './ui/CameraDirectorPanel';
 import { ControlBar } from './ui/ControlBar';
 import { PlayerViewport } from './ui/PlayerViewport';
+import { RenderWorkerView } from './ui/RenderWorkerView';
 import { ScenarioPanel, type RightPanelTab } from './ui/ScenarioPanel';
+import type { ReferenceFrameEntry, ReferenceLabel, ReferenceReason } from './camera-director/referencesStore';
 import type { StoryPartFile } from './story/storyTypes';
 import { formatPartFilename } from './story/storyLoader';
 import { parseMapJson, ROOM_01 } from './world/maps/room01';
@@ -71,6 +81,35 @@ const INITIAL_SELF_CHECK: SelfCheckState = {
 };
 
 export default function App() {
+  const workerParams = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    const sp = new URLSearchParams(window.location.search);
+    const renderPart = sp.get('render');
+    if (!renderPart) return null;
+    const qRaw = sp.get('quality');
+    const quality: VideoQuality = qRaw === '1080p' ? '1080p' : '720p';
+    const workerSlot = Math.max(1, Number(sp.get('worker') || 1) || 1);
+    const channelId = sp.get('channel') || `msp_render_${renderPart}`;
+    const autoStart = sp.get('auto') === '1';
+    return { partId: renderPart, quality, workerSlot, channelId, autoStart };
+  }, []);
+
+  if (workerParams) {
+    return (
+      <RenderWorkerView
+        partId={workerParams.partId}
+        quality={workerParams.quality}
+        workerSlot={workerParams.workerSlot}
+        channelId={workerParams.channelId}
+        autoStart={workerParams.autoStart}
+      />
+    );
+  }
+
+  return <MainStoryPlayerApp />;
+}
+
+function MainStoryPlayerApp() {
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<StoryPlayerEngine | null>(null);
 
@@ -101,6 +140,8 @@ export default function App() {
   const [lastRecordedVideo, setLastRecordedVideo] = useState<RecordedVideoInfo | null>(null);
   const [cameraReport, setCameraReport] = useState<StoryCameraReport | null>(null);
   const [offlineProgress, setOfflineProgress] = useState<OfflineRenderProgress | null>(null);
+  const [parallelProgress, setParallelProgress] = useState<ParallelRenderSnapshot | null>(null);
+  const [popupBlockedNotice, setPopupBlockedNotice] = useState(false);
   const [currentRoomId, setCurrentRoomId] = useState<string>('station_dining');
   const cancelOfflineRef = useRef(false);
 
@@ -630,7 +671,7 @@ export default function App() {
     return report.averageScore;
   }, []);
 
-  const handleRecordStoryPart = useCallback(async (part: StoryPartFile): Promise<boolean> => {
+  const handleRecordStoryPart = useCallback(async (part: StoryPartFile, quality: VideoQuality = '1080p'): Promise<boolean> => {
     const engine = engineRef.current;
     if (!engine) return false;
     const compiled = compileScenarioFromJson(JSON.stringify(part));
@@ -643,7 +684,8 @@ export default function App() {
         `Часть ${part.part}: ${part.title}`,
         (p) => setOfflineProgress(p),
         () => cancelOfflineRef.current,
-        true
+        true,
+        quality
       );
       if (!res || res.cancelled || !res.ok || !res.blob || !res.url) {
         setNotice(res?.cancelled ? `Запись части ${part.part} отменена.` : res?.error || `Не удалось записать часть ${part.part}.`);
@@ -658,7 +700,7 @@ export default function App() {
         mimeType: res.blob.type || 'video/webm',
       });
       setNotice(
-        `Часть ${part.part} записана: ${res.filename} (${res.frameCount} кадров, ${res.recordedDurationSec.toFixed(2)} с, ${(res.sizeBytes / (1024 * 1024)).toFixed(2)} МБ).`
+        `Часть ${part.part} записана (${quality}): ${res.filename} (${res.frameCount} кадров, ${res.recordedDurationSec.toFixed(2)} с, ${(res.sizeBytes / (1024 * 1024)).toFixed(2)} МБ).`
       );
       return true;
     } finally {
@@ -668,7 +710,7 @@ export default function App() {
   }, []);
 
   const handleRecordStoryPartsZip = useCallback(
-    async (parts: StoryPartFile[], archiveBaseName: string): Promise<boolean> => {
+    async (parts: StoryPartFile[], archiveBaseName: string, quality: VideoQuality = '1080p'): Promise<boolean> => {
       const engine = engineRef.current;
       if (!engine || parts.length === 0) return false;
       cancelOfflineRef.current = false;
@@ -683,14 +725,87 @@ export default function App() {
           archiveBaseName,
           (p) => setOfflineProgress(p),
           () => cancelOfflineRef.current,
-          true
+          true,
+          quality
         );
         if (!res || res.cancelled || !res.ok) {
           setNotice(res?.cancelled ? 'Пакетная запись отменена.' : res?.error || 'Не удалось собрать ZIP с видео.');
           return false;
         }
         setNotice(
-          `ZIP готов: ${res.zipFilename} (${res.parts.length} частей, ${res.combinedFrames} кадров, ${res.combinedDurationSec.toFixed(2)} с, ${res.encoder}).`
+          `ZIP готов (${quality}): ${res.zipFilename} (${res.parts.length} частей, ${res.combinedFrames} кадров, ${res.combinedDurationSec.toFixed(2)} с, ${res.encoder}).`
+        );
+        return true;
+      } finally {
+        setOfflineProgress(null);
+        cancelOfflineRef.current = false;
+      }
+    },
+    []
+  );
+
+  const handleRecordStoryPartsParallel = useCallback(
+    async (
+      parts: StoryPartFile[],
+      archiveBaseName: string,
+      concurrency: number,
+      quality: VideoQuality
+    ): Promise<boolean> => {
+      const engine = engineRef.current;
+      if (!engine || parts.length === 0) return false;
+      cancelOfflineRef.current = false;
+      setPopupBlockedNotice(false);
+      try {
+        const res = await runParallelRenderQueue({
+          parts,
+          concurrency,
+          quality,
+          archiveBaseName,
+          onSnapshot: (snap) => {
+            setParallelProgress(snap);
+            if (snap.popupBlocked) setPopupBlockedNotice(true);
+          },
+          shouldCancel: () => cancelOfflineRef.current,
+          runSequentialFallback: async (seqParts, seqQual, seqBase) => {
+            const specs = seqParts.map((p) => ({
+              id: formatPartFilename(p.part).replace(/\.json$/, ''),
+              title: `Часть ${p.part}: ${p.title}`,
+              timeline: compileScenarioFromJson(JSON.stringify(p)),
+            }));
+            const r = await engine.recordPartsBatchZipOffline(
+              specs,
+              seqBase,
+              (p) => setOfflineProgress(p),
+              () => cancelOfflineRef.current,
+              true,
+              seqQual
+            );
+            setOfflineProgress(null);
+            if (!r) return null;
+            return {
+              ok: r.ok,
+              cancelled: r.cancelled,
+              zipFilename: r.zipFilename,
+              zipBlob: r.zipBlob,
+              combinedFilename: r.combinedFilename,
+              combinedBlob: r.combinedBlob,
+              totalWallSec: r.totalRenderWallSec,
+              error: r.error,
+            };
+          },
+        });
+
+        if (!res.ok) {
+          setNotice(res.cancelled ? 'Параллельная запись отменена.' : res.error || 'Ошибка параллельной записи.');
+          return false;
+        }
+        if (res.mode === 'parallel' && res.zipBlob) {
+          triggerBlobDownload(res.zipBlob, res.zipFilename);
+        }
+        setNotice(
+          res.popupBlocked
+            ? `Окна заблокированы браузером — записано по очереди за ${res.totalWallSec.toFixed(1)} с (${quality}).`
+            : `Параллельно (${concurrency} окон, ${quality}) готово за ${res.totalWallSec.toFixed(1)} с: ${res.completedParts.length}/${parts.length} частей.`
         );
         return true;
       } finally {
@@ -786,7 +901,14 @@ export default function App() {
     const engine = engineRef.current;
     if (!engine) return [];
     await Promise.all([directionRulesStore.load(), emoteLibraryStore.loadIndex()]);
-    const testIds = ['test_tragedy_tears', 'test_tragedy_laugh', 'test_bread_occluded'];
+    const testIds = [
+      'test_tragedy_tears',
+      'test_tragedy_laugh',
+      'test_bread_occluded',
+      'test_big_back',
+      'test_void_in_frame',
+      'test_table_blocked',
+    ];
     const summaries: DirectorTestSummary[] = [];
     for (const id of testIds) {
       const resp = await fetch(`/story/director_tests/${id}.json`);
@@ -836,7 +958,7 @@ export default function App() {
         summary: parts.join(' · '),
       });
     }
-    setNotice(`3 теста режиссёра выполнены (${summaries.filter((s) => s.status === 'ready').length} готово).`);
+    setNotice(`${summaries.length} тестов режиссёра выполнены (${summaries.filter((s) => s.status === 'ready').length} готово).`);
     return summaries;
   }, []);
 
@@ -1155,9 +1277,12 @@ export default function App() {
           onScoreStoryPartCamera={handleScoreStoryPartCamera}
           onRecordStoryPart={handleRecordStoryPart}
           onRecordStoryPartsZip={handleRecordStoryPartsZip}
+          onRecordStoryPartsParallel={handleRecordStoryPartsParallel}
           onExportDiagnosticPartsZip={handleExportDiagnosticPartsZip}
           onCancelOfflineRecord={handleCancelOfflineRecord}
           offlineProgress={offlineProgress}
+          parallelProgress={parallelProgress}
+          popupBlockedNotice={popupBlockedNotice}
           onDiagnoseStoryPart={handleDiagnoseStoryPart}
           cameraOverlay={snapshot.cameraOverlay}
           liveCameraEval={snapshot.liveCameraEval}
@@ -1168,6 +1293,22 @@ export default function App() {
           onAutoFixCurrent={handleAutoFixCurrent}
           onRunDirectorTests={handleRunDirectorTests}
           onLoadDirectorTest={handleLoadDirectorTest}
+          onCaptureReference={(
+            label: ReferenceLabel,
+            reason?: ReferenceReason,
+            note?: string
+          ): Omit<ReferenceFrameEntry, 'id' | 'createdAt'> | null => {
+            const engine = engineRef.current;
+            if (!engine) return null;
+            let partNum = 0;
+            try {
+              const parsed = JSON.parse(jsonText) as { part?: number };
+              if (typeof parsed.part === 'number') partNum = parsed.part;
+            } catch {
+              partNum = 0;
+            }
+            return engine.captureReferenceSnapshot(partNum, label, reason, note);
+          }}
           onPlayEmote={handlePlayEmote}
         />
       </main>

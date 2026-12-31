@@ -1,5 +1,6 @@
 import { gripStore } from '../props/gripStore';
 import { ITEM_DEFINITIONS, type PropHand, type PropUseMode } from '../props/itemDefinitions';
+import { DEFAULT_ACTING_GAIN, computeActingEnvelope, scaleActing } from './actingCurve';
 import { smoothstep, type AnimationDefinition } from './types';
 
 /**
@@ -15,7 +16,7 @@ export const useAnimation: AnimationDefinition = {
   description: 'Использование предмета: drink, eat (хлеб уменьшается), swing, aim, inspect',
   defaultDuration: 1.8,
   argsHint: '{"item": "bread", "mode": "eat|drink|swing|aim|inspect", "hand": "right|left|both"}',
-  apply: (actor, progress, localTime, _duration, args, ctx) => {
+  apply: (actor, progress, localTime, duration, args, ctx) => {
     const itemId =
       typeof args?.item === 'string' ? args.item : actor.holdingPropId ?? 'mug';
     const def = ITEM_DEFINITIONS[itemId];
@@ -35,26 +36,31 @@ export const useAnimation: AnimationDefinition = {
           ? actor.holdingPropHand
           : def?.defaultHand ?? 'right';
 
+    const gain =
+      typeof args?.acting_gain === 'number'
+        ? args.acting_gain
+        : ctx.actingGain ?? DEFAULT_ACTING_GAIN;
+
     const primaryArm = hand === 'left' ? actor.leftArmPivot : actor.rightArmPivot;
     const zSign = hand === 'left' ? -1 : 1;
 
-    const env =
-      progress < 0.25
-        ? smoothstep(progress / 0.25)
-        : progress > 0.78
-          ? smoothstep((1 - progress) / 0.22)
-          : 1;
+    const env = computeActingEnvelope(progress, duration, {
+      anticipationFrac: 0.12,
+      anticipationAmp: 0.12,
+      overshootAmp: 0.14,
+      holdSec: 0.36,
+    });
 
     if (mode === 'drink') {
-      primaryArm.rotation.x = -0.78 + (-1.92 + 0.78) * env;
-      primaryArm.rotation.z = 0.26 * zSign * env;
-      actor.headPivot.rotation.x = -0.24 * env;
+      primaryArm.rotation.x = -0.78 + scaleActing((-1.92 + 0.78) * env, Math.min(1.25, gain), 2.55);
+      primaryArm.rotation.z = scaleActing(0.26 * zSign * env, gain, 0.75);
+      actor.headPivot.rotation.x = scaleActing(-0.24 * env, gain, 0.55);
     } else if (mode === 'eat') {
       // Rhythmic bite motion + shrink bread slice by slice (1 bite per ~0.4s)
-      const biteWave = Math.sin(localTime * 11) * 0.08 * env;
-      primaryArm.rotation.x = -0.78 + (-1.88 + 0.78) * env + biteWave;
-      primaryArm.rotation.z = 0.24 * zSign * env;
-      actor.headPivot.rotation.x = -0.14 * env + biteWave * 0.8;
+      const biteWave = Math.sin(localTime * 11) * 0.09 * Math.max(0, env);
+      primaryArm.rotation.x = -0.78 + (-1.88 + 0.78) * Math.max(-0.2, env) + biteWave;
+      primaryArm.rotation.z = 0.24 * zSign * Math.max(-0.2, env);
+      actor.headPivot.rotation.x = scaleActing(-0.14 * env + biteWave * 0.8, gain, 0.48);
 
       if (def?.maxBites) {
         const bitesNow = Math.min(def.maxBites, Math.floor(progress * def.maxBites + 0.15));
@@ -68,25 +74,34 @@ export const useAnimation: AnimationDefinition = {
         actor.setExpression('neutral', false);
       }
     } else if (mode === 'swing') {
-      // Fast windup -> crisp Minecraft slash -> return
-      if (progress < 0.3) {
-        const w = smoothstep(progress / 0.3);
-        primaryArm.rotation.x = -0.78 - 1.35 * w;
-        primaryArm.rotation.z = -0.25 * zSign * w;
+      // Repeated crisp anticipation -> slash -> hold beat for longer repair/swing actions
+      const cycle = duration > 2.2 ? (localTime % 1.45) / 1.45 : progress;
+      if (cycle < 0.30) {
+        const w = smoothstep(cycle / 0.30);
+        primaryArm.rotation.x = -0.78 - scaleActing(1.25 * w, gain, 1.85);
+        primaryArm.rotation.z = -scaleActing(0.28 * zSign * w, gain, 0.65);
+        actor.bodyPivot.rotation.x = -0.06 * w;
         if (hand === 'both') {
           actor.leftArmPivot.rotation.x = -0.92 - 1.2 * w;
         }
-      } else if (progress < 0.62) {
-        const s = smoothstep((progress - 0.3) / 0.32);
-        primaryArm.rotation.x = -2.13 + 1.85 * s;
-        primaryArm.rotation.z = (-0.25 + 0.55 * s) * zSign;
+      } else if (cycle < 0.60) {
+        const s = smoothstep((cycle - 0.30) / 0.30);
+        primaryArm.rotation.x = -2.18 + scaleActing(1.92 * s, gain, 2.35);
+        primaryArm.rotation.z = (-0.30 + 0.62 * s) * zSign;
+        actor.bodyPivot.rotation.x = -0.06 + 0.18 * s;
         if (hand === 'both') {
           actor.leftArmPivot.rotation.x = -2.12 + 1.85 * s;
         }
+      } else if (cycle < 0.78) {
+        // Hold follow-through pose briefly for readability
+        primaryArm.rotation.x = -0.26;
+        primaryArm.rotation.z = 0.32 * zSign;
+        actor.bodyPivot.rotation.x = 0.10;
       } else {
-        const r = smoothstep((progress - 0.62) / 0.38);
-        primaryArm.rotation.x = -0.28 + (-0.78 + 0.28) * r;
-        primaryArm.rotation.z = (0.3 - 0.38 * r) * zSign;
+        const r = smoothstep((cycle - 0.78) / 0.22);
+        primaryArm.rotation.x = -0.26 + (-0.78 + 0.26) * r;
+        primaryArm.rotation.z = (0.32 - 0.40 * r) * zSign;
+        actor.bodyPivot.rotation.x = 0.10 * (1 - r);
         if (hand === 'both') {
           actor.leftArmPivot.rotation.x = -0.27 + (-0.92 + 0.27) * r;
         }
@@ -101,13 +116,14 @@ export const useAnimation: AnimationDefinition = {
       actor.headPivot.rotation.x = -0.06 * env;
     } else {
       // inspect (e.g. looking at tablet/wrench)
-      primaryArm.rotation.x = -0.78 + (-1.28 + 0.78) * env;
-      primaryArm.rotation.z = 0.22 * zSign * env;
-      actor.headPivot.rotation.x = 0.22 * env;
+      primaryArm.rotation.x = -0.78 + scaleActing((-1.32 + 0.78) * env, Math.min(1.25, gain), 1.8);
+      primaryArm.rotation.z = scaleActing(0.24 * zSign * env, gain, 0.7);
+      actor.headPivot.rotation.x = scaleActing(0.24 * env, gain, 0.55);
     }
 
     if (progress >= 1) {
       actor.headPivot.rotation.x = 0;
+      actor.bodyPivot.rotation.x = 0;
       const profile = gripStore.getProfile(
         itemId,
         actor.activeGripProfileName ?? undefined,

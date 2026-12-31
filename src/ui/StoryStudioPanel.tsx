@@ -8,17 +8,19 @@ import {
   ListVideo,
   Play,
   RefreshCw,
+  RotateCcw,
   Square,
   Upload,
   Video,
 } from 'lucide-react';
-import type { OfflineRenderProgress } from '../recorder/offlineRecorder';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BUILT_IN_EMOTES, emoteRegistry, importEmoteFromJson } from '../emotes';
 import {
   buildThreeLevelReport,
   type ThreeLevelItem,
 } from '../diagnostics/threeLevelReport';
+import { QUALITY_PRESETS, type OfflineRenderProgress, type VideoQuality } from '../recorder/offlineRecorder';
+import type { ParallelRenderSnapshot } from '../recorder/parallelRenderer';
 import { checkSinglePartStatic, comparePartStates } from '../story/storyChecker';
 import { ThreeLevelReportView } from './ThreeLevelReportView';
 import {
@@ -40,11 +42,19 @@ interface StoryStudioPanelProps {
   onPlayPart: (part: StoryPartFile) => void;
   onCheckPartEngine: (part: StoryPartFile) => Promise<number>;
   onScorePartCamera: (part: StoryPartFile) => Promise<number>;
-  onRecordPart: (part: StoryPartFile) => Promise<boolean>;
-  onRecordPartsZip: (parts: StoryPartFile[], archiveBaseName: string) => Promise<boolean>;
+  onRecordPart: (part: StoryPartFile, quality: VideoQuality) => Promise<boolean>;
+  onRecordPartsZip: (parts: StoryPartFile[], archiveBaseName: string, quality: VideoQuality) => Promise<boolean>;
+  onRecordPartsParallel: (
+    parts: StoryPartFile[],
+    archiveBaseName: string,
+    concurrency: number,
+    quality: VideoQuality
+  ) => Promise<boolean>;
   onExportDiagnosticPartsZip: (parts: StoryPartFile[], archiveBaseName: string) => Promise<boolean>;
   onCancelOfflineRecord: () => void;
   offlineProgress: OfflineRenderProgress | null;
+  parallelProgress: ParallelRenderSnapshot | null;
+  popupBlockedNotice: boolean;
   onDiagnosePart: (part: StoryPartFile) => Promise<void>;
   onNotice: (msg: string) => void;
 }
@@ -57,10 +67,23 @@ const STATUS_STYLE: Record<PartStatus, string> = {
   recorded: 'text-violet-300 bg-violet-950/40 border-violet-800/50',
 };
 
+const QUICK_RANGES: Array<{ label: string; from: number; to: number }> = [
+  { label: '1–5', from: 1, to: 5 },
+  { label: '6–10', from: 6, to: 10 },
+  { label: '11–15', from: 11, to: 15 },
+  { label: '16–20', from: 16, to: 20 },
+  { label: '21–24', from: 21, to: 24 },
+];
+
 function cameraBadgeStyle(score: number): string {
   if (score >= 0.8) return 'text-emerald-300 bg-emerald-950/50 border-emerald-700/60';
   if (score >= 0.5) return 'text-amber-300 bg-amber-950/50 border-amber-700/60';
   return 'text-red-300 bg-red-950/50 border-red-700/60';
+}
+
+function clampPartNum(n: number): number {
+  if (!Number.isFinite(n)) return 1;
+  return Math.max(1, Math.min(40, Math.round(n)));
 }
 
 export function StoryStudioPanel({
@@ -69,9 +92,12 @@ export function StoryStudioPanel({
   onScorePartCamera,
   onRecordPart,
   onRecordPartsZip,
+  onRecordPartsParallel,
   onExportDiagnosticPartsZip,
   onCancelOfflineRecord,
   offlineProgress,
+  parallelProgress,
+  popupBlockedNotice,
   onDiagnosePart,
   onNotice,
 }: StoryStudioPanelProps) {
@@ -82,6 +108,10 @@ export function StoryStudioPanel({
   const [results, setResults] = useState<Record<number, PartCheckResult>>({});
   const [cameraScores, setCameraScores] = useState<Record<number, number>>({});
   const [selectedParts, setSelectedParts] = useState<Set<number>>(() => new Set());
+  const [rangeFrom, setRangeFrom] = useState<number>(1);
+  const [rangeTo, setRangeTo] = useState<number>(5);
+  const [quality, setQuality] = useState<VideoQuality>('720p');
+  const [concurrency, setConcurrency] = useState<number>(3);
   const [mismatches, setMismatches] = useState<StateMismatch[]>([]);
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
@@ -100,7 +130,6 @@ export function StoryStudioPanel({
     setLoadingBible(false);
 
     if (b) {
-      // Lightweight HEAD probe only (no JSON bodies loaded into memory!)
       const found: Record<number, PartCheckResult> = {};
       await Promise.all(
         b.partsIndex.map(async (entry) => {
@@ -149,38 +178,70 @@ export function StoryStudioPanel({
     void loadMetadata();
   }, [loadMetadata]);
 
+  const assembledPartNums = useMemo(() => {
+    if (!bible) return [];
+    return bible.partsIndex
+      .map((e) => e.part)
+      .filter((num) => results[num] && results[num].status !== 'missing')
+      .sort((a, b) => a - b);
+  }, [bible, results]);
+
+  const selectedSorted = useMemo(() => {
+    return Array.from(selectedParts)
+      .filter((n) => results[n] && results[n].status !== 'missing')
+      .sort((a, b) => a - b);
+  }, [selectedParts, results]);
+
+  // Rough ETA estimate per 30s part based on resolution & concurrency
+  const estimatedRenderSec = useMemo(() => {
+    if (selectedSorted.length === 0) return 0;
+    const perPartBase = quality === '720p' ? 22 : 45;
+    const effectiveWorkers = Math.max(1, Math.min(concurrency, selectedSorted.length));
+    return Math.ceil((selectedSorted.length / effectiveWorkers) * perPartBase);
+  }, [selectedSorted.length, quality, concurrency]);
+
+  const applyRangeSelection = useCallback(
+    (fromRaw: number, toRaw: number) => {
+      const a = clampPartNum(fromRaw);
+      const b = clampPartNum(toRaw);
+      const lo = Math.min(a, b);
+      const hi = Math.max(a, b);
+      setRangeFrom(lo);
+      setRangeTo(hi);
+      const next = new Set<number>();
+      for (let i = lo; i <= hi; i++) {
+        if (results[i] && results[i].status !== 'missing') {
+          next.add(i);
+        }
+      }
+      setSelectedParts(next);
+    },
+    [results]
+  );
+
+  const selectAllAssembled = () => {
+    if (assembledPartNums.length === 0) return;
+    setRangeFrom(assembledPartNums[0]);
+    setRangeTo(assembledPartNums[assembledPartNums.length - 1]);
+    setSelectedParts(new Set(assembledPartNums));
+  };
+
+  const clearSelection = () => {
+    setSelectedParts(new Set());
+  };
+
+  const getActiveTargetNums = (): number[] => {
+    return selectedSorted;
+  };
+
+  const isBusy = Boolean(busyLabel || offlineProgress || parallelProgress?.running);
+
   const handlePlaySingle = async (partNum: number) => {
     const part = await loadStoryPart(partNum, DEFAULT_STORY_ID);
     if (!part) {
-      setResults((prev) => ({
-        ...prev,
-        [partNum]: {
-          part: partNum,
-          status: 'missing',
-          errorCount: 0,
-          warnings: [],
-          continuityMismatches: [],
-          silentViolations: [],
-          durationSec: 0,
-          soundCueCount: 0,
-        },
-      }));
       onNotice(`Часть ${partNum} ещё не собрана (файл не найден).`);
       return;
     }
-    setResults((prev) => ({
-      ...prev,
-      [partNum]: prev[partNum] ?? {
-        part: partNum,
-        status: 'assembled',
-        errorCount: 0,
-        warnings: [],
-        continuityMismatches: [],
-        silentViolations: [],
-        durationSec: part.durationSec,
-        soundCueCount: 0,
-      },
-    }));
     onPlayPart(part);
   };
 
@@ -188,19 +249,6 @@ export function StoryStudioPanel({
     setBusyLabel(`Проверка части ${partNum}…`);
     const part = await loadStoryPart(partNum, DEFAULT_STORY_ID);
     if (!part) {
-      setResults((prev) => ({
-        ...prev,
-        [partNum]: {
-          part: partNum,
-          status: 'missing',
-          errorCount: 0,
-          warnings: [],
-          continuityMismatches: [],
-          silentViolations: [],
-          durationSec: 0,
-          soundCueCount: 0,
-        },
-      }));
       setBusyLabel(null);
       return;
     }
@@ -243,14 +291,14 @@ export function StoryStudioPanel({
   };
 
   const handleRecordSingle = async (partNum: number) => {
-    setBusyLabel(`Запись части ${partNum}…`);
+    setBusyLabel(`Запись части ${partNum} (${quality})…`);
     const part = await loadStoryPart(partNum, DEFAULT_STORY_ID);
     if (!part) {
       onNotice(`Часть ${partNum} ещё не собрана.`);
       setBusyLabel(null);
       return;
     }
-    const ok = await onRecordPart(part);
+    const ok = await onRecordPart(part, quality);
     if (ok) {
       setResults((prev) => ({
         ...prev,
@@ -271,6 +319,18 @@ export function StoryStudioPanel({
     setBusyLabel(null);
   };
 
+  const handleRetryPart = async (partNum: number) => {
+    const part = await loadStoryPart(partNum, DEFAULT_STORY_ID);
+    if (!part) {
+      onNotice(`Часть ${partNum} не найдена.`);
+      return;
+    }
+    const baseName = `${DEFAULT_STORY_ID}_retry_${String(partNum).padStart(2, '0')}`;
+    setBusyLabel(`Повторная запись части ${partNum}…`);
+    await onRecordPartsParallel([part], baseName, 1, quality);
+    setBusyLabel(null);
+  };
+
   const handleDiagnoseSingle = async (partNum: number) => {
     setBusyLabel(`Диагностика части ${partNum}…`);
     const part = await loadStoryPart(partNum, DEFAULT_STORY_ID);
@@ -283,37 +343,25 @@ export function StoryStudioPanel({
     setBusyLabel(null);
   };
 
-  // Lazy sequential check of all parts — only 2 adjacent parts in memory at a time!
-  const handleCheckAll = async () => {
-    if (!bible) return;
-    const total = bible.partsIndex.length;
+  const handleCheckSelected = async () => {
+    const targetNums = getActiveTargetNums();
+    if (targetNums.length === 0) {
+      onNotice('Сначала выберите хотя бы одну часть.');
+      return;
+    }
+    const total = targetNums.length;
     setMismatches([]);
     const nextMismatches: StateMismatch[] = [];
     let prevPart: StoryPartFile | null = null;
     let verifiedCount = 0;
-    let missingCount = 0;
 
     for (let i = 0; i < total; i++) {
-      const entry = bible.partsIndex[i];
+      const partNum = targetNums[i];
       setProgress({ current: i + 1, total });
-      setBusyLabel(`Проверка ${i + 1}/${total}: часть ${entry.part}`);
+      setBusyLabel(`Проверка ${i + 1}/${total}: часть ${partNum}`);
 
-      const part = await loadStoryPart(entry.part, DEFAULT_STORY_ID);
+      const part = await loadStoryPart(partNum, DEFAULT_STORY_ID);
       if (!part) {
-        missingCount += 1;
-        setResults((prev) => ({
-          ...prev,
-          [entry.part]: {
-            part: entry.part,
-            status: 'missing',
-            errorCount: 0,
-            warnings: [],
-            continuityMismatches: [],
-            silentViolations: [],
-            durationSec: entry.durationSec,
-            soundCueCount: 0,
-          },
-        }));
         prevPart = null;
         continue;
       }
@@ -321,8 +369,8 @@ export function StoryStudioPanel({
       const staticCheck = checkSinglePartStatic(part);
       const engineIssues = await onCheckPartEngine(part);
       const camScore = await onScorePartCamera(part);
-      setCameraScores((prev) => ({ ...prev, [entry.part]: camScore }));
-      const continuity = prevPart ? comparePartStates(prevPart, part) : [];
+      setCameraScores((prev) => ({ ...prev, [partNum]: camScore }));
+      const continuity = prevPart && prevPart.part === partNum - 1 ? comparePartStates(prevPart, part) : [];
       nextMismatches.push(...continuity);
 
       const errCount =
@@ -334,8 +382,8 @@ export function StoryStudioPanel({
 
       setResults((prev) => ({
         ...prev,
-        [entry.part]: {
-          part: entry.part,
+        [partNum]: {
+          part: partNum,
           status: errCount > 0 ? 'issues' : 'verified',
           errorCount: errCount,
           warnings: staticCheck.warnings,
@@ -351,78 +399,38 @@ export function StoryStudioPanel({
     setMismatches(nextMismatches);
     setProgress(null);
     setBusyLabel(null);
-    onNotice(
-      `Проверено: ${verifiedCount} OK, ${nextMismatches.length} расхождений стыков, ${missingCount} не собрано.`
-    );
+    onNotice(`Проверено выбранных частей: ${verifiedCount}/${total} OK, стыков: ${nextMismatches.length}.`);
   };
 
-  const handlePlayAllSequential = async () => {
-    if (!bible) return;
-    const total = bible.partsIndex.length;
+  const handlePlaySelected = async () => {
+    const targetNums = getActiveTargetNums();
+    if (targetNums.length === 0) {
+      onNotice('Сначала выберите хотя бы одну часть.');
+      return;
+    }
+    const total = targetNums.length;
     for (let i = 0; i < total; i++) {
-      const entry = bible.partsIndex[i];
+      const num = targetNums[i];
       setProgress({ current: i + 1, total });
-      const part = await loadStoryPart(entry.part, DEFAULT_STORY_ID);
+      const part = await loadStoryPart(num, DEFAULT_STORY_ID);
       if (!part) continue;
       onPlayPart(part);
-      await new Promise((r) => window.setTimeout(r, Math.max(2000, part.durationSec * 1000)));
-    }
-    setProgress(null);
-  };
-
-  const handleRecordAllSequential = async () => {
-    if (!bible) return;
-    const total = bible.partsIndex.length;
-    let recorded = 0;
-    for (let i = 0; i < total; i++) {
-      const entry = bible.partsIndex[i];
-      setProgress({ current: i + 1, total });
-      setBusyLabel(`Запись ${i + 1}/${total}: часть ${entry.part}`);
-      const part = await loadStoryPart(entry.part, DEFAULT_STORY_ID);
-      if (!part) continue;
-      const ok = await onRecordPart(part);
-      if (ok) {
-        recorded += 1;
-        setResults((prev) => ({
-          ...prev,
-          [entry.part]: {
-            ...(prev[entry.part] ?? {
-              part: entry.part,
-              errorCount: 0,
-              warnings: [],
-              continuityMismatches: [],
-              silentViolations: [],
-              durationSec: part.durationSec,
-              soundCueCount: 0,
-            }),
-            status: 'recorded',
-          },
-        }));
+      if (i + 1 < total) {
+        await new Promise((r) => window.setTimeout(r, Math.max(2000, part.durationSec * 1000)));
       }
     }
     setProgress(null);
-    setBusyLabel(null);
-    onNotice(`Записано частей: ${recorded}`);
   };
 
-  const toggleSelectPart = (partNum: number) => {
-    setSelectedParts((prev) => {
-      const next = new Set(prev);
-      if (next.has(partNum)) next.delete(partNum);
-      else next.add(partNum);
-      return next;
-    });
-  };
-
-  const handleRecordCombinedZip = async (partNums: number[], label: string) => {
-    if (partNums.length === 0) {
-      onNotice('Нет выбранных собранных частей для записи.');
+  const handleRecordSelected = async () => {
+    const targetNums = getActiveTargetNums();
+    if (targetNums.length === 0) {
+      onNotice('Сначала выберите хотя бы одну часть.');
       return;
     }
-    const sorted = [...partNums].sort((a, b) => a - b);
-    setBusyLabel(`Подготовка ${sorted.length} частей…`);
+    setBusyLabel(`Подготовка ${targetNums.length} частей…`);
     const loaded: StoryPartFile[] = [];
-    for (const num of sorted) {
+    for (const num of targetNums) {
       const part = await loadStoryPart(num, DEFAULT_STORY_ID);
       if (part) loaded.push(part);
     }
@@ -431,9 +439,15 @@ export function StoryStudioPanel({
       onNotice('Ни одна из выбранных частей не найдена.');
       return;
     }
-    setBusyLabel(label);
     const baseName = `${DEFAULT_STORY_ID}_${String(loaded[0].part).padStart(2, '0')}-${String(loaded[loaded.length - 1].part).padStart(2, '0')}`;
-    const ok = await onRecordPartsZip(loaded, baseName);
+    let ok = false;
+    if (concurrency > 1 && loaded.length > 1) {
+      setBusyLabel(`Параллельная запись (${concurrency} окна, ${quality})…`);
+      ok = await onRecordPartsParallel(loaded, baseName, concurrency, quality);
+    } else {
+      setBusyLabel(`Последовательная запись (${quality})…`);
+      ok = await onRecordPartsZip(loaded, baseName, quality);
+    }
     if (ok) {
       setResults((prev) => {
         const next = { ...prev };
@@ -457,41 +471,13 @@ export function StoryStudioPanel({
     setBusyLabel(null);
   };
 
-  const handleRecordAllCombined = () => {
-    if (!bible) return;
-    const assembledNums = bible.partsIndex
-      .map((e) => e.part)
-      .filter((num) => results[num] && results[num].status !== 'missing');
-    void handleRecordCombinedZip(assembledNums, 'Запись всех частей одним файлом…');
-  };
-
-  const handleRecordSelectedCombined = () => {
-    const nums = Array.from(selectedParts).filter(
-      (num) => results[num] && results[num].status !== 'missing'
-    );
-    void handleRecordCombinedZip(nums, 'Запись выбранных частей одним файлом…');
-  };
-
   const handleExportPartsDiagnostic = async () => {
-    if (!bible) return;
-    const targetNums =
-      selectedParts.size > 0
-        ? Array.from(selectedParts).sort((a, b) => a - b)
-        : bible.partsIndex
-            .map((e) => e.part)
-            .filter((num) => results[num] && results[num].status !== 'missing');
+    const targetNums = getActiveTargetNums();
     if (targetNums.length === 0) {
-      // Fallback: try loading all parts declared in bible
-      for (const e of bible.partsIndex) {
-        const p = await loadStoryPart(e.part, DEFAULT_STORY_ID);
-        if (p) targetNums.push(e.part);
-      }
-    }
-    if (targetNums.length === 0) {
-      onNotice('Нет собранных частей для экспорта.');
+      onNotice('Сначала выберите хотя бы одну часть для экспорта.');
       return;
     }
-    setBusyLabel(`Экспорт ${targetNums.length} частей (контакт-листы + report.json + 1080p WebM)…`);
+    setBusyLabel(`Экспорт ${targetNums.length} частей (контакт-листы + report.json + WebM)…`);
     const loaded: StoryPartFile[] = [];
     for (const num of targetNums) {
       const p = await loadStoryPart(num, DEFAULT_STORY_ID);
@@ -505,6 +491,15 @@ export function StoryStudioPanel({
     const baseName = `${DEFAULT_STORY_ID}_export_${String(loaded[0].part).padStart(2, '0')}-${String(loaded[loaded.length - 1].part).padStart(2, '0')}`;
     await onExportDiagnosticPartsZip(loaded, baseName);
     setBusyLabel(null);
+  };
+
+  const toggleSelectPart = (partNum: number) => {
+    setSelectedParts((prev) => {
+      const next = new Set(prev);
+      if (next.has(partNum)) next.delete(partNum);
+      else next.add(partNum);
+      return next;
+    });
   };
 
   const handleImportEmote = () => {
@@ -545,8 +540,8 @@ export function StoryStudioPanel({
 
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-      {/* Header summary */}
-      <div className="px-3.5 py-2.5 border-b border-[#232833] space-y-2 bg-[#11141a]">
+      {/* Header summary & Range Selector */}
+      <div className="px-3.5 py-2.5 border-b border-[#232833] space-y-2.5 bg-[#11141a]">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
@@ -557,7 +552,7 @@ export function StoryStudioPanel({
               </span>
             </div>
             <p className="text-[11px] text-[#7f899c] mt-0.5">
-              {bible.totalParts} частей · {bible.characters.length} перс. · {emoteCount} эмоций
+              {assembledPartNums.length} собрано · {bible.characters.length} перс. · {emoteCount} эмоций
             </p>
           </div>
           <div className="flex items-center gap-1">
@@ -565,7 +560,7 @@ export function StoryStudioPanel({
               type="button"
               onClick={() => setShowImporter((v) => !v)}
               className="px-2 py-1 rounded-sm bg-[#1b202b] hover:bg-[#252c3b] border border-[#2d3545] text-[10px] text-[#d1d5db] inline-flex items-center gap-1 cursor-pointer"
-              title="Импорт эмоции JSON (Emotecraft / PlayerAnimator)"
+              title="Импорт эмоции JSON"
             >
               <Upload className="w-3 h-3" />
               <span>Эмоция</span>
@@ -582,77 +577,261 @@ export function StoryStudioPanel({
           </div>
         </div>
 
-        {/* Global actions */}
+        {/* Range selector (1..40) + quick chips */}
+        <div className="p-2 rounded-sm bg-[#0d1016] border border-[#222836] space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[#9ca3af]">с части</span>
+              <input
+                type="number"
+                min={1}
+                max={40}
+                value={rangeFrom}
+                data-testid="range-from-input"
+                onChange={(e) => {
+                  const v = clampPartNum(Number(e.target.value));
+                  setRangeFrom(v);
+                }}
+                onBlur={() => applyRangeSelection(rangeFrom, rangeTo)}
+                className="w-12 px-1.5 py-0.5 rounded-sm bg-[#151922] border border-[#2c3445] font-mono text-[11px] text-[#f3f4f6] tabular-nums"
+              />
+              <span className="text-[#9ca3af]">по</span>
+              <input
+                type="number"
+                min={1}
+                max={40}
+                value={rangeTo}
+                data-testid="range-to-input"
+                onChange={(e) => {
+                  const v = clampPartNum(Number(e.target.value));
+                  setRangeTo(v);
+                }}
+                onBlur={() => applyRangeSelection(rangeFrom, rangeTo)}
+                className="w-12 px-1.5 py-0.5 rounded-sm bg-[#151922] border border-[#2c3445] font-mono text-[11px] text-[#f3f4f6] tabular-nums"
+              />
+              <button
+                type="button"
+                data-testid="apply-range-btn"
+                onClick={() => applyRangeSelection(rangeFrom, rangeTo)}
+                className="px-2 py-0.5 rounded-sm bg-[#222938] hover:bg-[#2c3548] border border-[#343f55] text-[10px] text-[#e5e7eb] cursor-pointer"
+              >
+                OK
+              </button>
+            </div>
+            <span className="font-mono text-[10px] text-amber-300 tabular-nums" data-testid="selected-summary">
+              Выбрано: {selectedSorted.length} · ~{estimatedRenderSec} с
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1">
+            {QUICK_RANGES.map((r) => (
+              <button
+                key={r.label}
+                type="button"
+                data-testid={`chip-${r.from}-${r.to}`}
+                onClick={() => applyRangeSelection(r.from, r.to)}
+                className="px-1.5 py-0.5 rounded-sm bg-[#181d27] hover:bg-[#232a38] border border-[#2a3142] text-[10px] font-mono text-[#cbd5e1] cursor-pointer"
+              >
+                {r.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              data-testid="chip-all"
+              onClick={selectAllAssembled}
+              className="px-1.5 py-0.5 rounded-sm bg-[#181d27] hover:bg-[#232a38] border border-[#374155] text-[10px] text-sky-300 cursor-pointer"
+            >
+              все
+            </button>
+            <button
+              type="button"
+              data-testid="chip-clear"
+              onClick={clearSelection}
+              className="px-1.5 py-0.5 rounded-sm bg-[#181d27] hover:bg-[#232a38] border border-[#2a3142] text-[10px] text-[#9ca3af] cursor-pointer"
+            >
+              сбросить
+            </button>
+          </div>
+        </div>
+
+        {/* Parallel windows & quality settings */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+          <label className="inline-flex items-center gap-1.5 text-[#9ca3af]">
+            <span>Окна:</span>
+            <select
+              value={concurrency}
+              data-testid="concurrency-select"
+              onChange={(e) => setConcurrency(Number(e.target.value))}
+              className="px-1.5 py-0.5 rounded-sm bg-[#151922] border border-[#2c3445] font-mono text-[#f3f4f6] cursor-pointer"
+            >
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? '(по очереди)' : 'парал.'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="inline-flex items-center gap-1 bg-[#0b0d12] p-0.5 rounded-sm border border-[#222836]">
+            {(['720p', '1080p'] as VideoQuality[]).map((q) => (
+              <button
+                key={q}
+                type="button"
+                data-testid={`quality-${q}`}
+                onClick={() => setQuality(q)}
+                title={QUALITY_PRESETS[q].label}
+                className={`px-2 py-0.5 rounded-sm font-mono cursor-pointer ${
+                  quality === q ? 'bg-amber-500 text-[#111318] font-semibold' : 'text-[#9ca3af] hover:text-[#e5e7eb]'
+                }`}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Primary actions operating ONLY on selected parts */}
         <div className="grid grid-cols-3 gap-1.5">
           <button
             type="button"
-            disabled={Boolean(busyLabel || offlineProgress)}
-            onClick={() => void handlePlayAllSequential()}
-            className="px-2 py-1.5 rounded-sm bg-[#1e2430] hover:bg-[#283041] border border-[#30394d] text-[11px] text-[#e5e7eb] inline-flex items-center justify-center gap-1 disabled:opacity-50 cursor-pointer"
+            data-testid="studio-play-selected"
+            disabled={isBusy || selectedSorted.length === 0}
+            onClick={() => void handlePlaySelected()}
+            className="px-2 py-1.5 rounded-sm bg-[#1e2430] hover:bg-[#283041] border border-[#30394d] text-[11px] text-[#e5e7eb] inline-flex items-center justify-center gap-1 disabled:opacity-40 cursor-pointer"
           >
             <ListVideo className="w-3 h-3" />
-            <span>Играть все</span>
+            <span>Играть</span>
           </button>
           <button
             type="button"
-            disabled={Boolean(busyLabel || offlineProgress)}
-            onClick={() => void handleCheckAll()}
-            className="px-2 py-1.5 rounded-sm bg-amber-500/90 hover:bg-amber-400 text-[#111318] font-medium text-[11px] inline-flex items-center justify-center gap-1 disabled:opacity-50 cursor-pointer"
+            data-testid="studio-check-selected"
+            disabled={isBusy || selectedSorted.length === 0}
+            onClick={() => void handleCheckSelected()}
+            className="px-2 py-1.5 rounded-sm bg-amber-500/90 hover:bg-amber-400 text-[#111318] font-medium text-[11px] inline-flex items-center justify-center gap-1 disabled:opacity-40 cursor-pointer"
           >
             <ClipboardCheck className="w-3 h-3" />
-            <span>Проверить все</span>
+            <span>Проверить</span>
           </button>
           <button
             type="button"
-            disabled={Boolean(busyLabel || offlineProgress)}
-            onClick={() => void handleRecordAllSequential()}
-            className="px-2 py-1.5 rounded-sm bg-[#1e2430] hover:bg-[#283041] border border-[#30394d] text-[11px] text-[#e5e7eb] inline-flex items-center justify-center gap-1 disabled:opacity-50 cursor-pointer"
+            data-testid="studio-record-selected"
+            disabled={isBusy || selectedSorted.length === 0}
+            onClick={() => void handleRecordSelected()}
+            className="px-2 py-1.5 rounded-sm bg-violet-600/90 hover:bg-violet-500 text-white font-medium text-[11px] inline-flex items-center justify-center gap-1 disabled:opacity-40 cursor-pointer"
           >
             <Video className="w-3 h-3" />
-            <span>По очереди</span>
+            <span>Записать</span>
           </button>
         </div>
 
-        {/* Deterministic single-file ZIP export actions */}
-        <div className="grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            disabled={Boolean(busyLabel || offlineProgress)}
-            onClick={handleRecordAllCombined}
-            className="px-2 py-1.5 rounded-sm bg-[#1b2230] hover:bg-[#253044] border border-[#35435c] text-[10px] text-[#e5e7eb] inline-flex items-center justify-center gap-1 disabled:opacity-50 cursor-pointer"
-          >
-            <Video className="w-3 h-3 text-amber-400 shrink-0" />
-            <span className="truncate">Записать всё одним файлом</span>
-          </button>
-          <button
-            type="button"
-            disabled={Boolean(busyLabel || offlineProgress) || selectedParts.size === 0}
-            onClick={handleRecordSelectedCombined}
-            className="px-2 py-1.5 rounded-sm bg-[#1b2230] hover:bg-[#253044] border border-[#35435c] text-[10px] text-[#e5e7eb] inline-flex items-center justify-center gap-1 disabled:opacity-50 cursor-pointer"
-          >
-            <Video className="w-3 h-3 text-sky-400 shrink-0" />
-            <span className="truncate">
-              Выбранные одним файлом{selectedParts.size > 0 ? ` (${selectedParts.size})` : ''}
-            </span>
-          </button>
-        </div>
-
-        {/* Diagnostic export ZIP (contact sheets + report.json + 1080p WebM, capped at 100 MB) */}
+        {/* Diagnostic export ZIP */}
         <button
           type="button"
           data-testid="export-parts-btn"
-          disabled={Boolean(busyLabel || offlineProgress)}
+          disabled={isBusy || selectedSorted.length === 0}
           onClick={() => void handleExportPartsDiagnostic()}
-          className="w-full px-2 py-1.5 rounded-sm bg-emerald-950/50 hover:bg-emerald-900/60 border border-emerald-700/60 text-[10px] font-medium text-emerald-200 inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
-          title="ZIP: на каждую часть контакт-лист 4×2 (8 кадров с таймкодом, планом и баллом), report.json и видео 1920×1080 .webm (лимит 100 МБ)"
+          className="w-full px-2 py-1.5 rounded-sm bg-emerald-950/50 hover:bg-emerald-900/60 border border-emerald-700/60 text-[10px] font-medium text-emerald-200 inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
         >
           <Download className="w-3 h-3 text-emerald-300 shrink-0" />
           <span className="truncate">
-            Экспорт частей{selectedParts.size > 0 ? ` (${selectedParts.size})` : ' (все)'}
+            Экспорт выбранных ({selectedSorted.length}) — контакт-лист + report.json + WebM
           </span>
         </button>
 
-        {/* Detailed offline frame-by-frame render progress */}
+        {/* Popup-blocked clear Russian instruction banner */}
+        {popupBlockedNotice && (
+          <div className="p-2 rounded-sm bg-[#2b1f12] border border-amber-500/50 text-[10px] text-amber-200 space-y-0.5">
+            <div className="font-semibold flex items-center gap-1">
+              <AlertTriangle className="w-3 h-3 shrink-0" />
+              <span>Всплывающие окна заблокированы браузером</span>
+            </div>
+            <p className="text-amber-100/90 leading-snug">
+              Чтобы рендерить {concurrency} окна параллельно, разрешите всплывающие окна для этого сайта в адресной строке браузера. Сейчас автоматически запущена запись по очереди в этом окне.
+            </p>
+          </div>
+        )}
+
+        {/* Parallel windows live progress */}
+        {parallelProgress && (
+          <div className="p-2 rounded-sm bg-[#0f131b] border border-violet-500/40 space-y-1.5 text-[10px]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-violet-300 font-medium">
+                {parallelProgress.mode === 'parallel'
+                  ? `Параллельный рендер (${parallelProgress.concurrency} окон, ${parallelProgress.quality})`
+                  : `Последовательный fallback (${parallelProgress.quality})`}
+              </span>
+              {parallelProgress.running && (
+                <button
+                  type="button"
+                  onClick={onCancelOfflineRecord}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200 cursor-pointer"
+                >
+                  <Square className="w-2.5 h-2.5 fill-red-300" />
+                  <span>Стоп</span>
+                </button>
+              )}
+            </div>
+            <div className="h-1.5 bg-[#090b0f] rounded-sm overflow-hidden">
+              <div
+                className="h-full bg-violet-400 transition-all"
+                style={{ width: `${parallelProgress.overallPercent}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between font-mono text-[#9ca3af] tabular-nums">
+              <span>
+                Готово {parallelProgress.doneParts}/{parallelProgress.totalParts} ({parallelProgress.overallPercent}%)
+              </span>
+              <span>
+                {parallelProgress.elapsedWallSec.toFixed(1)} с · ETA {Math.ceil(parallelProgress.etaSec)} с
+              </span>
+            </div>
+            <div className="space-y-1 max-h-28 overflow-y-auto pt-0.5">
+              {parallelProgress.workers.map((w) => (
+                <div key={w.partId} className="flex items-center justify-between gap-1.5 font-mono text-[9.5px]">
+                  <span className="text-[#cbd5e1] truncate">
+                    {w.workerSlot ? `[окно ${w.workerSlot}] ` : ''}
+                    {w.partId}
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span
+                      className={
+                        w.status === 'done'
+                          ? 'text-emerald-300'
+                          : w.status === 'error'
+                            ? 'text-red-300'
+                            : w.status === 'rendering'
+                              ? 'text-amber-300'
+                              : 'text-[#6b7280]'
+                      }
+                    >
+                      {w.status === 'done'
+                        ? `OK ${w.wallSec.toFixed(1)}с`
+                        : w.status === 'error'
+                          ? `ошибка`
+                          : w.status === 'rendering'
+                            ? `${w.percent}%`
+                            : w.status === 'opening'
+                              ? 'пуск…'
+                              : 'в очереди'}
+                    </span>
+                    {w.status === 'error' && !parallelProgress.running && (
+                      <button
+                        type="button"
+                        onClick={() => void handleRetryPart(w.part)}
+                        className="px-1 py-0.5 rounded-sm bg-red-950/70 hover:bg-red-900 border border-red-700/60 text-red-200 inline-flex items-center gap-0.5 cursor-pointer"
+                        title={w.error || 'Повторить'}
+                      >
+                        <RotateCcw className="w-2.5 h-2.5" />
+                        <span>повтор</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Detailed single/sequential offline progress */}
         {offlineProgress && (
           <div className="p-2 rounded-sm bg-[#0f131b] border border-amber-500/40 space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-[10px]">
@@ -685,7 +864,7 @@ export function StoryStudioPanel({
           </div>
         )}
 
-        {!offlineProgress && progress && (
+        {!offlineProgress && !parallelProgress?.running && progress && (
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[10px] text-[#9ca3af]">
               <span className="truncate">{busyLabel}</span>
@@ -707,7 +886,7 @@ export function StoryStudioPanel({
       {showImporter && (
         <div className="p-3 border-b border-[#232833] bg-[#0f1218] space-y-2 text-[11px]">
           <p className="text-[#cbd5e1] font-medium">
-            Импорт эмоции (формат keyframes или Emotecraft / PlayerAnimator JSON)
+            Импорт эмоции (keyframes / Emotecraft JSON)
           </p>
           <textarea
             value={importText}

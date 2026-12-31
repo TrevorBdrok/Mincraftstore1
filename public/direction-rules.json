@@ -45,10 +45,10 @@
     "tension": {
       "label": "Напряжение / осторожность",
       "preferredShots": ["medium", "close_up"],
-      "preferredAngles": ["сзади", "профиль", "3/4"],
+      "preferredAngles": ["профиль", "3/4"],
       "preferredHeight": "eye_or_low",
-      "preferredCameraMotion": ["over_shoulder", "static", "pan"],
-      "note": "Спина, профиль или из-за плеча"
+      "preferredCameraMotion": ["static", "pan", "over_shoulder"],
+      "note": "Профиль или 3/4 с безопасным отступом, без затылка на полкадра"
     },
     "reveal": {
       "label": "Раскрытие / находка",
@@ -133,6 +133,16 @@
   "coverageRules": {
     "maxShotDurationSec": 8,
     "minShotDurationSec": 2
+  },
+  "rhythmRules": {
+    "beatDurationSec": [3, 6],
+    "minShotsPer30s": 5,
+    "maxShotsPer30s": 9,
+    "maxHeadHeightPct": 0.6,
+    "maxBackAreaPct": 0.3,
+    "wideIntroMaxSec": 4,
+    "walkActorHeightRangePct": [0.2, 0.35],
+    "minActionAreaPct": 0.08
   },
   "cameraMotionByMood": {
     "calm": { "defaultMotion": "drift", "driftAmount": 0.055, "pushInSpeed": 0.08, "pullOutSpeed": 0.14, "panSpeed": 0.12 },

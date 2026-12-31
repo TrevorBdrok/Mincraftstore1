@@ -228,10 +228,41 @@ export function searchBestCameras(
     const cz = Math.cos(yaw);
     for (const r of candidateRadii) {
       for (const hOff of heightOffsets) {
-        const px = THREE.MathUtils.clamp(center.x + sx * r, bounds.minX + 0.1, bounds.maxX - 0.1);
-        const pz = THREE.MathUtils.clamp(center.z + cz * r, bounds.minZ + 0.1, bounds.maxZ - 0.1);
-        const py = THREE.MathUtils.clamp(center.y + hOff, Math.max(0.45, bounds.minY), bounds.maxY - 0.1);
+        const px = THREE.MathUtils.clamp(center.x + sx * r, bounds.minX + 0.5, bounds.maxX - 0.5);
+        const pz = THREE.MathUtils.clamp(center.z + cz * r, bounds.minZ + 0.5, bounds.maxZ - 0.5);
+        const py = THREE.MathUtils.clamp(center.y + hOff, Math.max(0.5, bounds.minY), bounds.maxY - 0.15);
         const pos = new THREE.Vector3(px, py, pz);
+
+        // Hard filter: min camera distance >= 0.8m from any visible actor head
+        let tooCloseToHead = false;
+        let backOfHeadPenalty = 0;
+        const _fwdCheck = new THREE.Vector3();
+        const _toCam = new THREE.Vector3();
+        for (const a of actors.values()) {
+          if (!a.root.visible) continue;
+          const s = a.root.scale.y || 1;
+          const headDist = Math.hypot(
+            pos.x - a.root.position.x,
+            pos.y - (a.root.position.y + 1.56 * s),
+            pos.z - a.root.position.z
+          );
+          if (headDist < 0.8) {
+            tooCloseToHead = true;
+            break;
+          }
+          a.getForwardWorldDirection(_fwdCheck);
+          _toCam.copy(pos).sub(a.root.position).setY(0);
+          if (_toCam.lengthSq() > 1e-4) _toCam.normalize();
+          const dotBack = _fwdCheck.x * _toCam.x + _fwdCheck.z * _toCam.z;
+          if (dotBack < -0.35 && headDist < 1.55) {
+            backOfHeadPenalty += 0.35;
+          }
+        }
+        if (tooCloseToHead) {
+          rejectedSafetyCount += fovs.length;
+          continue;
+        }
+
         const occ = checkCandidateOcclusion(pos);
         for (const fov of fovs) {
           testedCount++;
@@ -242,7 +273,7 @@ export function searchBestCameras(
           }
           if (occ.occludedCount === 0) unoccludedCandidateCount++;
           else if (!fallbackBlocker && occ.blocker) fallbackBlocker = occ.blocker;
-          const rankScore = evalRes.score - occ.occludedCount * 0.22;
+          const rankScore = evalRes.score - occ.occludedCount * 0.22 - backOfHeadPenalty;
           scored.push({ evalRes, pos, fov, occludedCount: occ.occludedCount, blocker: occ.blocker, rankScore });
         }
       }

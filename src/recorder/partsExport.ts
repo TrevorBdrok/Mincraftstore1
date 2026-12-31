@@ -26,6 +26,7 @@ export interface DiagnosticPartExportSpec {
     issues: Array<{ stepIndex: number; timeSec: number; severity: string; code: string; message: string; fixHint: string }>;
     cameraReport: StoryCameraReport;
   }>;
+  soundCues?: Array<{ stepIndex: number; id: string; kind?: 'sound_cue' | 'sfx' | 'music'; label?: string; volume?: number; time: number }>;
   renderFrame: (targetCanvas: HTMLCanvasElement, timeSec: number, dt: number, snap: boolean) => void;
 }
 
@@ -289,6 +290,9 @@ export async function exportDiagnosticPartsZip(
             contactSheetTimestampsSec: sheet.timestamps,
             videoFile: item.videoBlob ? item.videoFilename : null,
             videoEncoder: item.encoder,
+            soundCues: item.spec.soundCues ?? [],
+            sfxMarkers: (item.spec.soundCues ?? []).filter((c) => c.kind === 'sfx'),
+            musicMarkers: (item.spec.soundCues ?? []).filter((c) => c.kind === 'music'),
             issues: item.review.issues,
             shots: item.review.cameraReport.shots.map((sh) => ({
               stepIndex: sh.stepIndex,
