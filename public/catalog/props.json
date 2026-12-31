@@ -1,0 +1,4784 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-31T08:20:34.455Z",
+  "maxBoxes": 64,
+  "maxPixelsPerAxis": 16,
+  "props": [
+    {
+      "id": "sword",
+      "name_ru": "Одноручный меч",
+      "name_en": "One-Handed Sword",
+      "synonyms": [
+        "меч",
+        "клинок",
+        "железный меч",
+        "алмазный меч",
+        "sword",
+        "blade"
+      ],
+      "category": "weapon",
+      "distinctType": "metal_blade_sword",
+      "description": "Кубический меч с перекрестием, рукоятью и светлым клинком.",
+      "dimensionsBlocks": [
+        0.24,
+        0.88,
+        0.085
+      ],
+      "boxes": [
+        {
+          "w": 0.055,
+          "h": 0.16,
+          "d": 0.055,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "color": "#5c3c24"
+        },
+        {
+          "w": 0.085,
+          "h": 0.05,
+          "d": 0.085,
+          "x": 0,
+          "y": -0.09,
+          "z": 0,
+          "color": "#9ca3af"
+        },
+        {
+          "w": 0.24,
+          "h": 0.055,
+          "d": 0.07,
+          "x": 0,
+          "y": 0.1,
+          "z": 0,
+          "color": "#6b7280"
+        },
+        {
+          "w": 0.11,
+          "h": 0.56,
+          "d": 0.04,
+          "x": 0,
+          "y": 0.4,
+          "z": 0,
+          "color": "#c8d6e5"
+        },
+        {
+          "w": 0.05,
+          "h": 0.5,
+          "d": 0.048,
+          "x": 0,
+          "y": 0.39,
+          "z": 0,
+          "color": "#60efff"
+        },
+        {
+          "w": 0.06,
+          "h": 0.08,
+          "d": 0.036,
+          "x": 0,
+          "y": 0.72,
+          "z": 0,
+          "color": "#dce6f0"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "rot": [
+            1.1309733552923256,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "rot": [
+            1.1309733552923256,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0.06,
+            0,
+            0.04
+          ],
+          "rot": [
+            0.9424777960769379,
+            0.15,
+            0
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "hand_only",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "use"
+      ],
+      "mood_tags": [
+        "danger",
+        "cold"
+      ],
+      "legacyCategory": "weapon",
+      "hands": "either",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left",
+        "both"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_left",
+      "uses": [
+        "swing",
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "blade",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          -0.04,
+          -0.04,
+          0.08
+        ],
+        "rot": [
+          2.356194490192345,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "greatsword",
+      "name_ru": "Двуручный меч",
+      "name_en": "Greatsword",
+      "synonyms": [
+        "двуручник",
+        "большой меч",
+        "тяжёлый меч",
+        "greatsword",
+        "claymore"
+      ],
+      "category": "weapon",
+      "distinctType": "heavy_twohand_sword",
+      "description": "Длинный массивный меч с золотой гардой под хват двумя руками.",
+      "dimensionsBlocks": [
+        0.42,
+        1.42,
+        0.11
+      ],
+      "boxes": [
+        {
+          "w": 0.07,
+          "h": 0.32,
+          "d": 0.07,
+          "x": 0,
+          "y": -0.06,
+          "z": 0,
+          "color": "#473021"
+        },
+        {
+          "w": 0.11,
+          "h": 0.07,
+          "d": 0.11,
+          "x": 0,
+          "y": -0.24,
+          "z": 0,
+          "color": "#c7a44a"
+        },
+        {
+          "w": 0.42,
+          "h": 0.08,
+          "d": 0.1,
+          "x": 0,
+          "y": 0.12,
+          "z": 0,
+          "color": "#c7a44a"
+        },
+        {
+          "w": 0.18,
+          "h": 0.88,
+          "d": 0.05,
+          "x": 0,
+          "y": 0.6,
+          "z": 0,
+          "color": "#cbd5e1"
+        },
+        {
+          "w": 0.06,
+          "h": 0.76,
+          "d": 0.06,
+          "x": 0,
+          "y": 0.58,
+          "z": 0,
+          "color": "#64748b"
+        },
+        {
+          "w": 0.1,
+          "h": 0.12,
+          "d": 0.045,
+          "x": 0,
+          "y": 1.09,
+          "z": 0,
+          "color": "#e2e8f0"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "rot": [
+            1.0995574287564276,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "rot": [
+            1.0995574287564276,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0.06,
+            0,
+            0.06
+          ],
+          "rot": [
+            0.7853981633974483,
+            0,
+            -0.08
+          ],
+          "handSpacing": 0.36
+        }
+      },
+      "mounts": [
+        {
+          "kind": "hand_only",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "use"
+      ],
+      "mood_tags": [
+        "danger",
+        "industrial"
+      ],
+      "legacyCategory": "weapon",
+      "hands": "both_only",
+      "defaultHand": "both",
+      "supportedHands": [
+        "both"
+      ],
+      "defaultGripProfile": "two_hand_front",
+      "stowSlot": "back",
+      "uses": [
+        "swing",
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "blade",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0.04,
+          0.08,
+          -0.04
+        ],
+        "rot": [
+          0,
+          0,
+          -0.6911503837897545
+        ]
+      }
+    },
+    {
+      "id": "mug",
+      "name_ru": "Кружка",
+      "name_en": "Mug",
+      "synonyms": [
+        "чашка",
+        "кружка с кофе",
+        "чашка чая",
+        "стакан",
+        "mug",
+        "cup"
+      ],
+      "category": "food",
+      "distinctType": "ceramic_handled_mug",
+      "description": "Светлая керамическая кружка с тёмным горячим напитком и ручкой.",
+      "dimensionsBlocks": [
+        0.29,
+        0.25,
+        0.22
+      ],
+      "boxes": [
+        {
+          "w": 0.22,
+          "h": 0.24,
+          "d": 0.22,
+          "x": 0,
+          "y": 0.12,
+          "z": 0,
+          "color": "#e8e2d8"
+        },
+        {
+          "w": 0.16,
+          "h": 0.03,
+          "d": 0.16,
+          "x": 0,
+          "y": 0.23,
+          "z": 0,
+          "color": "#4a2b18"
+        },
+        {
+          "w": 0.08,
+          "h": 0.04,
+          "d": 0.05,
+          "x": 0.14,
+          "y": 0.18,
+          "z": 0,
+          "color": "#e8e2d8"
+        },
+        {
+          "w": 0.08,
+          "h": 0.04,
+          "d": 0.05,
+          "x": 0.14,
+          "y": 0.07,
+          "z": 0,
+          "color": "#e8e2d8"
+        },
+        {
+          "w": 0.04,
+          "h": 0.15,
+          "d": 0.05,
+          "x": 0.165,
+          "y": 0.125,
+          "z": 0,
+          "color": "#e8e2d8"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.08,
+            0.06
+          ],
+          "rot": [
+            1.319468914507713,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.08,
+            0.06
+          ],
+          "rot": [
+            1.319468914507713,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0,
+            -0.08,
+            0.06
+          ],
+          "rot": [
+            1.319468914507713,
+            0,
+            0
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "kind": "floor_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "use",
+        "place_on"
+      ],
+      "mood_tags": [
+        "warm",
+        "cozy"
+      ],
+      "legacyCategory": "consumable",
+      "hands": "one",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_right",
+      "uses": [
+        "drink",
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "bread",
+      "name_ru": "Буханка хлеба",
+      "name_en": "Bread Loaf",
+      "synonyms": [
+        "хлеб",
+        "буханка",
+        "последняя буханка",
+        "батон",
+        "bread",
+        "loaf"
+      ],
+      "category": "food",
+      "distinctType": "sliced_baked_loaf",
+      "description": "Тёплая кубическая буханка хлеба из 4 откусываемых долей.",
+      "dimensionsBlocks": [
+        0.36,
+        0.18,
+        0.16
+      ],
+      "boxes": [
+        {
+          "w": 0.09,
+          "h": 0.14,
+          "d": 0.16,
+          "x": -0.135,
+          "y": 0.07,
+          "z": 0,
+          "color": "#c88b3a",
+          "biteMin": 0
+        },
+        {
+          "w": 0.09,
+          "h": 0.15,
+          "d": 0.16,
+          "x": -0.045,
+          "y": 0.075,
+          "z": 0,
+          "color": "#d99b48",
+          "biteMin": 1
+        },
+        {
+          "w": 0.09,
+          "h": 0.15,
+          "d": 0.16,
+          "x": 0.045,
+          "y": 0.075,
+          "z": 0,
+          "color": "#c88b3a",
+          "biteMin": 2
+        },
+        {
+          "w": 0.09,
+          "h": 0.14,
+          "d": 0.16,
+          "x": 0.135,
+          "y": 0.07,
+          "z": 0,
+          "color": "#b5782c",
+          "biteMin": 3
+        },
+        {
+          "w": 0.08,
+          "h": 0.03,
+          "d": 0.14,
+          "x": -0.045,
+          "y": 0.16,
+          "z": 0,
+          "color": "#e6b86a",
+          "biteMin": 1
+        },
+        {
+          "w": 0.08,
+          "h": 0.03,
+          "d": 0.14,
+          "x": 0.045,
+          "y": 0.16,
+          "z": 0,
+          "color": "#e6b86a",
+          "biteMin": 2
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.05,
+            0.06
+          ],
+          "rot": [
+            1.319468914507713,
+            0.1,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.05,
+            0.06
+          ],
+          "rot": [
+            1.319468914507713,
+            -0.1,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0,
+            -0.05,
+            0.06
+          ],
+          "rot": [
+            1.319468914507713,
+            0,
+            0
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "kind": "floor_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "use",
+        "place_on"
+      ],
+      "mood_tags": [
+        "warm",
+        "cozy"
+      ],
+      "legacyCategory": "consumable",
+      "hands": "one",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_right",
+      "uses": [
+        "eat",
+        "inspect"
+      ],
+      "maxBites": 4,
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0.04,
+          0,
+          0.08
+        ],
+        "rot": [
+          0,
+          0.5,
+          0
+        ]
+      }
+    },
+    {
+      "id": "wrench",
+      "name_ru": "Гаечный ключ",
+      "name_en": "Wrench",
+      "synonyms": [
+        "ключ",
+        "разводной ключ",
+        "инструмент",
+        "wrench",
+        "spanner"
+      ],
+      "category": "tool",
+      "distinctType": "metal_u_jaw_wrench",
+      "description": "Стальной гаечный ключ с рожковым захватом для ремонта.",
+      "dimensionsBlocks": [
+        0.18,
+        0.61,
+        0.06
+      ],
+      "boxes": [
+        {
+          "w": 0.065,
+          "h": 0.42,
+          "d": 0.045,
+          "x": 0,
+          "y": 0.16,
+          "z": 0,
+          "color": "#9aa4b2"
+        },
+        {
+          "w": 0.18,
+          "h": 0.07,
+          "d": 0.06,
+          "x": 0,
+          "y": 0.37,
+          "z": 0,
+          "color": "#7d8794"
+        },
+        {
+          "w": 0.05,
+          "h": 0.12,
+          "d": 0.06,
+          "x": -0.065,
+          "y": 0.46,
+          "z": 0,
+          "color": "#7d8794"
+        },
+        {
+          "w": 0.05,
+          "h": 0.12,
+          "d": 0.06,
+          "x": 0.065,
+          "y": 0.46,
+          "z": 0,
+          "color": "#7d8794"
+        },
+        {
+          "w": 0.12,
+          "h": 0.06,
+          "d": 0.055,
+          "x": 0,
+          "y": -0.06,
+          "z": 0,
+          "color": "#6b7280"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "rot": [
+            1.1938052083641213,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "rot": [
+            1.1938052083641213,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "rot": [
+            1.1938052083641213,
+            0,
+            0
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "kind": "hand_only",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "use",
+        "place_on"
+      ],
+      "mood_tags": [
+        "industrial",
+        "cold"
+      ],
+      "legacyCategory": "tool",
+      "hands": "one",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_left",
+      "uses": [
+        "swing",
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "blade",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          -0.02,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0.5654866776461628
+        ]
+      }
+    },
+    {
+      "id": "shovel",
+      "name_ru": "Лопата",
+      "name_en": "Shovel",
+      "synonyms": [
+        "совковая лопата",
+        "штыковая лопата",
+        "shovel",
+        "spade"
+      ],
+      "category": "tool",
+      "distinctType": "long_shaft_shovel",
+      "description": "Деревянный черенок с Т-рукоятью и широким металлическим полотном.",
+      "dimensionsBlocks": [
+        0.24,
+        1.44,
+        0.07
+      ],
+      "boxes": [
+        {
+          "w": 0.06,
+          "h": 1.08,
+          "d": 0.06,
+          "x": 0,
+          "y": 0.35,
+          "z": 0,
+          "color": "#7c5332"
+        },
+        {
+          "w": 0.14,
+          "h": 0.06,
+          "d": 0.07,
+          "x": 0,
+          "y": -0.2,
+          "z": 0,
+          "color": "#5c3c24"
+        },
+        {
+          "w": 0.22,
+          "h": 0.06,
+          "d": 0.05,
+          "x": 0,
+          "y": 0.88,
+          "z": 0,
+          "color": "#9ca3af"
+        },
+        {
+          "w": 0.24,
+          "h": 0.26,
+          "d": 0.04,
+          "x": 0,
+          "y": 1.02,
+          "z": 0.01,
+          "color": "#cbd5e1"
+        },
+        {
+          "w": 0.14,
+          "h": 0.06,
+          "d": 0.04,
+          "x": 0,
+          "y": 1.18,
+          "z": 0.01,
+          "color": "#e2e8f0"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "rot": [
+            1.0053096491487339,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "rot": [
+            1.0053096491487339,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0.06,
+            0,
+            0.04
+          ],
+          "rot": [
+            0.8168140899333463,
+            0,
+            -0.05
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "floor_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "kind": "hand_only",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "use"
+      ],
+      "mood_tags": [
+        "industrial",
+        "neutral"
+      ],
+      "legacyCategory": "tool",
+      "hands": "either",
+      "defaultHand": "both",
+      "supportedHands": [
+        "both",
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "two_hand_front",
+      "stowSlot": "back",
+      "uses": [
+        "swing",
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "blade",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0.06,
+          0.06,
+          -0.04
+        ],
+        "rot": [
+          0,
+          0,
+          0.26
+        ]
+      }
+    },
+    {
+      "id": "tablet",
+      "name_ru": "Планшет",
+      "name_en": "Tablet",
+      "synonyms": [
+        "терминал",
+        "экран",
+        "датапад",
+        "компьютер",
+        "tablet",
+        "datapad"
+      ],
+      "category": "document",
+      "distinctType": "glowing_screen_tablet",
+      "description": "Портативный металлический планшет со светящимся голубым экраном.",
+      "dimensionsBlocks": [
+        0.34,
+        0.24,
+        0.05
+      ],
+      "boxes": [
+        {
+          "w": 0.34,
+          "h": 0.24,
+          "d": 0.04,
+          "x": 0,
+          "y": 0.1,
+          "z": 0,
+          "color": "#3b4657"
+        },
+        {
+          "w": 0.28,
+          "h": 0.18,
+          "d": 0.046,
+          "x": 0,
+          "y": 0.1,
+          "z": 0.002,
+          "color": "#45d4ff",
+          "emissive": true
+        },
+        {
+          "w": 0.2,
+          "h": 0.025,
+          "d": 0.05,
+          "x": -0.02,
+          "y": 0.15,
+          "z": 0.003,
+          "color": "#b8f2ff",
+          "emissive": true
+        },
+        {
+          "w": 0.14,
+          "h": 0.025,
+          "d": 0.05,
+          "x": -0.05,
+          "y": 0.09,
+          "z": 0.003,
+          "color": "#8ae8ff",
+          "emissive": true
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.06,
+            0.06
+          ],
+          "rot": [
+            0.8796459430051422,
+            -0.18,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.06,
+            0.06
+          ],
+          "rot": [
+            0.8796459430051422,
+            0.18,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0,
+            -0.06,
+            0.06
+          ],
+          "rot": [
+            0.8796459430051422,
+            0,
+            0
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "kind": "hand_only",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": {
+        "color": "#45d4ff",
+        "level": 4,
+        "flicker": "none"
+      },
+      "actions": [
+        "hold",
+        "use",
+        "place_on",
+        "read"
+      ],
+      "mood_tags": [
+        "cold",
+        "industrial"
+      ],
+      "legacyCategory": "device",
+      "hands": "one",
+      "defaultHand": "left",
+      "supportedHands": [
+        "left",
+        "right"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_left",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "blaster",
+      "name_ru": "Бластер",
+      "name_en": "Blaster",
+      "synonyms": [
+        "пистолет",
+        "оружие",
+        "лазер",
+        "пушка",
+        "blaster",
+        "pistol"
+      ],
+      "category": "weapon",
+      "distinctType": "energy_barrel_blaster",
+      "description": "Компактный энергетический бластер с красным индикатором и стволом.",
+      "dimensionsBlocks": [
+        0.13,
+        0.26,
+        0.56
+      ],
+      "boxes": [
+        {
+          "w": 0.075,
+          "h": 0.16,
+          "d": 0.09,
+          "x": 0,
+          "y": -0.02,
+          "z": -0.02,
+          "color": "#4b5563"
+        },
+        {
+          "w": 0.11,
+          "h": 0.12,
+          "d": 0.36,
+          "x": 0,
+          "y": 0.09,
+          "z": 0.1,
+          "color": "#647082"
+        },
+        {
+          "w": 0.07,
+          "h": 0.07,
+          "d": 0.22,
+          "x": 0,
+          "y": 0.1,
+          "z": 0.36,
+          "color": "#9ca3af"
+        },
+        {
+          "w": 0.125,
+          "h": 0.06,
+          "d": 0.12,
+          "x": 0,
+          "y": 0.13,
+          "z": 0.08,
+          "color": "#ff4f4f",
+          "emissive": true
+        },
+        {
+          "w": 0.06,
+          "h": 0.06,
+          "d": 0.06,
+          "x": 0,
+          "y": 0.1,
+          "z": 0.48,
+          "color": "#ff7070",
+          "emissive": true
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "rot": [
+            1.413716694115407,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "rot": [
+            1.413716694115407,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0.02
+          ],
+          "rot": [
+            1.413716694115407,
+            0,
+            0
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "kind": "hand_only",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": {
+        "color": "#ff4f4f",
+        "level": 3,
+        "flicker": "none"
+      },
+      "actions": [
+        "hold",
+        "use",
+        "place_on"
+      ],
+      "mood_tags": [
+        "danger",
+        "cold"
+      ],
+      "legacyCategory": "device",
+      "hands": "one",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_right",
+      "uses": [
+        "aim",
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "forward",
+        "localAxis": [
+          0,
+          0,
+          1
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          -0.02,
+          0.08
+        ],
+        "rot": [
+          1.1938052083641213,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "crate",
+      "name_ru": "Ящик",
+      "name_en": "Wooden Crate",
+      "synonyms": [
+        "коробка",
+        "контейнер",
+        "деревянный ящик",
+        "crate",
+        "box"
+      ],
+      "category": "container",
+      "distinctType": "wooden_framed_crate",
+      "description": "Деревянный кубический ящик с укреплёнными кромками.",
+      "dimensionsBlocks": [
+        0.45,
+        0.42,
+        0.45
+      ],
+      "boxes": [
+        {
+          "w": 0.42,
+          "h": 0.42,
+          "d": 0.42,
+          "x": 0,
+          "y": 0.21,
+          "z": 0,
+          "color": "#a87643"
+        },
+        {
+          "w": 0.45,
+          "h": 0.06,
+          "d": 0.45,
+          "x": 0,
+          "y": 0.39,
+          "z": 0,
+          "color": "#784e26"
+        },
+        {
+          "w": 0.45,
+          "h": 0.06,
+          "d": 0.45,
+          "x": 0,
+          "y": 0.03,
+          "z": 0,
+          "color": "#784e26"
+        },
+        {
+          "w": 0.45,
+          "h": 0.05,
+          "d": 0.06,
+          "x": 0,
+          "y": 0.21,
+          "z": 0.19,
+          "color": "#613c1a"
+        },
+        {
+          "w": 0.45,
+          "h": 0.05,
+          "d": 0.06,
+          "x": 0,
+          "y": 0.21,
+          "z": -0.19,
+          "color": "#613c1a"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0.22,
+            -0.06,
+            0.12
+          ],
+          "rot": [
+            1.5079644737231006,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            -0.22,
+            -0.06,
+            0.12
+          ],
+          "rot": [
+            1.5079644737231006,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0.24,
+            -0.08,
+            0.12
+          ],
+          "rot": [
+            1.5079644737231006,
+            0,
+            0
+          ],
+          "handSpacing": 0.36
+        }
+      },
+      "mounts": [
+        {
+          "kind": "floor_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "place_on",
+        "store"
+      ],
+      "mood_tags": [
+        "industrial",
+        "warm"
+      ],
+      "legacyCategory": "container",
+      "hands": "both_only",
+      "defaultHand": "both",
+      "supportedHands": [
+        "both"
+      ],
+      "defaultGripProfile": "two_hand_front",
+      "stowSlot": "back",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0.08,
+          -0.18
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "large_crate",
+      "name_ru": "Большой ящик",
+      "name_en": "Large Crate",
+      "synonyms": [
+        "грузовой ящик",
+        "большая коробка",
+        "сундук",
+        "large crate",
+        "cargo box"
+      ],
+      "category": "container",
+      "distinctType": "reinforced_large_crate",
+      "description": "Крупный складской ящик с тёмными вертикальными планками.",
+      "dimensionsBlocks": [
+        0.59,
+        0.52,
+        0.52
+      ],
+      "boxes": [
+        {
+          "w": 0.56,
+          "h": 0.52,
+          "d": 0.48,
+          "x": 0,
+          "y": 0.26,
+          "z": 0,
+          "color": "#8f5e34"
+        },
+        {
+          "w": 0.59,
+          "h": 0.07,
+          "d": 0.51,
+          "x": 0,
+          "y": 0.485,
+          "z": 0,
+          "color": "#5c3c1e"
+        },
+        {
+          "w": 0.59,
+          "h": 0.07,
+          "d": 0.51,
+          "x": 0,
+          "y": 0.035,
+          "z": 0,
+          "color": "#5c3c1e"
+        },
+        {
+          "w": 0.06,
+          "h": 0.44,
+          "d": 0.52,
+          "x": -0.22,
+          "y": 0.26,
+          "z": 0,
+          "color": "#4a2f17"
+        },
+        {
+          "w": 0.06,
+          "h": 0.44,
+          "d": 0.52,
+          "x": 0.22,
+          "y": 0.26,
+          "z": 0,
+          "color": "#4a2f17"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0.26,
+            -0.08,
+            0.16
+          ],
+          "rot": [
+            1.5079644737231006,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            -0.26,
+            -0.08,
+            0.16
+          ],
+          "rot": [
+            1.5079644737231006,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0.26,
+            -0.08,
+            0.16
+          ],
+          "rot": [
+            1.5079644737231006,
+            0,
+            0
+          ],
+          "handSpacing": 0.36
+        }
+      },
+      "mounts": [
+        {
+          "kind": "floor_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "place_on",
+        "store"
+      ],
+      "mood_tags": [
+        "industrial",
+        "neutral"
+      ],
+      "legacyCategory": "container",
+      "hands": "both_only",
+      "defaultHand": "both",
+      "supportedHands": [
+        "both"
+      ],
+      "defaultGripProfile": "two_hand_front",
+      "stowSlot": "back",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0.08,
+          -0.24
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "barrel",
+      "name_ru": "Бочка",
+      "name_en": "Barrel",
+      "synonyms": [
+        "кадка",
+        "резервуар",
+        "barrel",
+        "cask"
+      ],
+      "category": "container",
+      "distinctType": "stepped_hooped_barrel",
+      "description": "Кубическая ступенчатая бочка со стальными обручами и крышкой.",
+      "dimensionsBlocks": [
+        0.48,
+        0.48,
+        0.48
+      ],
+      "boxes": [
+        {
+          "w": 0.42,
+          "h": 0.46,
+          "d": 0.42,
+          "x": 0,
+          "y": 0.23,
+          "z": 0,
+          "color": "#7c5332"
+        },
+        {
+          "w": 0.46,
+          "h": 0.22,
+          "d": 0.46,
+          "x": 0,
+          "y": 0.23,
+          "z": 0,
+          "color": "#8f603a"
+        },
+        {
+          "w": 0.48,
+          "h": 0.05,
+          "d": 0.48,
+          "x": 0,
+          "y": 0.36,
+          "z": 0,
+          "color": "#4b5563"
+        },
+        {
+          "w": 0.48,
+          "h": 0.05,
+          "d": 0.48,
+          "x": 0,
+          "y": 0.1,
+          "z": 0,
+          "color": "#4b5563"
+        },
+        {
+          "w": 0.38,
+          "h": 0.03,
+          "d": 0.38,
+          "x": 0,
+          "y": 0.465,
+          "z": 0,
+          "color": "#5b3a1e"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0.24,
+            -0.08,
+            0.14
+          ],
+          "rot": [
+            1.5079644737231006,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            -0.24,
+            -0.08,
+            0.14
+          ],
+          "rot": [
+            1.5079644737231006,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0.24,
+            -0.08,
+            0.14
+          ],
+          "rot": [
+            1.5079644737231006,
+            0,
+            0
+          ],
+          "handSpacing": 0.36
+        }
+      },
+      "mounts": [
+        {
+          "kind": "floor_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "place_on",
+        "store"
+      ],
+      "mood_tags": [
+        "warm",
+        "industrial"
+      ],
+      "legacyCategory": "container",
+      "hands": "both_only",
+      "defaultHand": "both",
+      "supportedHands": [
+        "both"
+      ],
+      "defaultGripProfile": "two_hand_front",
+      "stowSlot": "back",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0.08,
+          -0.22
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "staff",
+      "name_ru": "Посох",
+      "name_en": "Crystal Staff",
+      "synonyms": [
+        "жезл",
+        "магический посох",
+        "staff",
+        "wand"
+      ],
+      "category": "weapon",
+      "distinctType": "crystal_topped_staff",
+      "description": "Длинное деревянное древко с золотой оправой и голубым кристаллом.",
+      "dimensionsBlocks": [
+        0.16,
+        1.7,
+        0.16
+      ],
+      "boxes": [
+        {
+          "w": 0.07,
+          "h": 1.35,
+          "d": 0.07,
+          "x": 0,
+          "y": 0.45,
+          "z": 0,
+          "color": "#6d4c2f"
+        },
+        {
+          "w": 0.14,
+          "h": 0.08,
+          "d": 0.14,
+          "x": 0,
+          "y": 1.12,
+          "z": 0,
+          "color": "#b58d3d"
+        },
+        {
+          "w": 0.16,
+          "h": 0.22,
+          "d": 0.16,
+          "x": 0,
+          "y": 1.28,
+          "z": 0,
+          "color": "#6be5ff",
+          "emissive": true
+        },
+        {
+          "w": 0.08,
+          "h": 0.08,
+          "d": 0.08,
+          "x": 0,
+          "y": 1.43,
+          "z": 0,
+          "color": "#d1f7ff",
+          "emissive": true
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.1,
+            0.02
+          ],
+          "rot": [
+            0.8796459430051422,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.1,
+            0.02
+          ],
+          "rot": [
+            0.8796459430051422,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0.06,
+            -0.04,
+            0.06
+          ],
+          "rot": [
+            0.7853981633974483,
+            0,
+            -0.05
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "hand_only",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "kind": "floor_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": {
+        "color": "#6be5ff",
+        "level": 7,
+        "flicker": "subtle"
+      },
+      "actions": [
+        "hold",
+        "use"
+      ],
+      "mood_tags": [
+        "magic",
+        "cold"
+      ],
+      "legacyCategory": "staff",
+      "hands": "either",
+      "defaultHand": "both",
+      "supportedHands": [
+        "both",
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "two_hand_front",
+      "stowSlot": "back",
+      "uses": [
+        "swing",
+        "aim",
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "blade",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0.06,
+          0.08,
+          -0.04
+        ],
+        "rot": [
+          0,
+          0,
+          0.28
+        ]
+      }
+    },
+    {
+      "id": "dye_red",
+      "name_ru": "Красный краситель",
+      "name_en": "Red Dye",
+      "synonyms": [
+        "краска красная",
+        "краситель",
+        "red dye",
+        "pigment"
+      ],
+      "category": "decor",
+      "distinctType": "flat_dye_pouch",
+      "description": "Плоский мешочек с алым красителем.",
+      "dimensionsBlocks": [
+        0.11,
+        0.145,
+        0.06
+      ],
+      "boxes": [
+        {
+          "w": 0.11,
+          "h": 0.11,
+          "d": 0.05,
+          "x": 0,
+          "y": 0.055,
+          "z": 0,
+          "color": "#dc2626"
+        },
+        {
+          "w": 0.07,
+          "h": 0.07,
+          "d": 0.06,
+          "x": 0,
+          "y": 0.08,
+          "z": 0,
+          "color": "#f87171"
+        },
+        {
+          "w": 0.05,
+          "h": 0.04,
+          "d": 0.04,
+          "x": 0,
+          "y": 0.125,
+          "z": 0,
+          "color": "#e5e7eb"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.04
+          ],
+          "rot": [
+            1.0995574287564276,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.04
+          ],
+          "rot": [
+            1.0995574287564276,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.04
+          ],
+          "rot": [
+            1.0995574287564276,
+            0,
+            0
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "use",
+        "place_on"
+      ],
+      "mood_tags": [
+        "warm",
+        "danger"
+      ],
+      "legacyCategory": "stackable",
+      "hands": "one",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_right",
+      "uses": [
+        "inspect"
+      ],
+      "stackable": true,
+      "maxStack": 4,
+      "stackOffsets": [
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0.055,
+            0.015,
+            0.015
+          ],
+          "rot": [
+            0,
+            0.06,
+            -0.18
+          ]
+        },
+        {
+          "pos": [
+            -0.055,
+            0.015,
+            -0.015
+          ],
+          "rot": [
+            0,
+            -0.06,
+            0.18
+          ]
+        },
+        {
+          "pos": [
+            0.1,
+            0.005,
+            0.03
+          ],
+          "rot": [
+            0,
+            0.12,
+            -0.34
+          ]
+        },
+        {
+          "pos": [
+            -0.1,
+            0.005,
+            -0.03
+          ],
+          "rot": [
+            0,
+            -0.12,
+            0.34
+          ]
+        }
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "dye_blue",
+      "name_ru": "Синий краситель",
+      "name_en": "Blue Dye",
+      "synonyms": [
+        "краска синяя",
+        "синий пигмент",
+        "blue dye"
+      ],
+      "category": "decor",
+      "distinctType": "flat_dye_pouch",
+      "description": "Плоский мешочек с синим красителем.",
+      "dimensionsBlocks": [
+        0.11,
+        0.145,
+        0.06
+      ],
+      "boxes": [
+        {
+          "w": 0.11,
+          "h": 0.11,
+          "d": 0.05,
+          "x": 0,
+          "y": 0.055,
+          "z": 0,
+          "color": "#2563eb"
+        },
+        {
+          "w": 0.07,
+          "h": 0.07,
+          "d": 0.06,
+          "x": 0,
+          "y": 0.08,
+          "z": 0,
+          "color": "#60a5fa"
+        },
+        {
+          "w": 0.05,
+          "h": 0.04,
+          "d": 0.04,
+          "x": 0,
+          "y": 0.125,
+          "z": 0,
+          "color": "#e5e7eb"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.04
+          ],
+          "rot": [
+            1.0995574287564276,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.04
+          ],
+          "rot": [
+            1.0995574287564276,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.04
+          ],
+          "rot": [
+            1.0995574287564276,
+            0,
+            0
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "use",
+        "place_on"
+      ],
+      "mood_tags": [
+        "cold",
+        "neutral"
+      ],
+      "legacyCategory": "stackable",
+      "hands": "one",
+      "defaultHand": "left",
+      "supportedHands": [
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_left",
+      "uses": [
+        "inspect"
+      ],
+      "stackable": true,
+      "maxStack": 4,
+      "stackOffsets": [
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0.055,
+            0.015,
+            0.015
+          ],
+          "rot": [
+            0,
+            0.06,
+            -0.18
+          ]
+        },
+        {
+          "pos": [
+            -0.055,
+            0.015,
+            -0.015
+          ],
+          "rot": [
+            0,
+            -0.06,
+            0.18
+          ]
+        },
+        {
+          "pos": [
+            0.1,
+            0.005,
+            0.03
+          ],
+          "rot": [
+            0,
+            0.12,
+            -0.34
+          ]
+        },
+        {
+          "pos": [
+            -0.1,
+            0.005,
+            -0.03
+          ],
+          "rot": [
+            0,
+            -0.12,
+            0.34
+          ]
+        }
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "gold_ingot",
+      "name_ru": "Золотой слиток",
+      "name_en": "Gold Ingot",
+      "synonyms": [
+        "слиток",
+        "золото",
+        "gold",
+        "gold ingot",
+        "bar"
+      ],
+      "category": "decor",
+      "distinctType": "trapezoid_metal_ingot",
+      "description": "Ступенчатый блестящий золотой слиток.",
+      "dimensionsBlocks": [
+        0.18,
+        0.08,
+        0.1
+      ],
+      "boxes": [
+        {
+          "w": 0.18,
+          "h": 0.06,
+          "d": 0.1,
+          "x": 0,
+          "y": 0.03,
+          "z": 0,
+          "color": "#d97706"
+        },
+        {
+          "w": 0.14,
+          "h": 0.03,
+          "d": 0.08,
+          "x": 0,
+          "y": 0.065,
+          "z": 0,
+          "color": "#fbbf24"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.05
+          ],
+          "rot": [
+            1.319468914507713,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.05
+          ],
+          "rot": [
+            1.319468914507713,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.05
+          ],
+          "rot": [
+            1.319468914507713,
+            0,
+            0
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "place_on"
+      ],
+      "mood_tags": [
+        "warm"
+      ],
+      "legacyCategory": "stackable",
+      "hands": "one",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_right",
+      "uses": [
+        "inspect"
+      ],
+      "stackable": true,
+      "maxStack": 3,
+      "stackOffsets": [
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0.015,
+            0.065,
+            0.01
+          ],
+          "rot": [
+            0,
+            0.18,
+            0
+          ]
+        },
+        {
+          "pos": [
+            -0.015,
+            0.13,
+            -0.01
+          ],
+          "rot": [
+            0,
+            -0.14,
+            0
+          ]
+        }
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "coin",
+      "name_ru": "Монета",
+      "name_en": "Gold Coin",
+      "synonyms": [
+        "монетка",
+        "жетон",
+        "деньги",
+        "coin",
+        "token"
+      ],
+      "category": "decor",
+      "distinctType": "flat_coin_disc",
+      "description": "Маленькая квадратная золотая монета с яркой сердцевиной.",
+      "dimensionsBlocks": [
+        0.09,
+        0.09,
+        0.038
+      ],
+      "boxes": [
+        {
+          "w": 0.09,
+          "h": 0.09,
+          "d": 0.03,
+          "x": 0,
+          "y": 0.045,
+          "z": 0,
+          "color": "#eab308"
+        },
+        {
+          "w": 0.05,
+          "h": 0.05,
+          "d": 0.038,
+          "x": 0,
+          "y": 0.045,
+          "z": 0,
+          "color": "#fef08a"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.04
+          ],
+          "rot": [
+            1.0995574287564276,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.04
+          ],
+          "rot": [
+            1.0995574287564276,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.04
+          ],
+          "rot": [
+            1.0995574287564276,
+            0,
+            0
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "place_on"
+      ],
+      "mood_tags": [
+        "warm"
+      ],
+      "legacyCategory": "stackable",
+      "hands": "one",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_right",
+      "uses": [
+        "inspect"
+      ],
+      "stackable": true,
+      "maxStack": 5,
+      "stackOffsets": [
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0.055,
+            0.015,
+            0.015
+          ],
+          "rot": [
+            0,
+            0.06,
+            -0.18
+          ]
+        },
+        {
+          "pos": [
+            -0.055,
+            0.015,
+            -0.015
+          ],
+          "rot": [
+            0,
+            -0.06,
+            0.18
+          ]
+        },
+        {
+          "pos": [
+            0.1,
+            0.005,
+            0.03
+          ],
+          "rot": [
+            0,
+            0.12,
+            -0.34
+          ]
+        },
+        {
+          "pos": [
+            -0.1,
+            0.005,
+            -0.03
+          ],
+          "rot": [
+            0,
+            -0.12,
+            0.34
+          ]
+        }
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "potion",
+      "name_ru": "Зелье",
+      "name_en": "Potion Flask",
+      "synonyms": [
+        "флакон",
+        "эликсир",
+        "колба",
+        "бутылочка",
+        "potion",
+        "flask",
+        "elixir"
+      ],
+      "category": "food",
+      "distinctType": "corked_glass_flask",
+      "description": "Стеклянный кубический флакон с фиолетовым светящимся зельем и пробкой.",
+      "dimensionsBlocks": [
+        0.135,
+        0.215,
+        0.135
+      ],
+      "boxes": [
+        {
+          "w": 0.12,
+          "h": 0.12,
+          "d": 0.12,
+          "x": 0,
+          "y": 0.06,
+          "z": 0,
+          "color": "#a855f7",
+          "emissive": true
+        },
+        {
+          "w": 0.135,
+          "h": 0.03,
+          "d": 0.135,
+          "x": 0,
+          "y": 0.12,
+          "z": 0,
+          "color": "#d1d5db"
+        },
+        {
+          "w": 0.06,
+          "h": 0.06,
+          "d": 0.06,
+          "x": 0,
+          "y": 0.16,
+          "z": 0,
+          "color": "#e5e7eb"
+        },
+        {
+          "w": 0.065,
+          "h": 0.03,
+          "d": 0.065,
+          "x": 0,
+          "y": 0.2,
+          "z": 0,
+          "color": "#78350f"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.04,
+            0.05
+          ],
+          "rot": [
+            1.319468914507713,
+            0,
+            0
+          ]
+        },
+        "leftHand": {
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "pos": [
+            0,
+            -0.04,
+            0.05
+          ],
+          "rot": [
+            1.319468914507713,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.04,
+            0
+          ],
+          "pos": [
+            0,
+            -0.04,
+            0.05
+          ],
+          "rot": [
+            1.319468914507713,
+            0,
+            0
+          ],
+          "handSpacing": 0.24
+        }
+      },
+      "mounts": [
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": {
+        "color": "#a855f7",
+        "level": 5,
+        "flicker": "subtle"
+      },
+      "actions": [
+        "hold",
+        "use",
+        "place_on"
+      ],
+      "mood_tags": [
+        "magic",
+        "mystery"
+      ],
+      "legacyCategory": "stackable",
+      "hands": "one",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_right",
+      "uses": [
+        "drink",
+        "inspect"
+      ],
+      "stackable": true,
+      "maxStack": 3,
+      "stackOffsets": [
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0.08,
+            0,
+            0.04
+          ],
+          "rot": [
+            0,
+            0.12,
+            -0.12
+          ]
+        },
+        {
+          "pos": [
+            -0.08,
+            0,
+            0.04
+          ],
+          "rot": [
+            0,
+            -0.12,
+            0.12
+          ]
+        }
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "lamp",
+      "name_ru": "Настольная лампа",
+      "name_en": "Glass Lantern Lamp",
+      "synonyms": [
+        "лампа",
+        "светильник",
+        "фонарь",
+        "настольный светильник",
+        "лампочка",
+        "lamp",
+        "lantern"
+      ],
+      "category": "light",
+      "distinctType": "glass_lantern_lamp",
+      "description": "Металлический светильник со стеклянным плафоном, четырьмя стойками и тёплой лампой внутри (не факел).",
+      "dimensionsBlocks": [
+        0.3,
+        0.45,
+        0.3
+      ],
+      "boxes": [
+        {
+          "w": 0.28,
+          "h": 0.06,
+          "d": 0.28,
+          "x": 0,
+          "y": 0.03,
+          "z": 0,
+          "color": "#3b4252",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.2,
+          "h": 0.26,
+          "d": 0.2,
+          "x": 0,
+          "y": 0.19,
+          "z": 0,
+          "color": "#ffd27a",
+          "emissive": true,
+          "texture": "lamp_core"
+        },
+        {
+          "w": 0.24,
+          "h": 0.28,
+          "d": 0.24,
+          "x": 0,
+          "y": 0.19,
+          "z": 0,
+          "color": "#d8eef8",
+          "texture": "glass"
+        },
+        {
+          "w": 0.3,
+          "h": 0.07,
+          "d": 0.3,
+          "x": 0,
+          "y": 0.355,
+          "z": 0,
+          "color": "#3b4252",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.14,
+          "h": 0.06,
+          "d": 0.14,
+          "x": 0,
+          "y": 0.42,
+          "z": 0,
+          "color": "#4c566a",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.04,
+          "h": 0.28,
+          "d": 0.04,
+          "x": -0.11,
+          "y": 0.19,
+          "z": -0.11,
+          "color": "#2e3440",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.04,
+          "h": 0.28,
+          "d": 0.04,
+          "x": 0.11,
+          "y": 0.19,
+          "z": -0.11,
+          "color": "#2e3440",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.04,
+          "h": 0.28,
+          "d": 0.04,
+          "x": -0.11,
+          "y": 0.19,
+          "z": 0.11,
+          "color": "#2e3440",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.04,
+          "h": 0.28,
+          "d": 0.04,
+          "x": 0.11,
+          "y": 0.19,
+          "z": 0.11,
+          "color": "#2e3440",
+          "texture": "lamp_frame"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0.42,
+            0
+          ],
+          "pos": [
+            0,
+            -0.06,
+            0.04
+          ],
+          "rot": [
+            1.35,
+            0,
+            0
+          ]
+        },
+        "twoHand": {
+          "anchor": [
+            0,
+            0.19,
+            0
+          ],
+          "pos": [
+            0.06,
+            -0.06,
+            0.06
+          ],
+          "rot": [
+            1.45,
+            0,
+            0
+          ],
+          "handSpacing": 0.3
+        }
+      },
+      "mounts": [
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "kind": "floor_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "kind": "hang",
+          "offset": [
+            0,
+            0.45,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "light": {
+        "color": "#ffc060",
+        "level": 12,
+        "flicker": "subtle"
+      },
+      "actions": [
+        "hold",
+        "use",
+        "place_on",
+        "hang"
+      ],
+      "mood_tags": [
+        "warm",
+        "cozy"
+      ],
+      "legacyCategory": "device",
+      "hands": "one",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left",
+        "both"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_right",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0.1
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "wall_lamp",
+      "name_ru": "Настенная лампа",
+      "name_en": "Wall Glass Lamp",
+      "synonyms": [
+        "угловая лампа",
+        "настенный светильник",
+        "бра",
+        "светильник со стеклом",
+        "wall lamp",
+        "sconce"
+      ],
+      "category": "light",
+      "distinctType": "wall_bracket_glass_lamp",
+      "description": "Настенный светильник на металлическом кронштейне со стеклянным корпусом, решёткой и лампой накаливания.",
+      "dimensionsBlocks": [
+        0.34,
+        0.48,
+        0.36
+      ],
+      "boxes": [
+        {
+          "w": 0.22,
+          "h": 0.24,
+          "d": 0.06,
+          "x": 0,
+          "y": 0.24,
+          "z": -0.15,
+          "color": "#3b4252",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.08,
+          "h": 0.06,
+          "d": 0.18,
+          "x": 0,
+          "y": 0.32,
+          "z": -0.06,
+          "color": "#4c566a",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.28,
+          "h": 0.06,
+          "d": 0.28,
+          "x": 0,
+          "y": 0.28,
+          "z": 0.02,
+          "color": "#2e3440",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.2,
+          "h": 0.22,
+          "d": 0.2,
+          "x": 0,
+          "y": 0.14,
+          "z": 0.02,
+          "color": "#ffd27a",
+          "emissive": true,
+          "texture": "lamp_core"
+        },
+        {
+          "w": 0.24,
+          "h": 0.24,
+          "d": 0.24,
+          "x": 0,
+          "y": 0.14,
+          "z": 0.02,
+          "color": "#d8eef8",
+          "texture": "glass"
+        },
+        {
+          "w": 0.28,
+          "h": 0.05,
+          "d": 0.28,
+          "x": 0,
+          "y": 0.015,
+          "z": 0.02,
+          "color": "#2e3440",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.04,
+          "h": 0.24,
+          "d": 0.04,
+          "x": -0.11,
+          "y": 0.14,
+          "z": -0.09,
+          "color": "#3b4252",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.04,
+          "h": 0.24,
+          "d": 0.04,
+          "x": 0.11,
+          "y": 0.14,
+          "z": -0.09,
+          "color": "#3b4252",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.04,
+          "h": 0.24,
+          "d": 0.04,
+          "x": -0.11,
+          "y": 0.14,
+          "z": 0.13,
+          "color": "#3b4252",
+          "texture": "lamp_frame"
+        },
+        {
+          "w": 0.04,
+          "h": 0.24,
+          "d": 0.04,
+          "x": 0.11,
+          "y": 0.14,
+          "z": 0.13,
+          "color": "#3b4252",
+          "texture": "lamp_frame"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0.24,
+            -0.08
+          ],
+          "pos": [
+            0,
+            -0.04,
+            0.05
+          ],
+          "rot": [
+            1.4,
+            0,
+            0
+          ]
+        }
+      },
+      "mounts": [
+        {
+          "kind": "wall_mount",
+          "offset": [
+            0,
+            0.24,
+            -0.18
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "hang",
+          "offset": [
+            0,
+            0.35,
+            0.02
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "light": {
+        "color": "#ffc060",
+        "level": 14,
+        "flicker": "emergency"
+      },
+      "actions": [
+        "use",
+        "hang"
+      ],
+      "mood_tags": [
+        "warm",
+        "industrial"
+      ],
+      "legacyCategory": "device",
+      "hands": "one",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_right",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0.1
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "cool_lamp",
+      "name_ru": "Потолочная лампа",
+      "name_en": "Ceiling Cool Lamp",
+      "synonyms": [
+        "потолочный светильник",
+        "дневная лампа",
+        "плафон",
+        "cool lamp",
+        "ceiling light"
+      ],
+      "category": "light",
+      "distinctType": "ceiling_panel_lamp",
+      "description": "Плоский потолочный корпус с холодным рассеивающим стеклом.",
+      "dimensionsBlocks": [
+        0.52,
+        0.2,
+        0.52
+      ],
+      "boxes": [
+        {
+          "w": 0.52,
+          "h": 0.12,
+          "d": 0.52,
+          "x": 0,
+          "y": 0.08,
+          "z": 0,
+          "color": "#3a414d",
+          "texture": "iron"
+        },
+        {
+          "w": 0.42,
+          "h": 0.08,
+          "d": 0.42,
+          "x": 0,
+          "y": -0.01,
+          "z": 0,
+          "color": "#9bd6ff",
+          "emissive": true,
+          "texture": "lamp_core"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0.05,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.08
+          ],
+          "rot": [
+            1.5,
+            0,
+            0
+          ]
+        }
+      },
+      "mounts": [
+        {
+          "kind": "hang",
+          "offset": [
+            0,
+            0.14,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "light": {
+        "color": "#9bd6ff",
+        "level": 12,
+        "flicker": "none"
+      },
+      "actions": [
+        "use",
+        "hang"
+      ],
+      "mood_tags": [
+        "cold",
+        "industrial"
+      ],
+      "legacyCategory": "device",
+      "hands": "both_only",
+      "defaultHand": "both",
+      "supportedHands": [
+        "both"
+      ],
+      "defaultGripProfile": "two_hand_front",
+      "stowSlot": "back",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          -0.18
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "red_lamp",
+      "name_ru": "Аварийная лампа",
+      "name_en": "Emergency Red Lamp",
+      "synonyms": [
+        "красная лампа",
+        "сигнальная лампа",
+        "аварийный маячок",
+        "red lamp",
+        "alarm light"
+      ],
+      "category": "light",
+      "distinctType": "emergency_dome_lamp",
+      "description": "Тёмный потолочный корпус с красным аварийным стеклянным кубом.",
+      "dimensionsBlocks": [
+        0.44,
+        0.34,
+        0.44
+      ],
+      "boxes": [
+        {
+          "w": 0.44,
+          "h": 0.18,
+          "d": 0.44,
+          "x": 0,
+          "y": 0.09,
+          "z": 0,
+          "color": "#282b33",
+          "texture": "iron"
+        },
+        {
+          "w": 0.32,
+          "h": 0.18,
+          "d": 0.32,
+          "x": 0,
+          "y": -0.06,
+          "z": 0,
+          "color": "#ff3b30",
+          "emissive": true,
+          "texture": "glass"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0.05,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.08
+          ],
+          "rot": [
+            1.5,
+            0,
+            0
+          ]
+        }
+      },
+      "mounts": [
+        {
+          "kind": "hang",
+          "offset": [
+            0,
+            0.18,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "light": {
+        "color": "#ff3b30",
+        "level": 14,
+        "flicker": "emergency"
+      },
+      "actions": [
+        "use",
+        "hang"
+      ],
+      "mood_tags": [
+        "danger",
+        "industrial"
+      ],
+      "legacyCategory": "device",
+      "hands": "one",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_right",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0.1
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "torch",
+      "name_ru": "Факел",
+      "name_en": "Wooden Torch",
+      "synonyms": [
+        "факел",
+        "горящий факел",
+        "огненная палка",
+        "torch"
+      ],
+      "category": "light",
+      "distinctType": "wooden_stick_torch",
+      "description": "Деревянная палка с открытым кубическим огнём наверху (без стекла и металлического корпуса — не лампа).",
+      "dimensionsBlocks": [
+        0.16,
+        0.7,
+        0.16
+      ],
+      "boxes": [
+        {
+          "w": 0.12,
+          "h": 0.56,
+          "d": 0.12,
+          "x": 0,
+          "y": 0.28,
+          "z": 0,
+          "color": "#6b4b2a",
+          "texture": "oak_planks"
+        },
+        {
+          "w": 0.16,
+          "h": 0.16,
+          "d": 0.16,
+          "x": 0,
+          "y": 0.62,
+          "z": 0,
+          "color": "#ffb833",
+          "emissive": true
+        },
+        {
+          "w": 0.1,
+          "h": 0.1,
+          "d": 0.1,
+          "x": 0,
+          "y": 0.62,
+          "z": 0,
+          "color": "#fff1a8",
+          "emissive": true
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0.16,
+            0
+          ],
+          "pos": [
+            0,
+            -0.02,
+            0.04
+          ],
+          "rot": [
+            1.3,
+            0,
+            0
+          ]
+        }
+      },
+      "mounts": [
+        {
+          "kind": "wall_mount",
+          "offset": [
+            0,
+            0.18,
+            -0.06
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "kind": "floor_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": {
+        "color": "#ffb833",
+        "level": 13,
+        "flicker": "subtle"
+      },
+      "actions": [
+        "hold",
+        "use",
+        "hang"
+      ],
+      "mood_tags": [
+        "warm",
+        "mystery"
+      ],
+      "legacyCategory": "tool",
+      "hands": "one",
+      "defaultHand": "right",
+      "supportedHands": [
+        "right",
+        "left"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_right",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          -0.04,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0.2
+        ]
+      }
+    },
+    {
+      "id": "desk",
+      "name_ru": "Стол",
+      "name_en": "Wooden Desk",
+      "synonyms": [
+        "письменный стол",
+        "обеденный стол",
+        "верстак",
+        "столешница",
+        "desk",
+        "table"
+      ],
+      "category": "furniture",
+      "distinctType": "four_leg_table",
+      "description": "Широкий деревянный стол с ящиком и четырьмя ножками.",
+      "dimensionsBlocks": [
+        2.75,
+        0.9,
+        0.96
+      ],
+      "boxes": [
+        {
+          "w": 2.75,
+          "h": 0.12,
+          "d": 0.96,
+          "x": 0,
+          "y": 0.84,
+          "z": 0,
+          "color": "#8c6239",
+          "texture": "desk"
+        },
+        {
+          "w": 2.52,
+          "h": 0.12,
+          "d": 0.72,
+          "x": 0,
+          "y": 0.72,
+          "z": -0.04,
+          "color": "#5c3c24",
+          "texture": "window_frame"
+        },
+        {
+          "w": 0.14,
+          "h": 0.78,
+          "d": 0.14,
+          "x": -1.22,
+          "y": 0.39,
+          "z": -0.34,
+          "color": "#5c3c24"
+        },
+        {
+          "w": 0.14,
+          "h": 0.78,
+          "d": 0.14,
+          "x": 1.22,
+          "y": 0.39,
+          "z": -0.34,
+          "color": "#5c3c24"
+        },
+        {
+          "w": 0.14,
+          "h": 0.78,
+          "d": 0.14,
+          "x": -1.22,
+          "y": 0.39,
+          "z": 0.34,
+          "color": "#5c3c24"
+        },
+        {
+          "w": 0.14,
+          "h": 0.78,
+          "d": 0.14,
+          "x": 1.22,
+          "y": 0.39,
+          "z": 0.34,
+          "color": "#5c3c24"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0.45,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "mounts": [
+        {
+          "kind": "floor_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "place_on"
+      ],
+      "mood_tags": [
+        "warm",
+        "cozy"
+      ],
+      "legacyCategory": "container",
+      "hands": "both_only",
+      "defaultHand": "both",
+      "supportedHands": [
+        "both"
+      ],
+      "defaultGripProfile": "two_hand_front",
+      "stowSlot": "back",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "chair",
+      "name_ru": "Стул",
+      "name_en": "Wooden Chair",
+      "synonyms": [
+        "табурет",
+        "сиденье",
+        "стул у стола",
+        "chair",
+        "seat"
+      ],
+      "category": "furniture",
+      "distinctType": "backed_wooden_chair",
+      "description": "Деревянный стул с подушкой и спинкой.",
+      "dimensionsBlocks": [
+        0.64,
+        1.05,
+        0.64
+      ],
+      "boxes": [
+        {
+          "w": 0.58,
+          "h": 0.08,
+          "d": 0.58,
+          "x": 0,
+          "y": 0.44,
+          "z": 0,
+          "color": "#7a5230",
+          "texture": "chair"
+        },
+        {
+          "w": 0.56,
+          "h": 0.04,
+          "d": 0.54,
+          "x": 0,
+          "y": 0.5,
+          "z": 0,
+          "color": "#2c3f7a",
+          "texture": "chair_cushion"
+        },
+        {
+          "w": 0.1,
+          "h": 0.44,
+          "d": 0.1,
+          "x": -0.22,
+          "y": 0.22,
+          "z": -0.22,
+          "color": "#5c3c24"
+        },
+        {
+          "w": 0.1,
+          "h": 0.44,
+          "d": 0.1,
+          "x": 0.22,
+          "y": 0.22,
+          "z": -0.22,
+          "color": "#5c3c24"
+        },
+        {
+          "w": 0.1,
+          "h": 0.44,
+          "d": 0.1,
+          "x": -0.22,
+          "y": 0.22,
+          "z": 0.22,
+          "color": "#5c3c24"
+        },
+        {
+          "w": 0.1,
+          "h": 0.44,
+          "d": 0.1,
+          "x": 0.22,
+          "y": 0.22,
+          "z": 0.22,
+          "color": "#5c3c24"
+        },
+        {
+          "w": 0.58,
+          "h": 0.12,
+          "d": 0.08,
+          "x": 0,
+          "y": 0.94,
+          "z": -0.24,
+          "color": "#7a5230"
+        },
+        {
+          "w": 0.58,
+          "h": 0.1,
+          "d": 0.08,
+          "x": 0,
+          "y": 0.72,
+          "z": -0.24,
+          "color": "#7a5230"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0.5,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "mounts": [
+        {
+          "kind": "floor_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "sit",
+        "place_on"
+      ],
+      "mood_tags": [
+        "warm",
+        "cozy"
+      ],
+      "legacyCategory": "container",
+      "hands": "both_only",
+      "defaultHand": "both",
+      "supportedHands": [
+        "both"
+      ],
+      "defaultGripProfile": "two_hand_front",
+      "stowSlot": "back",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "bookshelf",
+      "name_ru": "Книжный шкаф",
+      "name_en": "Bookshelf",
+      "synonyms": [
+        "полка",
+        "шкаф",
+        "стеллаж",
+        "книжная полка",
+        "bookshelf",
+        "shelf"
+      ],
+      "category": "furniture",
+      "distinctType": "block_bookshelf",
+      "description": "Кубический книжный стеллаж с цветными корешками книг.",
+      "dimensionsBlocks": [
+        0.96,
+        1,
+        0.42
+      ],
+      "boxes": [
+        {
+          "w": 0.96,
+          "h": 1,
+          "d": 0.42,
+          "x": 0,
+          "y": 0.5,
+          "z": 0,
+          "color": "#7c5332",
+          "texture": "bookshelf"
+        },
+        {
+          "w": 0.84,
+          "h": 0.22,
+          "d": 0.06,
+          "x": 0,
+          "y": 0.72,
+          "z": 0.2,
+          "color": "#3b82f6"
+        },
+        {
+          "w": 0.84,
+          "h": 0.22,
+          "d": 0.06,
+          "x": 0,
+          "y": 0.3,
+          "z": 0.2,
+          "color": "#dc2626"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0.5,
+            0
+          ],
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "rot": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "mounts": [
+        {
+          "kind": "floor_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "place_on",
+        "store"
+      ],
+      "mood_tags": [
+        "cozy",
+        "warm"
+      ],
+      "legacyCategory": "container",
+      "hands": "both_only",
+      "defaultHand": "both",
+      "supportedHands": [
+        "both"
+      ],
+      "defaultGripProfile": "two_hand_front",
+      "stowSlot": "back",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "note_document",
+      "name_ru": "Записка",
+      "name_en": "Paper Note",
+      "synonyms": [
+        "бумага",
+        "письмо",
+        "документ",
+        "лист",
+        "журнал",
+        "схема",
+        "note",
+        "paper",
+        "document",
+        "letter"
+      ],
+      "category": "document",
+      "distinctType": "flat_paper_note",
+      "description": "Лист светлой бумаги со строками записей и тёмным углом.",
+      "dimensionsBlocks": [
+        0.24,
+        0.02,
+        0.3
+      ],
+      "boxes": [
+        {
+          "w": 0.24,
+          "h": 0.015,
+          "d": 0.3,
+          "x": 0,
+          "y": 0.0075,
+          "z": 0,
+          "color": "#f3ead4"
+        },
+        {
+          "w": 0.16,
+          "h": 0.018,
+          "d": 0.02,
+          "x": 0,
+          "y": 0.01,
+          "z": -0.07,
+          "color": "#4b5563"
+        },
+        {
+          "w": 0.14,
+          "h": 0.018,
+          "d": 0.02,
+          "x": -0.01,
+          "y": 0.01,
+          "z": 0,
+          "color": "#6b7280"
+        },
+        {
+          "w": 0.1,
+          "h": 0.018,
+          "d": 0.02,
+          "x": -0.03,
+          "y": 0.01,
+          "z": 0.07,
+          "color": "#6b7280"
+        }
+      ],
+      "gripPoints": {
+        "oneHand": {
+          "anchor": [
+            0,
+            0.01,
+            0
+          ],
+          "pos": [
+            0,
+            -0.04,
+            0.05
+          ],
+          "rot": [
+            1.15,
+            0,
+            0
+          ]
+        }
+      },
+      "mounts": [
+        {
+          "kind": "table_rest",
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "light": null,
+      "actions": [
+        "hold",
+        "place_on",
+        "read"
+      ],
+      "mood_tags": [
+        "mystery",
+        "neutral"
+      ],
+      "legacyCategory": "device",
+      "hands": "one",
+      "defaultHand": "left",
+      "supportedHands": [
+        "left",
+        "right"
+      ],
+      "defaultGripProfile": "idle_down",
+      "stowSlot": "belt_left",
+      "uses": [
+        "inspect"
+      ],
+      "orientationCheck": {
+        "kind": "upright",
+        "localAxis": [
+          0,
+          1,
+          0
+        ]
+      },
+      "stowTransform": {
+        "pos": [
+          0,
+          0,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

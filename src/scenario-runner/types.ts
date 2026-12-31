@@ -182,7 +182,7 @@ export interface TimelineSceneCue {
 export interface ScenarioWarning {
   id: string;
   stepIndex?: number;
-  kind: 'missing_animation' | 'parse_error' | 'invalid_step' | 'missing_block';
+  kind: 'missing_animation' | 'missing_prop' | 'parse_error' | 'invalid_step' | 'missing_block';
   message: string;
 }
 

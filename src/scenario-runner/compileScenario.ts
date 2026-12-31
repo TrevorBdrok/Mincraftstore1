@@ -17,6 +17,7 @@ import type {
   TimelineSubtitle,
 } from './types';
 import { DEFAULT_ACTING_GAIN } from '../animations/actingCurve';
+import { findProp } from '../catalog/propCatalog';
 
 function normalizeCameraCommand(value: CameraStepValue, fallbackLookAt?: unknown): CameraCommand {
   if (typeof value === 'string') {
@@ -130,6 +131,42 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
 
   let globalTime = 0;
   let globalStepIndex = 0;
+
+  // Validate start_state surface props and actor slot items against the strict catalog
+  const seenMissingProps = new Set<string>();
+  const checkCatalogProp = (rawName: string, stepIndex?: number, contextDesc?: string) => {
+    const trimmed = rawName.trim();
+    if (!trimmed) return;
+    const found = findProp(trimmed);
+    if (!found.found) {
+      const key = `${stepIndex ?? 0}:${trimmed.toLowerCase()}`;
+      if (seenMissingProps.has(key)) return;
+      seenMissingProps.add(key);
+      warnings.push({
+        id: `missing_prop_${stepIndex ?? 0}_${trimmed}`,
+        stepIndex,
+        kind: 'missing_prop',
+        message: `${found.missingRequest || `нужна модель: ${trimmed}`}${contextDesc ? ` (${contextDesc})` : ''}`,
+      });
+    }
+  };
+
+  if (data.start_state?.surfaces) {
+    for (const [propKey, surfaceId] of Object.entries(data.start_state.surfaces)) {
+      checkCatalogProp(propKey, 0, `поверхность ${surfaceId}`);
+    }
+  }
+  if (data.start_state?.actors) {
+    for (const [actorId, actorState] of Object.entries(data.start_state.actors)) {
+      const slots = (actorState as unknown as { slots?: Record<string, string | null> })?.slots;
+      if (!slots) continue;
+      for (const [slotId, itemName] of Object.entries(slots)) {
+        if (typeof itemName === 'string' && itemName.trim()) {
+          checkCatalogProp(itemName, 0, `слот ${actorId}.${slotId}`);
+        }
+      }
+    }
+  }
 
   for (const scene of data.scenes) {
     const sceneStart = globalTime;
@@ -265,6 +302,19 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
               message: `нужна эмоция: ${reqName}`,
             });
           }
+        }
+
+        if (
+          step.args &&
+          typeof step.args.item === 'string' &&
+          (step.action === 'pick_up' ||
+            step.action === 'use' ||
+            step.action === 'put_down' ||
+            step.action === 'place_on' ||
+            step.action === 'stow' ||
+            step.action === 'give')
+        ) {
+          checkCatalogProp(step.args.item, idx, `${actorId}: ${step.action}`);
         }
 
         actions.push({

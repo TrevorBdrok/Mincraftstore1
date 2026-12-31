@@ -29,6 +29,7 @@ import type {
   StoryCameraReport,
 } from './camera-director/types';
 import { emoteLibraryStore } from './emotes';
+import { propCatalog } from './catalog/propCatalog';
 import {
   triggerBlobDownload,
   type OfflineRenderProgress,
@@ -148,6 +149,7 @@ function MainStoryPlayerApp() {
   useEffect(() => {
     void directionRulesStore.load();
     void emoteLibraryStore.loadIndex();
+    void propCatalog.loadFromServer();
   }, []);
 
   useEffect(() => {
@@ -1310,6 +1312,8 @@ function MainStoryPlayerApp() {
             return engine.captureReferenceSnapshot(partNum, label, reason, note);
           }}
           onPlayEmote={handlePlayEmote}
+          onAuditSceneProps={() => engineRef.current?.auditCurrentSceneProps() ?? null}
+          onSnapSceneProps={() => engineRef.current?.snapCurrentScenePropsToMounts().movedCount ?? 0}
         />
       </main>
     </div>

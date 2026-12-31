@@ -18,6 +18,8 @@ import { CameraDirectorPanel, type DirectorTestSummary } from './CameraDirectorP
 import type { DirectorAutoFixResult } from '../camera-director/directorReview';
 import { EmotesPanel } from './EmotesPanel';
 import { ReferencesPanel } from './ReferencesPanel';
+import { CatalogPanel } from './CatalogPanel';
+import type { ScenePropAuditReport } from '../catalog/scenePropAudit';
 import type { ReferenceFrameEntry, ReferenceLabel, ReferenceReason } from '../camera-director/referencesStore';
 import { ThreeLevelReportView } from './ThreeLevelReportView';
 import {
@@ -38,6 +40,7 @@ export type RightPanelTab =
   | 'camera'
   | 'references'
   | 'emotes'
+  | 'catalog'
   | 'tests'
   | 'showcase'
   | 'grips'
@@ -115,6 +118,8 @@ interface ScenarioPanelProps {
     note?: string
   ) => Omit<ReferenceFrameEntry, 'id' | 'createdAt'> | null;
   onPlayEmote: (emoteId: string, mirror: boolean, speed?: number) => Promise<void> | void;
+  onAuditSceneProps?: () => ScenePropAuditReport | null;
+  onSnapSceneProps?: () => number;
 }
 
 const ISSUE_KIND_LABEL: Record<string, string> = {
@@ -210,6 +215,8 @@ export function ScenarioPanel({
   onLoadDirectorTest,
   onCaptureReference,
   onPlayEmote,
+  onAuditSceneProps,
+  onSnapSceneProps,
 }: ScenarioPanelProps) {
   const issueCount = selfCheck.issues.length;
   const totalWarnCount = warnings.length + slotWarnings.length;
@@ -225,6 +232,7 @@ export function ScenarioPanel({
               ['camera', 'Камера'],
               ['references', 'Эталоны'],
               ['emotes', 'Эмоции'],
+              ['catalog', 'Каталог'],
               ['tests', 'Тесты'],
               ['showcase', 'Витрина'],
               ['grips', 'Хваты'],
@@ -309,6 +317,15 @@ export function ScenarioPanel({
       {tab === 'emotes' && (
         <EmotesPanel
           onPlayEmote={onPlayEmote}
+          onNotice={onNotice}
+        />
+      )}
+
+      {/* Prop Catalog & Model Creator Tab */}
+      {tab === 'catalog' && (
+        <CatalogPanel
+          onAuditSceneProps={onAuditSceneProps}
+          onSnapSceneProps={onSnapSceneProps}
           onNotice={onNotice}
         />
       )}

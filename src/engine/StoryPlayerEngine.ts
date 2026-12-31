@@ -50,6 +50,11 @@ import { frameIdPassAnalyzer } from '../camera-director/idPass';
 import type { ReferenceFrameEntry, ReferenceLabel, ReferenceReason } from '../camera-director/referencesStore';
 import { passportStore } from '../rooms/passportStore';
 import type { ScenePassport } from '../rooms/types';
+import {
+  auditSceneProps,
+  snapFloatingPropsToMounts,
+  type ScenePropAuditReport,
+} from '../catalog/scenePropAudit';
 import { compileScenarioFromJson } from '../scenario-runner/compileScenario';
 import type { ScenarioData } from '../scenario-runner/types';
 import {
@@ -1682,6 +1687,21 @@ export class StoryPlayerEngine {
     const report = this.evaluateTimelineCameras(targetTimeline);
     report.bodyDiagnostics = this.evaluateBodyDiagnosticsForTimeline(targetTimeline);
     return buildDirectorReviewFromCameraReport(report, true);
+  }
+
+  public auditCurrentSceneProps(idPassVisibility?: Record<string, number>): ScenePropAuditReport {
+    return auditSceneProps(this.currentMap, { idPassVisibility });
+  }
+
+  public snapCurrentScenePropsToMounts(): {
+    movedCount: number;
+    moved: Array<{ propId: string; from: [number, number, number]; to: [number, number, number] }>;
+  } {
+    const res = snapFloatingPropsToMounts(this.currentMap);
+    if (res.moved.length > 0) {
+      this.setMap(res.map);
+    }
+    return { movedCount: res.moved.length, moved: res.moved };
   }
 
   public async autoFixAndReviewPart(

@@ -117,10 +117,10 @@ function buildStationDining(): RoomMapData {
     flicker: 'subtle',
   });
   blocks.push({
-    type: 'torch',
+    type: 'wall_lamp',
     x: 1.2,
-    y: 1.5,
-    z: 0.35,
+    y: 1.48,
+    z: 0.24,
     id: 'lamp_corner',
     lightLevel: 6,
     lightColor: 'warm',

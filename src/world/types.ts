@@ -16,6 +16,7 @@ export type BuiltInBlockType =
   | 'chair'
   | 'mug'
   | 'lamp'
+  | 'wall_lamp'
   | 'torch'
   | 'glowstone'
   | 'red_lamp'

@@ -346,6 +346,18 @@ export const BLOCK_BUILDERS: Record<string, BlockBuilderFn> = {
     topKnob.position.set(0, 0.42, 0);
     group.add(base, core, cap, topKnob);
 
+    const glassMat = new THREE.MeshBasicMaterial({
+      color: 0xd8eef8,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+    });
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.27, 0.24), glassMat);
+    glass.position.set(0, 0.19, 0);
+    glass.renderOrder = 2;
+    glass.userData.skipVertexColor = true;
+    glass.userData.isGlassHousing = true;
+
     const strutGeo = new THREE.BoxGeometry(0.04, 0.28, 0.04);
     for (const [sx, sz] of [
       [-0.11, -0.11],
@@ -357,6 +369,57 @@ export const BLOCK_BUILDERS: Record<string, BlockBuilderFn> = {
       strut.position.set(sx, 0.19, sz);
       group.add(strut);
     }
+    group.add(glass);
+
+    return group;
+  },
+
+  /** Wall-mounted glass lamp fixture with bracket, frame, glass housing & glowing bulb (NOT a torch) */
+  wall_lamp: (_block, mats) => {
+    const group = new THREE.Group();
+    const frameMat = mats.getMaterial('lamp_frame');
+
+    const backplate = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.06), frameMat);
+    backplate.position.set(0, 0.24, -0.15);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.18), frameMat);
+    arm.position.set(0, 0.32, -0.06);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.28), frameMat);
+    cap.position.set(0, 0.28, 0.02);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.28), frameMat);
+    base.position.set(0, 0.015, 0.02);
+
+    const core = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.22, 0.2),
+      mats.getEmissiveMaterial('lamp_core', 0xffc060)
+    );
+    core.position.set(0, 0.14, 0.02);
+    core.userData.isEmissive = true;
+
+    const glassMat = new THREE.MeshBasicMaterial({
+      color: 0xd8eef8,
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false,
+    });
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), glassMat);
+    glass.position.set(0, 0.14, 0.02);
+    glass.renderOrder = 2;
+    glass.userData.skipVertexColor = true;
+    glass.userData.isGlassHousing = true;
+
+    group.add(backplate, arm, cap, base, core);
+    const strutGeo = new THREE.BoxGeometry(0.04, 0.24, 0.04);
+    for (const [sx, sz] of [
+      [-0.11, -0.09],
+      [0.11, -0.09],
+      [-0.11, 0.13],
+      [0.11, 0.13],
+    ]) {
+      const strut = new THREE.Mesh(strutGeo, frameMat);
+      strut.position.set(sx, 0.14, sz);
+      group.add(strut);
+    }
+    group.add(glass);
 
     return group;
   },
