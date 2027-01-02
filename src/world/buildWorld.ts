@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createCanvas2D, type AnyCtx2D } from '../utils/canvasCompat';
 import { BLOCK_BUILDERS, type BlockMaterialSet } from './blockRegistry';
 import { VoxelLightingEngine } from './lighting';
 import type {
@@ -56,10 +57,8 @@ const SKY_VISUALS: Record<TimeOfDay, SkyVisualPreset> = {
 };
 
 function createSkyBackdropTexture(preset: SkyVisualPreset): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 96;
-  const ctx = canvas.getContext('2d')!;
+  const canvas = createCanvas2D(128, 96);
+  const ctx = canvas.getContext('2d') as AnyCtx2D;
   ctx.imageSmoothingEnabled = false;
 
   const grad = ctx.createLinearGradient(0, 0, 0, 96);
@@ -95,7 +94,7 @@ function createSkyBackdropTexture(preset: SkyVisualPreset): THREE.CanvasTexture 
     ctx.fillRect(x, ridge, 8, 96 - ridge);
   }
 
-  const tex = new THREE.CanvasTexture(canvas);
+  const tex = new THREE.CanvasTexture(canvas as unknown as HTMLCanvasElement);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;

@@ -32,7 +32,7 @@ function normalizeCameraCommand(value: CameraStepValue, fallbackLookAt?: unknown
     important: Array.isArray(value.important) ? value.important.filter((f): f is string => typeof f === 'string') : undefined,
     mood: value.mood,
     drama: typeof value.drama === 'number' && Number.isFinite(value.drama) ? Math.max(0, Math.min(1, value.drama)) : undefined,
-    shot: value.shot,
+    shot: value.shot === 'extreme_close' ? 'close_up' : value.shot,
     delay: value.delay,
     duration: value.duration,
     x: value.x,
@@ -123,6 +123,7 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
   const soundCues: TimelineSoundCue[] = [];
   const fxEvents: TimelineFxEvent[] = [];
   const cameraCues: TimelineCameraCue[] = [];
+  const locationDirectives: NonNullable<CompiledTimeline['locationDirectives']> = [];
   const actorSet = new Set<string>();
   const scenarioActingGain =
     typeof data.acting_gain === 'number' && Number.isFinite(data.acting_gain)
@@ -225,6 +226,10 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
         if (stepImportant && !normCam.important) normCam.important = stepImportant;
         if (stepMood && !normCam.mood) normCam.mood = stepMood;
         if (stepDrama !== undefined && normCam.drama === undefined) normCam.drama = stepDrama;
+        const rawCamShot = typeof step.camera === 'object' ? step.camera.shot : undefined;
+        const rawCamFade = typeof step.camera === 'object' ? step.camera.fade : undefined;
+        const cueShotTag = step.shot ?? rawCamShot;
+        const cueFade = step.fade ?? rawCamFade;
         cameraCues.push({
           stepIndex: idx,
           startTime: stepStartAbs,
@@ -232,6 +237,8 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
           important: normCam.important ?? stepImportant,
           mood: normCam.mood ?? stepMood,
           drama: normCam.drama ?? stepDrama,
+          fade: cueFade,
+          shotTag: cueShotTag,
         });
       }
 
@@ -426,6 +433,29 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
       }
     }
 
+    const sceneSpawn = [...(scene.spawn ?? [])];
+    let sceneLoc = scene.location;
+    let sceneBg = scene.background;
+    let sceneCrowd = scene.crowd;
+    for (const st of scene.steps) {
+      if (st?.location && !sceneLoc) sceneLoc = st.location;
+      if (st?.spawn) sceneSpawn.push(...st.spawn);
+      if (st?.background && !sceneBg) sceneBg = st.background;
+      if (st?.crowd && !sceneCrowd) sceneCrowd = st.crowd;
+    }
+    if (sceneLoc) {
+      locationDirectives.push({
+        sceneId,
+        template: sceneLoc.template,
+        theme: sceneLoc.theme,
+        time: sceneLoc.time ?? timeOfDay,
+        weather: sceneLoc.weather,
+        spawn: sceneSpawn,
+        background: sceneBg,
+        crowd: sceneCrowd,
+      });
+    }
+
     const sceneDuration = Math.max(sceneMaxEnd, cursor, 1.0);
     scenes.push({
       id: sceneId,
@@ -465,6 +495,7 @@ export function compileScenarioFromJson(jsonText: string): CompiledTimeline {
     warnings,
     initialActors: data.start_state?.actors,
     initialSurfaces: data.start_state?.surfaces,
+    locationDirectives,
   };
   compiled.cameraCues = applyAutoCoverageToTimeline(compiled);
   return compiled;

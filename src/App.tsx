@@ -30,6 +30,12 @@ import type {
 } from './camera-director/types';
 import { emoteLibraryStore } from './emotes';
 import { propCatalog } from './catalog/propCatalog';
+import type {
+  ActorSummary,
+  ManualActorCommand,
+  ManualInteractionMode,
+  RecordedManualStep,
+} from './actors/actorControlTypes';
 import {
   triggerBlobDownload,
   type OfflineRenderProgress,
@@ -144,7 +150,22 @@ function MainStoryPlayerApp() {
   const [parallelProgress, setParallelProgress] = useState<ParallelRenderSnapshot | null>(null);
   const [popupBlockedNotice, setPopupBlockedNotice] = useState(false);
   const [currentRoomId, setCurrentRoomId] = useState<string>('station_dining');
+  const [actorsSummary, setActorsSummary] = useState<ActorSummary[]>([]);
+  const [selectedActorId, setSelectedActorId] = useState<string | null>(null);
+  const [manualMode, setManualMode] = useState<ManualInteractionMode>('none');
+  const [manualRecordingActive, setManualRecordingActive] = useState(false);
+  const [recordedManualSteps, setRecordedManualSteps] = useState<RecordedManualStep[]>([]);
+  const [scenePropIds, setScenePropIds] = useState<string[]>([]);
   const cancelOfflineRef = useRef(false);
+
+  const syncActorsUi = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    setActorsSummary(engine.getActorsSummary());
+    setSelectedActorId(engine.getSelectedActorId());
+    setScenePropIds(engine.getScenePropIds());
+    setRecordedManualSteps(engine.getRecordedManualSteps());
+  }, []);
 
   useEffect(() => {
     void directionRulesStore.load();
@@ -202,7 +223,13 @@ function MainStoryPlayerApp() {
     if (!container) return;
 
     const engine = new StoryPlayerEngine(container, timeline, {
-      onSnapshot: (snap) => setSnapshot(snap),
+      onSnapshot: (snap) => {
+        setSnapshot(snap);
+        if (engineRef.current) {
+          setActorsSummary(engineRef.current.getActorsSummary());
+          setScenePropIds(engineRef.current.getScenePropIds());
+        }
+      },
       onWorldWarnings: (msgs) => {
         setWorldWarnings(
           msgs.map((message, i) => ({
@@ -290,6 +317,7 @@ function MainStoryPlayerApp() {
       } else if ((e.key === 'r' || e.key === 'R' || e.key === 'к' || e.key === 'К') && !snapshot.isRecording) {
         engineRef.current?.restart();
       } else if (!snapshot.isRecording && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (rightTab === 'studio' || rightTab === 'tests') return; // Keys 1–9 reserved for ActorsPanel
         if (e.key === '1') engineRef.current?.setControlCameraMode('auto');
         else if (e.key === '2') engineRef.current?.setControlCameraMode('orbit');
         else if (e.key === '3') engineRef.current?.setControlCameraMode('free');
@@ -298,7 +326,7 @@ function MainStoryPlayerApp() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [snapshot.isPlaying, snapshot.isRecording]);
+  }, [snapshot.isPlaying, snapshot.isRecording, rightTab]);
 
   const allWarnings = useMemo(
     () => [...timeline.warnings, ...worldWarnings],
@@ -805,9 +833,9 @@ function MainStoryPlayerApp() {
           triggerBlobDownload(res.zipBlob, res.zipFilename);
         }
         setNotice(
-          res.popupBlocked
-            ? `Окна заблокированы браузером — записано по очереди за ${res.totalWallSec.toFixed(1)} с (${quality}).`
-            : `Параллельно (${concurrency} окон, ${quality}) готово за ${res.totalWallSec.toFixed(1)} с: ${res.completedParts.length}/${parts.length} частей.`
+          res.mode === 'sequential_fallback'
+            ? `Откат на последовательную запись (${res.fallbackReason || 'Web Workers/OffscreenCanvas недоступны'}): ${res.totalWallSec.toFixed(1)} с (${quality}).`
+            : `Параллельно (${concurrency} ворк., ${quality}) готово за ${res.totalWallSec.toFixed(1)} с (ускорение ${res.speedup}×, узкое место: ${res.bottleneck}).`
         );
         return true;
       } finally {
@@ -1314,6 +1342,66 @@ function MainStoryPlayerApp() {
           onPlayEmote={handlePlayEmote}
           onAuditSceneProps={() => engineRef.current?.auditCurrentSceneProps() ?? null}
           onSnapSceneProps={() => engineRef.current?.snapCurrentScenePropsToMounts().movedCount ?? 0}
+          actors={actorsSummary}
+          selectedActorId={selectedActorId}
+          manualMode={manualMode}
+          scenePropIds={scenePropIds}
+          manualRecordingActive={manualRecordingActive}
+          recordedManualSteps={recordedManualSteps}
+          onSelectActor={(id) => {
+            setSelectedActorId(id);
+            engineRef.current?.selectActor(id);
+            syncActorsUi();
+          }}
+          onChangeManualMode={(mode) => {
+            setManualMode(mode);
+            engineRef.current?.setManualInteractionMode(mode);
+          }}
+          onActorCommand={(id, cmd: ManualActorCommand) => {
+            const step = engineRef.current?.issueActorCommand(id, cmd);
+            syncActorsUi();
+            if (step && manualRecordingActive) {
+              setNotice(`Записан шаг: ${step.time.toFixed(1)}s ${step.actor}.${step.action}`);
+            }
+          }}
+          onClearActorOverrides={() => {
+            engineRef.current?.clearManualActorOverrides();
+            syncActorsUi();
+            setNotice('Ручные команды актёров сброшены — сценарий восстановлен.');
+          }}
+          onToggleManualRecording={(active) => {
+            setManualRecordingActive(active);
+            engineRef.current?.setManualRecordingActive(active);
+            syncActorsUi();
+            setNotice(
+              active
+                ? 'Запись действий актёров начата — выполняйте команды и кликайте по сцене.'
+                : `Запись остановлена. Собрано шагов: ${engineRef.current?.getRecordedManualSteps().length ?? 0}.`
+            );
+          }}
+          onClearRecordedSteps={() => {
+            engineRef.current?.clearRecordedManualSteps();
+            setRecordedManualSteps([]);
+          }}
+          onInsertRecordedSteps={(steps) => {
+            if (steps.length === 0) return;
+            try {
+              const parsed = JSON.parse(jsonText) as ScenarioData & { steps?: Array<Record<string, unknown>> };
+              const converted = steps.map((s) => ({
+                at: s.time,
+                actor: s.actor,
+                action: s.action,
+                args: s.args,
+              }));
+              const existingSteps = Array.isArray(parsed.steps) ? parsed.steps : [];
+              const merged = { ...parsed, steps: [...existingSteps, ...converted] };
+              setJsonText(JSON.stringify(merged, null, 2));
+              setRightTab('editor');
+              setNotice(`Вставлено ${converted.length} шагов в JSON сценарий. Нажмите «Применить».`);
+            } catch {
+              setNotice('Не удалось вставить шаги: проверьте корректность текущего JSON.');
+            }
+          }}
         />
       </main>
     </div>

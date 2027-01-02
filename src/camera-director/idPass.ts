@@ -21,6 +21,8 @@ export interface IdPassObjectMetrics {
   centerY: number;
   /** Head/face pixel share (actors only, 0..1) */
   headAreaPct: number;
+  /** Exact head vertical span in pixels normalized by frame height (actors only, 0..1) */
+  headHeightPct: number;
   /** Fraction of head pixels hidden by blockers (actors only, 0..1) */
   headOccludedFrac: number;
   /** Top blocker ID by overlapping pixel count */
@@ -31,6 +33,10 @@ export interface IdPassObjectMetrics {
 export interface MainRenderPixelStats {
   /** Fraction of frame showing background/void outside the room (0..1) */
   voidPct: number;
+  /** Fraction of frame showing room walls/floor/ceiling geometry (0..1) */
+  worldPct: number;
+  /** True if frame shows mostly bare room geometry with zero actors >= 2% area */
+  wallOnlyFrame: boolean;
   /** Rec.709 mean luminance of the lit main render (0..1) */
   meanLuminance: number;
   /** Largest single tracked object's visible area fraction (0..1) */
@@ -51,6 +57,9 @@ export interface IdPassResult {
   /** Largest visible actor currently facing away from camera ('сзади') */
   largestBackActorId: string | null;
   largestBackActorAreaPct: number;
+  /** Tallest visible actor head height from exact ID-pass pixels (0..1) */
+  maxHeadHeightActorId: string | null;
+  maxHeadHeightPct: number;
 }
 
 function encodeIdToRgb(id: number): [number, number, number] {
@@ -246,6 +255,7 @@ class FrameIdPassAnalyzer {
 
     const objectsOut: Record<string, IdPassObjectMetrics> = {};
     let voidPct = 0;
+    let worldPct = 0;
     let meanLuminance = 0.5;
 
     try {
@@ -323,8 +333,11 @@ class FrameIdPassAnalyzer {
       // Accumulate visible pixel stats from full ID-pass
       const visCount = new Map<string, number>();
       const headVisCount = new Map<string, number>();
+      const headMinY = new Map<string, number>();
+      const headMaxY = new Map<string, number>();
       const sumX = new Map<string, number>();
       const sumY = new Map<string, number>();
+      let worldPixelCount = 0;
 
       for (let py = 0; py < ID_PASS_HEIGHT; py++) {
         // WebGL readPixels has origin at bottom-left; flip Y to 0 = top
@@ -332,6 +345,10 @@ class FrameIdPassAnalyzer {
         for (let px = 0; px < ID_PASS_WIDTH; px++) {
           const o = (py * ID_PASS_WIDTH + px) * 4;
           const code = decodeRgbToId(this.idPixels[o], this.idPixels[o + 1], this.idPixels[o + 2]);
+          if (code === WORLD_ID) {
+            worldPixelCount++;
+            continue;
+          }
           const owner = codeToOwner.get(code);
           if (!owner) continue;
           const normX = (px + 0.5) / ID_PASS_WIDTH;
@@ -340,6 +357,10 @@ class FrameIdPassAnalyzer {
           sumY.set(owner.id, (sumY.get(owner.id) ?? 0) + normY);
           if (owner.isHead) {
             headVisCount.set(owner.id, (headVisCount.get(owner.id) ?? 0) + 1);
+            const prevMin = headMinY.get(owner.id);
+            const prevMax = headMaxY.get(owner.id);
+            if (prevMin === undefined || normY < prevMin) headMinY.set(owner.id, normY);
+            if (prevMax === undefined || normY > prevMax) headMaxY.set(owner.id, normY);
           }
         }
       }
@@ -427,6 +448,9 @@ class FrameIdPassAnalyzer {
         const headOccFrac = uhPx > 0 ? Math.max(0, Math.min(1, 1 - hPx / uhPx)) : 0;
         const cx = vPx > 0 ? (sumX.get(item.id) ?? 0) / vPx : 0.5;
         const cy = vPx > 0 ? (sumY.get(item.id) ?? 0) / vPx : 0.5;
+        const hMin = headMinY.get(item.id);
+        const hMax = headMaxY.get(item.id);
+        const headHeightPct = hMin !== undefined && hMax !== undefined && hMax >= hMin ? hMax - hMin : 0;
         objectsOut[item.id] = {
           id: item.id,
           kind: item.kind,
@@ -437,11 +461,13 @@ class FrameIdPassAnalyzer {
           centerX: cx,
           centerY: cy,
           headAreaPct: hPx / totalPixels,
+          headHeightPct,
           headOccludedFrac: headOccFrac,
           blockedBy: topBlocker,
           blockedByActor: Boolean(topBlocker && actors.has(topBlocker)),
         };
       }
+      worldPct = worldPixelCount / totalPixels;
     } finally {
       // Strictly restore original scene materials and renderer state
       for (const m of allSceneMeshes) {
@@ -499,6 +525,19 @@ class FrameIdPassAnalyzer {
       }
     }
 
+    const anyVisibleActor2Pct = Object.values(objectsOut).some(
+      (m) => m.kind === 'actor' && m.areaPct >= 0.02
+    );
+    let maxHeadHeightActorId: string | null = null;
+    let maxHeadHeightPct = 0;
+    for (const m of Object.values(objectsOut)) {
+      if (m.kind === 'actor' && m.headHeightPct > maxHeadHeightPct) {
+        maxHeadHeightPct = m.headHeightPct;
+        maxHeadHeightActorId = m.id;
+      }
+    }
+    const wallOnlyFrame = worldPct >= 0.72 && !anyVisibleActor2Pct;
+
     const fgMetrics = fgActorId ? objectsOut[fgActorId] : null;
     return {
       width: ID_PASS_WIDTH,
@@ -507,6 +546,8 @@ class FrameIdPassAnalyzer {
       objects: objectsOut,
       mainStats: {
         voidPct,
+        worldPct,
+        wallOnlyFrame,
         meanLuminance,
         maxSingleObjectPct,
         maxSingleObjectId,
@@ -516,6 +557,8 @@ class FrameIdPassAnalyzer {
       foregroundActorCenterX: fgMetrics?.centerX ?? 0.5,
       largestBackActorId: largestBackId,
       largestBackActorAreaPct: largestBackPct,
+      maxHeadHeightActorId,
+      maxHeadHeightPct,
     };
   }
 

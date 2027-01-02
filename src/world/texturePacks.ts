@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { createCanvas2D, loadImageBitmapFromUrl, type AnyCtx2D } from '../utils/canvasCompat';
 import type { TexturePack, TexturePackInfo } from './types';
 import { TERRAIN_ATLAS_MAP, VANILLA_TO_ENGINE_MAP } from './vanillaTextureMap';
 
-type PixelDrawer = (ctx: CanvasRenderingContext2D, rng: () => number) => void;
+type PixelDrawer = (ctx: AnyCtx2D, rng: () => number) => void;
 
 interface Palette {
   woodBase: string;
@@ -129,13 +130,11 @@ function configurePixelTexture(tex: THREE.Texture, isRepeat = false): THREE.Text
 }
 
 function makeCanvasTexture(seed: number, draw: PixelDrawer, repeat = false): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 16;
-  canvas.height = 16;
-  const ctx = canvas.getContext('2d')!;
+  const canvas = createCanvas2D(16, 16);
+  const ctx = canvas.getContext('2d') as AnyCtx2D;
   ctx.imageSmoothingEnabled = false;
   draw(ctx, createRng(seed));
-  const tex = new THREE.CanvasTexture(canvas);
+  const tex = new THREE.CanvasTexture(canvas as unknown as HTMLCanvasElement);
   configurePixelTexture(tex, repeat);
   return tex;
 }
@@ -570,19 +569,17 @@ function buildPaletteDrawers(
  * Slices a classic 256x256 Minecraft 1.4.2 terrain.png atlas into individual 16x16 NearestFilter textures.
  */
 function sliceTerrainAtlas(
-  atlasImg: HTMLImageElement,
+  atlasImg: ImageBitmap,
   basePack: TexturePack
 ): { textures: Record<string, THREE.Texture>; owned: THREE.Texture[]; count: number } {
-  const tileSize = Math.max(16, Math.floor(atlasImg.naturalWidth / 16));
+  const tileSize = Math.max(16, Math.floor(atlasImg.width / 16));
   const textures: Record<string, THREE.Texture> = { ...basePack.textures };
   const owned: THREE.Texture[] = [];
   let count = 0;
 
   for (const [engineKey, coord] of Object.entries(TERRAIN_ATLAS_MAP)) {
-    const canvas = document.createElement('canvas');
-    canvas.width = tileSize;
-    canvas.height = tileSize;
-    const ctx = canvas.getContext('2d')!;
+    const canvas = createCanvas2D(tileSize, tileSize);
+    const ctx = canvas.getContext('2d') as AnyCtx2D;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, tileSize, tileSize);
     ctx.drawImage(
@@ -609,7 +606,7 @@ function sliceTerrainAtlas(
       ctx.putImageData(imgData, 0, 0);
     }
 
-    const tex = new THREE.CanvasTexture(canvas);
+    const tex = new THREE.CanvasTexture(canvas as unknown as HTMLCanvasElement);
     configurePixelTexture(tex, engineKey === 'oak_planks' || engineKey === 'stone_brick');
     textures[engineKey] = tex;
     owned.push(tex);
@@ -619,13 +616,8 @@ function sliceTerrainAtlas(
   return { textures, owned, count };
 }
 
-function loadImageUrl(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const el = new Image();
-    el.onload = () => resolve(el);
-    el.onerror = reject;
-    el.src = url;
-  });
+function loadImageUrl(url: string): Promise<ImageBitmap> {
+  return loadImageBitmapFromUrl(url);
 }
 
 /**

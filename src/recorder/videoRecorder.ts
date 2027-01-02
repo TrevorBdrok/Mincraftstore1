@@ -1,4 +1,5 @@
 import type { TimelineSubtitle } from '../scenario-runner/types';
+import type { AnyCtx2D } from '../utils/canvasCompat';
 
 export interface VideoRecorderOptions {
   /** Source WebGL canvas to composite onto fixed 1920x1080 output frame */
@@ -126,7 +127,7 @@ function createMediaRecorderWithFallback(
 }
 
 function wrapSubtitleLines(
-  ctx: CanvasRenderingContext2D,
+  ctx: AnyCtx2D,
   text: string,
   maxWidth: number
 ): string[] {
@@ -150,7 +151,7 @@ function wrapSubtitleLines(
  * Draws crisp subtitles straight onto a 2D canvas context so they are burned into both live view and recorded video.
  */
 export function drawSubtitlesOnCanvas(
-  ctx: CanvasRenderingContext2D,
+  ctx: AnyCtx2D,
   width: number,
   height: number,
   subtitle: TimelineSubtitle | null

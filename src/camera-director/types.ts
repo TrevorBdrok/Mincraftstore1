@@ -14,6 +14,7 @@ export type MomentMood =
   | 'transition';
 
 export type ShotSizePreset = 'close_up' | 'medium' | 'wide';
+export type ExtendedShotTag = ShotSizePreset | 'extreme_close';
 
 export type MetricKey =
   | 'visibility'
@@ -144,7 +145,10 @@ export interface DirectorIssue {
     | 'head_too_tall'
     | 'rhythm_violation'
     | 'wide_intro_too_long'
-    | 'walk_framing';
+    | 'walk_framing'
+    | 'empty_frame'
+    | 'black_frame'
+    | 'wall_only_frame';
   severity: 'error' | 'warn';
   stepIndex: number;
   timeSec: number;

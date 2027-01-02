@@ -13,7 +13,7 @@ import {
   Upload,
   Video,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BUILT_IN_EMOTES, emoteRegistry, importEmoteFromJson } from '../emotes';
 import {
   buildThreeLevelReport,
@@ -57,6 +57,7 @@ interface StoryStudioPanelProps {
   popupBlockedNotice: boolean;
   onDiagnosePart: (part: StoryPartFile) => Promise<void>;
   onNotice: (msg: string) => void;
+  actorsPanelNode?: ReactNode;
 }
 
 const STATUS_STYLE: Record<PartStatus, string> = {
@@ -100,6 +101,7 @@ export function StoryStudioPanel({
   popupBlockedNotice,
   onDiagnosePart,
   onNotice,
+  actorsPanelNode,
 }: StoryStudioPanelProps) {
   const [bible, setBible] = useState<StoryBible | null>(null);
   const [notes, setNotes] = useState<string>('');
@@ -442,7 +444,7 @@ export function StoryStudioPanel({
     const baseName = `${DEFAULT_STORY_ID}_${String(loaded[0].part).padStart(2, '0')}-${String(loaded[loaded.length - 1].part).padStart(2, '0')}`;
     let ok = false;
     if (concurrency > 1 && loaded.length > 1) {
-      setBusyLabel(`Параллельная запись (${concurrency} окна, ${quality})…`);
+      setBusyLabel(`Параллельная запись (${concurrency} воркера, ${quality})…`);
       ok = await onRecordPartsParallel(loaded, baseName, concurrency, quality);
     } else {
       setBusyLabel(`Последовательная запись (${quality})…`);
@@ -540,6 +542,7 @@ export function StoryStudioPanel({
 
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+      {actorsPanelNode}
       {/* Header summary & Range Selector */}
       <div className="px-3.5 py-2.5 border-b border-[#232833] space-y-2.5 bg-[#11141a]">
         <div className="flex items-center justify-between gap-2">
@@ -654,10 +657,10 @@ export function StoryStudioPanel({
           </div>
         </div>
 
-        {/* Parallel windows & quality settings */}
+        {/* Parallel Web Workers & quality settings */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
           <label className="inline-flex items-center gap-1.5 text-[#9ca3af]">
-            <span>Окна:</span>
+            <span>Воркеры:</span>
             <select
               value={concurrency}
               data-testid="concurrency-select"
@@ -666,7 +669,7 @@ export function StoryStudioPanel({
             >
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <option key={n} value={n}>
-                  {n} {n === 1 ? '(по очереди)' : 'парал.'}
+                  {n} {n === 1 ? '(по очереди)' : 'ворк.'}
                 </option>
               ))}
             </select>
@@ -737,26 +740,27 @@ export function StoryStudioPanel({
           </span>
         </button>
 
-        {/* Popup-blocked clear Russian instruction banner */}
-        {popupBlockedNotice && (
+        {/* Sequential fallback notice when Workers/OffscreenCanvas unavailable */}
+        {(popupBlockedNotice || parallelProgress?.fallbackReason) && (
           <div className="p-2 rounded-sm bg-[#2b1f12] border border-amber-500/50 text-[10px] text-amber-200 space-y-0.5">
             <div className="font-semibold flex items-center gap-1">
               <AlertTriangle className="w-3 h-3 shrink-0" />
-              <span>Всплывающие окна заблокированы браузером</span>
+              <span>Откат на последовательную запись</span>
             </div>
             <p className="text-amber-100/90 leading-snug">
-              Чтобы рендерить {concurrency} окна параллельно, разрешите всплывающие окна для этого сайта в адресной строке браузера. Сейчас автоматически запущена запись по очереди в этом окне.
+              {parallelProgress?.fallbackReason ||
+                'Web Workers / OffscreenCanvas / WebCodecs недоступны — запись идёт последовательно в главном потоке.'}
             </p>
           </div>
         )}
 
-        {/* Parallel windows live progress */}
+        {/* Parallel Web Workers live progress */}
         {parallelProgress && (
           <div className="p-2 rounded-sm bg-[#0f131b] border border-violet-500/40 space-y-1.5 text-[10px]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-violet-300 font-medium">
                 {parallelProgress.mode === 'parallel'
-                  ? `Параллельный рендер (${parallelProgress.concurrency} окон, ${parallelProgress.quality})`
+                  ? `Фоновые воркеры (${parallelProgress.concurrency}, ${parallelProgress.quality})`
                   : `Последовательный fallback (${parallelProgress.quality})`}
               </span>
               {parallelProgress.running && (
@@ -788,7 +792,7 @@ export function StoryStudioPanel({
               {parallelProgress.workers.map((w) => (
                 <div key={w.partId} className="flex items-center justify-between gap-1.5 font-mono text-[9.5px]">
                   <span className="text-[#cbd5e1] truncate">
-                    {w.workerSlot ? `[окно ${w.workerSlot}] ` : ''}
+                    {w.workerSlot ? `[воркер ${w.workerSlot}] ` : ''}
                     {w.partId}
                   </span>
                   <div className="flex items-center gap-1.5 shrink-0">

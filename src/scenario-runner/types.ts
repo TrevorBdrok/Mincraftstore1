@@ -30,7 +30,8 @@ export type CameraStepValue =
       important?: string[];
       mood?: MomentMood;
       drama?: number;
-      shot?: ShotSizePreset;
+      shot?: ShotSizePreset | 'extreme_close';
+      fade?: 'in' | 'out';
       delay?: number;
       duration?: number;
       x?: number;
@@ -91,12 +92,40 @@ export interface ScenarioStep {
   mood?: MomentMood;
   /** Dramatic intensity 0..1 */
   drama?: number;
+  /** Explicit fade transition marker (suppresses black_frame check) */
+  fade?: 'in' | 'out';
+  /** Explicit shot override including extreme_close (suppresses >60% head check) */
+  shot?: ShotSizePreset | 'extreme_close';
+  /** Explicit marker when a character intentionally changes appearance from bible.json */
+  appearance_override?: string;
+  /** Optional explicit location template directive: location(template, theme, time, weather) */
+  location?: {
+    template: string;
+    theme: string;
+    time?: TimeOfDay;
+    weather?: 'clear' | 'rain' | 'snow' | 'ash';
+  };
+  /** Optional asset spawn directive into a template slot */
+  spawn?: Array<{ asset: string; slot: string }>;
+  /** Optional treadmill background directive */
+  background?: { theme: string; density?: number };
+  /** Optional background crowd directive */
+  crowd?: { theme: string; count: number };
 }
 
 export interface ScenarioScene {
   id: string;
   map?: string;
   time_of_day?: TimeOfDay;
+  location?: {
+    template: string;
+    theme: string;
+    time?: TimeOfDay;
+    weather?: 'clear' | 'rain' | 'snow' | 'ash';
+  };
+  spawn?: Array<{ asset: string; slot: string }>;
+  background?: { theme: string; density?: number };
+  crowd?: { theme: string; count: number };
   steps: ScenarioStep[];
 }
 
@@ -169,6 +198,8 @@ export interface TimelineCameraCue {
   important?: string[];
   mood?: MomentMood;
   drama?: number;
+  fade?: 'in' | 'out';
+  shotTag?: ShotSizePreset | 'extreme_close';
 }
 
 export interface TimelineSceneCue {
@@ -201,4 +232,15 @@ export interface CompiledTimeline {
   warnings: ScenarioWarning[];
   initialActors?: Record<string, InitialActorState>;
   initialSurfaces?: Record<string, string>;
+  /** Compiled directives from location/spawn/background/crowd commands */
+  locationDirectives?: Array<{
+    sceneId: string;
+    template: string;
+    theme: string;
+    time?: TimeOfDay;
+    weather?: 'clear' | 'rain' | 'snow' | 'ash';
+    spawn: Array<{ asset: string; slot: string }>;
+    background?: { theme: string; density?: number };
+    crowd?: { theme: string; count: number };
+  }>;
 }

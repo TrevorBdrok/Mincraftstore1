@@ -11,7 +11,23 @@
       "role": "механик станции",
       "scale": 1.0,
       "armor": false,
-      "skin": "default/bundled"
+      "skin": "procedural:mark",
+      "appearance": {
+        "locked": true,
+        "skinSource": "src/actors/skinGenerator.ts#DEFAULT_ACTOR_SKINS.mark",
+        "armModel": "classic",
+        "hairColor": "#4a3222",
+        "eyeColor": "#2c4c6e",
+        "skinColor": "#d9b391",
+        "skinShade": "#bf9572",
+        "clothing": {
+          "shirt": "Тёмно-синяя куртка механика (#2f5d7a)",
+          "shirtAccent": "Медно-рыжий акцент/ремень (#c97b36)",
+          "pants": "Тёмно-графитовые штаны (#2c313c)",
+          "boots": "Коричневые ботинки (#3b2b20)"
+        },
+        "allowChangeNote": "Внешность Марка зафиксирована для всех частей 01–40. Изменение скина или одежды допускается только при явной пометке appearance_override в шаге сценария."
+      }
     },
     {
       "id": "oldman",

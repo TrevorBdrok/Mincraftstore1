@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createCanvas2D, type AnyCanvas, type AnyCtx2D } from '../utils/canvasCompat';
 import type { FaceExpression } from './types';
 
 function clampByte(n: number): number {
@@ -20,10 +21,10 @@ function rgbToHex(r: number, g: number, b: number): string {
  * Never modifies the eyes row (row 4)!
  */
 export class FaceExpressionRenderer {
-  private readonly baseCanvas: HTMLCanvasElement;
-  private readonly baseCtx: CanvasRenderingContext2D;
-  private readonly faceCanvas: HTMLCanvasElement;
-  private readonly faceCtx: CanvasRenderingContext2D;
+  private readonly baseCanvas: AnyCanvas;
+  private readonly baseCtx: AnyCtx2D;
+  private readonly faceCanvas: AnyCanvas;
+  private readonly faceCtx: AnyCtx2D;
   public readonly texture: THREE.CanvasTexture;
 
   private skinTone = '#d9b391';
@@ -35,19 +36,15 @@ export class FaceExpressionRenderer {
   private lastTalkOpen: boolean | null = null;
 
   constructor() {
-    this.baseCanvas = document.createElement('canvas');
-    this.baseCanvas.width = 8;
-    this.baseCanvas.height = 8;
-    this.baseCtx = this.baseCanvas.getContext('2d', { willReadFrequently: true })!;
+    this.baseCanvas = createCanvas2D(8, 8);
+    this.baseCtx = this.baseCanvas.getContext('2d', { willReadFrequently: true }) as AnyCtx2D;
     this.baseCtx.imageSmoothingEnabled = false;
 
-    this.faceCanvas = document.createElement('canvas');
-    this.faceCanvas.width = 8;
-    this.faceCanvas.height = 8;
-    this.faceCtx = this.faceCanvas.getContext('2d')!;
+    this.faceCanvas = createCanvas2D(8, 8);
+    this.faceCtx = this.faceCanvas.getContext('2d') as AnyCtx2D;
     this.faceCtx.imageSmoothingEnabled = false;
 
-    this.texture = new THREE.CanvasTexture(this.faceCanvas);
+    this.texture = new THREE.CanvasTexture(this.faceCanvas as unknown as HTMLCanvasElement);
     this.texture.magFilter = THREE.NearestFilter;
     this.texture.minFilter = THREE.NearestFilter;
     this.texture.generateMipmaps = false;

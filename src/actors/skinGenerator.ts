@@ -1,3 +1,9 @@
+import {
+  createCanvas2D,
+  loadImageBitmapFromUrl,
+  type AnyCanvas,
+  type AnyCtx2D,
+} from '../utils/canvasCompat';
 import type { ActorSkinColors, SkinArmModel } from './types';
 
 export const DEFAULT_ACTOR_SKINS: Record<string, ActorSkinColors> = {
@@ -90,7 +96,7 @@ export const STORY_CHARACTER_PRESETS: Record<string, CharacterPresetSpec> = {
 };
 
 export interface LoadedSkinData {
-  canvas: HTMLCanvasElement;
+  canvas: AnyCanvas;
   width: number;
   height: number;
   isLegacy64x32: boolean;
@@ -102,7 +108,7 @@ export interface LoadedSkinData {
  * on pixels (54, 20) and (55, 20) of the right arm area in a 64x64 Minecraft skin.
  */
 export function detectSkinArmModel(
-  ctx: CanvasRenderingContext2D,
+  ctx: AnyCtx2D,
   width: number,
   height: number
 ): SkinArmModel {
@@ -114,13 +120,11 @@ export function detectSkinArmModel(
   return bothTransparent ? 'slim' : 'classic';
 }
 
-function imageToSkinData(img: HTMLImageElement): LoadedSkinData {
-  const width = img.naturalWidth || 64;
-  const height = img.naturalHeight || 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+function imageToSkinData(img: ImageBitmap): LoadedSkinData {
+  const width = img.width || 64;
+  const height = img.height || 64;
+  const canvas = createCanvas2D(width, height);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }) as AnyCtx2D;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
   ctx.drawImage(img, 0, 0);
@@ -136,10 +140,8 @@ function imageToSkinData(img: HTMLImageElement): LoadedSkinData {
  * and outfit details (far richer than flat solid rectangles).
  */
 export function createDefaultSkinCanvas(colors: ActorSkinColors): LoadedSkinData {
-  const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext('2d')!;
+  const canvas = createCanvas2D(64, 64);
+  const ctx = canvas.getContext('2d') as AnyCtx2D;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, 64, 64);
 
@@ -294,13 +296,8 @@ export function createDefaultSkinCanvas(colors: ActorSkinColors): LoadedSkinData
 }
 
 export async function loadSkinDataFromUrl(url: string): Promise<LoadedSkinData> {
-  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const el = new Image();
-    el.onload = () => resolve(el);
-    el.onerror = reject;
-    el.src = url;
-  });
-  return imageToSkinData(img);
+  const bitmap = await loadImageBitmapFromUrl(url);
+  return imageToSkinData(bitmap);
 }
 
 export async function loadSkinDataFromFile(file: File): Promise<LoadedSkinData> {

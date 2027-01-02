@@ -1,7 +1,15 @@
 import * as THREE from 'three';
 import { createMinecraftActor } from '../actors/createMinecraftActor';
 import { loadSkinDataFromFile, loadSkinDataFromUrl } from '../actors/skinGenerator';
-import type { MinecraftActor, SkinArmModel } from '../actors/types';
+import {
+  getActorColor,
+  type ActorSummary,
+  type ManualActorCommand,
+  type ManualInteractionMode,
+  type RecordedManualStep,
+} from '../actors/actorControlTypes';
+import type { FaceExpression, MinecraftActor, SkinArmModel } from '../actors/types';
+import type { AnyCanvas } from '../utils/canvasCompat';
 import { ANIMATIONS, type AnimationContext } from '../animations';
 import {
   StoryCameraController,
@@ -216,12 +224,35 @@ export class StoryPlayerEngine {
   private itemAnchorMarker: THREE.Mesh | null = null;
   private unsubscribeGripStore: (() => void) | null = null;
   private skinDataCache: {
-    canvas: HTMLCanvasElement;
+    canvas: AnyCanvas;
     width: number;
     height: number;
     isLegacy64x32: boolean;
     detectedArmModel: SkinArmModel;
   } | null = null;
+  private selectedActorId: string | null = null;
+  private manualMode: ManualInteractionMode = 'none';
+  private manualActors = new Map<
+    string,
+    {
+      pos?: [number, number, number];
+      rotY?: number;
+      walk?: { from: [number, number, number]; to: [number, number, number]; t: number; dur: number };
+      turn?: { from: number; to: number; t: number; dur: number };
+      jump?: { t: number; dur: number };
+      posture?: 'stand' | 'sit';
+      expression?: FaceExpression;
+      emote?: { id: string; mirror: boolean; speed: number; t: number; dur: number };
+      lookTarget?: string | [number, number, number];
+      heldItemId?: string | null;
+      heldHand?: 'right' | 'left' | 'both' | null;
+    }
+  >();
+  private manualRecordingActive = false;
+  private manualRecordStartMs = 0;
+  private recordedManualSteps: RecordedManualStep[] = [];
+  private raycaster = new THREE.Raycaster();
+  private skinThumbCache = new Map<string, string>();
   private lastLightShifts = new Map<string, { level: number; color?: string }>();
   private cameraOverlayOptions: CameraOverlayOptions = {
     enabled: false,
@@ -510,6 +541,67 @@ export class StoryPlayerEngine {
 
   private handlePointerDown = (e: PointerEvent) => {
     if (this.recorder.isRecording()) return;
+
+    // Manual Actors panel click handling (walk_to on floor / look_at actor or prop)
+    if (this.manualMode !== 'none' && this.selectedActorId && e.button === 0 && !e.shiftKey) {
+      const rect = this.displayCanvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const ndc = new THREE.Vector2(
+          ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          -((e.clientY - rect.top) / rect.height) * 2 + 1
+        );
+        this.raycaster.setFromCamera(ndc, this.cameraCtrl.camera);
+
+        if (this.manualMode === 'walk_to') {
+          const floorY = this.world.bounds.minY;
+          const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -floorY);
+          const hit = new THREE.Vector3();
+          if (this.raycaster.ray.intersectPlane(plane, hit)) {
+            const cx = Math.max(this.world.bounds.minX + 0.35, Math.min(this.world.bounds.maxX - 0.35, hit.x));
+            const cz = Math.max(this.world.bounds.minZ + 0.35, Math.min(this.world.bounds.maxZ - 0.35, hit.z));
+            this.issueActorCommand(this.selectedActorId, {
+              type: 'walk_to',
+              x: Number(cx.toFixed(2)),
+              y: Number(floorY.toFixed(2)),
+              z: Number(cz.toFixed(2)),
+            });
+            return;
+          }
+        } else if (this.manualMode === 'look_at') {
+          // Check other actors first
+          let hitTarget: string | [number, number, number] | null = null;
+          let bestDist = Infinity;
+          for (const [id, actor] of this.actors.entries()) {
+            if (id === this.selectedActorId) continue;
+            const hits = this.raycaster.intersectObject(actor.root, true);
+            if (hits.length > 0 && hits[0].distance < bestDist) {
+              bestDist = hits[0].distance;
+              hitTarget = id;
+            }
+          }
+          for (const [id, prop] of this.world.props.entries()) {
+            if (!prop.mesh.visible) continue;
+            const hits = this.raycaster.intersectObject(prop.mesh, true);
+            if (hits.length > 0 && hits[0].distance < bestDist) {
+              bestDist = hits[0].distance;
+              hitTarget = id;
+            }
+          }
+          if (!hitTarget) {
+            const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -this.world.bounds.minY);
+            const pt = new THREE.Vector3();
+            if (this.raycaster.ray.intersectPlane(plane, pt)) {
+              hitTarget = [Number(pt.x.toFixed(2)), Number((this.world.bounds.minY + 1.0).toFixed(2)), Number(pt.z.toFixed(2))];
+            }
+          }
+          if (hitTarget) {
+            this.issueActorCommand(this.selectedActorId, { type: 'look_at', target: hitTarget });
+            return;
+          }
+        }
+      }
+    }
+
     const mode = this.cameraCtrl.getControlState().controlMode;
     if (mode !== 'orbit' && mode !== 'free' && !this.gripEditorActive) return;
     this.dragState = {
@@ -1422,6 +1514,14 @@ export class StoryPlayerEngine {
       midEval.idPass = idPassRes;
 
       const activeActionNames = Array.from(new Set(activeActionsAtMid.map((a) => a.action)));
+      const stepActorIds = Array.from(
+        new Set([
+          ...activeActionsAtMid.map((a) => a.actor),
+          ...Array.from(importantSet).filter((id) => this.actors.has(id)),
+          ...(resolvedCmd.actor ? [resolvedCmd.actor] : []),
+          ...(resolvedCmd.actor2 ? [resolvedCmd.actor2] : []),
+        ])
+      );
       const direction = evaluateDirectionForFrame({
         frameEval: midEval,
         stepIndex: cue.stepIndex,
@@ -1444,6 +1544,9 @@ export class StoryPlayerEngine {
         hasOpenSky: this.currentMap.hasOpenSky !== false,
         activeActionNames,
         isSceneIntro: i === 0,
+        stepActorIds,
+        fade: cue.fade,
+        shotTag: cue.shotTag,
       });
       midEval.direction = direction;
 
@@ -1460,8 +1563,11 @@ export class StoryPlayerEngine {
       if (hasBlockingObjectError) {
         baseAvg *= 0.68;
       }
-      if (direction.issues.some((iss) => iss.code === 'void_detected')) {
+      if (direction.issues.some((iss) => iss.code === 'void_detected' || iss.code === 'wall_only_frame')) {
         baseAvg *= 0.55;
+      }
+      if (direction.issues.some((iss) => iss.code === 'empty_frame' || iss.code === 'black_frame')) {
+        baseAvg *= 0.45;
       }
       if (direction.issues.some((iss) => iss.code === 'back_too_large')) {
         baseAvg *= 0.58;
@@ -2028,12 +2134,13 @@ export class StoryPlayerEngine {
         const actor = createMinecraftActor(id, displayName);
         if (this.skinDataCache && id === 'mark') {
           actor.applySkinSource(
-            this.skinDataCache.canvas,
+            this.skinDataCache.canvas as unknown as HTMLCanvasElement,
             this.skinDataCache.width,
             this.skinDataCache.height,
             this.skinDataCache.isLegacy64x32,
             this.skinDataCache.detectedArmModel
           );
+          this.skinThumbCache.delete('mark');
         }
         this.scene.add(actor.root);
         this.actors.set(id, actor);
@@ -2508,14 +2615,25 @@ export class StoryPlayerEngine {
     // Build deterministic cubic particle emitters (sparks, steam, crumbs, dust, smoke)
     this.updateCubicParticlesForTime(timeSec);
 
+    this.applyManualActorOverrides(ctx);
+
     this.activeBlinkAlpha = maxBlink;
 
-    if (this.showActorOutline && this.actorOutline) {
-      const primary = this.getPrimaryActor();
-      if (primary) {
-        this.actorOutlineBox.setFromObject(primary.root);
+    if (this.actorOutline) {
+      const highlightId = this.selectedActorId;
+      const highlightActor = highlightId ? this.actors.get(highlightId) ?? null : null;
+      const targetActor = highlightActor ?? (this.showActorOutline ? this.getPrimaryActor() : null);
+      if (targetActor) {
+        this.actorOutlineBox.setFromObject(targetActor.root);
+        if (highlightActor) {
+          const mat = this.actorOutline.material as THREE.LineBasicMaterial;
+          const idx = Array.from(this.actors.keys()).indexOf(highlightActor.id);
+          mat.color.set(getActorColor(highlightActor.id, Math.max(0, idx)));
+        } else {
+          (this.actorOutline.material as THREE.LineBasicMaterial).color.setHex(0xfbbf24);
+        }
       }
-      this.actorOutline.visible = primary !== null;
+      this.actorOutline.visible = targetActor !== null;
     }
 
     if (activeCue) {
@@ -2888,11 +3006,12 @@ export class StoryPlayerEngine {
       this.cameraCtrl.applyFreeMove(this.pressedKeys, dt);
     }
 
+    const hasActiveManualMotion = this.advanceManualActors(dt);
     const snap = this.pendingSnapCamera;
     this.pendingSnapCamera = false;
     if (this.gripEditorActive) {
       this.cameraCtrl.update(dt || 0.016, this.actors, this.resolveTarget, snap);
-    } else {
+    } else if (this.isPlaying || hasActiveManualMotion || snap || this.manualActors.size > 0) {
       this.evaluateTimeline(this.currentTime, dt, snap);
     }
 
@@ -2921,6 +3040,338 @@ export class StoryPlayerEngine {
 
     this.scheduleNextFrame();
   };
+
+  // --- Multi-Actor Manual Control & Action Recording API ---
+
+  private getActorSkinThumb(actorId: string): string | null {
+    const cached = this.skinThumbCache.get(actorId);
+    if (cached) return cached;
+    if (actorId === 'mark' && this.skinDataCache) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 24;
+        c.height = 24;
+        const cx = c.getContext('2d');
+        if (!cx) return null;
+        cx.imageSmoothingEnabled = false;
+        const sh = this.skinDataCache.height >= 64 ? 64 : 32;
+        const sx = Math.round((8 / 64) * this.skinDataCache.width);
+        const sy = Math.round((8 / sh) * this.skinDataCache.height);
+        const sw = Math.round((8 / 64) * this.skinDataCache.width);
+        const sH = Math.round((8 / sh) * this.skinDataCache.height);
+        cx.drawImage(this.skinDataCache.canvas as unknown as CanvasImageSource, sx, sy, sw, sH, 0, 0, 24, 24);
+        const url = c.toDataURL('image/png');
+        this.skinThumbCache.set(actorId, url);
+        return url;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  public getActorsSummary(): ActorSummary[] {
+    const out: ActorSummary[] = [];
+    let idx = 0;
+    for (const actor of this.actors.values()) {
+      const m = this.manualActors.get(actor.id);
+      out.push({
+        id: actor.id,
+        displayName: actor.displayName,
+        color: getActorColor(actor.id, idx),
+        position: [
+          Number(actor.root.position.x.toFixed(2)),
+          Number(actor.root.position.y.toFixed(2)),
+          Number(actor.root.position.z.toFixed(2)),
+        ],
+        rotationY: Number(actor.root.rotation.y.toFixed(2)),
+        posture: m?.posture ?? 'stand',
+        expression: m?.expression ?? actor.activeExpression ?? 'neutral',
+        heldItemId: m?.heldItemId ?? actor.holdingPropId ?? null,
+        heldHand: m?.heldHand ?? (actor.holdingPropId ? actor.holdingPropHand : null),
+        activeEmoteId: m?.emote?.id ?? null,
+        lookTarget: typeof m?.lookTarget === 'string' ? m.lookTarget : null,
+        skinThumbUrl: this.getActorSkinThumb(actor.id),
+        hasManualOverride: Boolean(m),
+      });
+      idx++;
+    }
+    return out;
+  }
+
+  public getSelectedActorId(): string | null {
+    return this.selectedActorId;
+  }
+
+  public getScenePropIds(): string[] {
+    return Array.from(this.world.props.keys());
+  }
+
+  public selectActor(actorId: string | null): void {
+    this.selectedActorId = actorId && this.actors.has(actorId) ? actorId : null;
+    this.evaluateTimeline(this.currentTime, 0, false);
+    this.renderFrameToCanvases();
+    this.emitSnapshot(true);
+  }
+
+  public setManualInteractionMode(mode: ManualInteractionMode): void {
+    this.manualMode = mode;
+    this.displayCanvas.style.cursor = mode === 'walk_to' ? 'crosshair' : mode === 'look_at' ? 'cell' : 'default';
+  }
+
+  public setManualRecordingActive(active: boolean): void {
+    this.manualRecordingActive = active;
+    if (active) {
+      this.manualRecordStartMs = performance.now();
+    }
+  }
+
+  public getRecordedManualSteps(): RecordedManualStep[] {
+    return [...this.recordedManualSteps];
+  }
+
+  public clearRecordedManualSteps(): void {
+    this.recordedManualSteps = [];
+  }
+
+  public clearManualActorOverrides(): void {
+    this.manualActors.clear();
+    this.evaluateTimeline(this.currentTime, 0, true);
+    this.renderFrameToCanvases();
+    this.emitSnapshot(true);
+  }
+
+  private advanceManualActors(dt: number): boolean {
+    if (this.manualActors.size === 0) return false;
+    let active = false;
+    for (const st of this.manualActors.values()) {
+      if (st.walk) {
+        st.walk.t += dt;
+        const p = Math.min(1, st.walk.t / Math.max(0.05, st.walk.dur));
+        st.pos = [
+          st.walk.from[0] + (st.walk.to[0] - st.walk.from[0]) * p,
+          st.walk.from[1] + (st.walk.to[1] - st.walk.from[1]) * p,
+          st.walk.from[2] + (st.walk.to[2] - st.walk.from[2]) * p,
+        ];
+        if (p >= 1) st.walk = undefined;
+        else active = true;
+      }
+      if (st.turn) {
+        st.turn.t += dt;
+        const p = Math.min(1, st.turn.t / Math.max(0.05, st.turn.dur));
+        st.rotY = st.turn.from + (st.turn.to - st.turn.from) * p;
+        if (p >= 1) st.turn = undefined;
+        else active = true;
+      }
+      if (st.jump) {
+        st.jump.t += dt;
+        if (st.jump.t >= st.jump.dur) st.jump = undefined;
+        else active = true;
+      }
+      if (st.emote) {
+        st.emote.t += dt * st.emote.speed;
+        if (st.emote.t >= st.emote.dur) st.emote = undefined;
+        else active = true;
+      }
+    }
+    return active;
+  }
+
+  private applyManualActorOverrides(ctx: AnimationContext): void {
+    if (this.manualActors.size === 0) return;
+
+    for (const [actorId, st] of this.manualActors.entries()) {
+      const actor = this.actors.get(actorId);
+      if (!actor) continue;
+
+      if (st.pos) {
+        actor.root.position.set(st.pos[0], st.pos[1], st.pos[2]);
+      }
+      if (typeof st.rotY === 'number') {
+        actor.root.rotation.y = st.rotY;
+      }
+      if (st.walk) {
+        const p = Math.min(1, st.walk.t / Math.max(0.05, st.walk.dur));
+        const dx = st.walk.to[0] - st.walk.from[0];
+        const dz = st.walk.to[2] - st.walk.from[2];
+        if (Math.hypot(dx, dz) > 0.02) {
+          actor.root.rotation.y = Math.atan2(dx, dz);
+        }
+        const swing = Math.sin(p * Math.PI * Math.max(2, Math.round(st.walk.dur * 3.5))) * 0.55;
+        actor.leftLegPivot.rotation.x = swing;
+        actor.rightLegPivot.rotation.x = -swing;
+        actor.leftArmPivot.rotation.x = -swing * 0.7;
+        actor.rightArmPivot.rotation.x = swing * 0.7;
+      } else if (st.posture === 'sit') {
+        actor.bodyPivot.position.y -= 0.28;
+        actor.leftLegPivot.rotation.x = -Math.PI / 2.2;
+        actor.rightLegPivot.rotation.x = -Math.PI / 2.2;
+      }
+      if (st.jump) {
+        const p = Math.min(1, st.jump.t / Math.max(0.05, st.jump.dur));
+        actor.root.position.y += Math.sin(p * Math.PI) * 0.75;
+      }
+      if (st.emote && ANIMATIONS.emote) {
+        const p = Math.min(1, st.emote.t / Math.max(0.1, st.emote.dur));
+        ANIMATIONS.emote.apply(
+          actor,
+          p,
+          st.emote.t,
+          st.emote.dur,
+          { name: st.emote.id, mirror: st.emote.mirror, speed: st.emote.speed },
+          ctx
+        );
+      }
+      if (st.expression) {
+        actor.setExpression(st.expression, st.expression === 'talk');
+      }
+      if (st.lookTarget) {
+        const tgt = this.resolveTarget(st.lookTarget);
+        if (tgt) {
+          const dx = tgt.x - actor.root.position.x;
+          const dy = tgt.y - (actor.root.position.y + 1.48);
+          const dz = tgt.z - actor.root.position.z;
+          const targetYaw = Math.atan2(dx, dz);
+          let relYaw = targetYaw - actor.root.rotation.y;
+          while (relYaw > Math.PI) relYaw -= Math.PI * 2;
+          while (relYaw < -Math.PI) relYaw += Math.PI * 2;
+          actor.headPivot.rotation.y = Math.max(-0.95, Math.min(0.95, relYaw));
+          const horiz = Math.max(0.2, Math.hypot(dx, dz));
+          actor.headPivot.rotation.x = Math.max(-0.55, Math.min(0.55, -Math.atan2(dy, horiz)));
+        }
+      }
+      if (st.heldItemId) {
+        const hand = st.heldHand ?? 'right';
+        const profile = gripStore.getProfile(st.heldItemId, undefined, hand);
+        const applied = applyGripProfileToActor(actor, st.heldItemId, profile, ctx, 1);
+        if (applied) {
+          if (profile.hand === 'right') {
+            actor.slotState.right_hand = { itemId: st.heldItemId, count: 1, profileName: profile.name };
+          } else if (profile.hand === 'left') {
+            actor.slotState.left_hand = { itemId: st.heldItemId, count: 1, profileName: profile.name };
+          } else {
+            actor.slotState.right_hand = { itemId: st.heldItemId, count: 1, profileName: profile.name };
+            actor.slotState.left_hand = {
+              itemId: st.heldItemId,
+              count: 1,
+              profileName: profile.name,
+              occupiedByBothFrom: 'right_hand',
+            };
+          }
+          syncPrimaryHeldPointer(actor);
+        }
+      }
+    }
+  }
+
+  public issueActorCommand(actorId: string, cmd: ManualActorCommand): RecordedManualStep | null {
+    const actor = this.actors.get(actorId);
+    if (!actor) return null;
+
+    let st = this.manualActors.get(actorId);
+    if (!st) {
+      st = {
+        pos: [actor.root.position.x, actor.root.position.y, actor.root.position.z],
+        rotY: actor.root.rotation.y,
+        posture: 'stand',
+      };
+      this.manualActors.set(actorId, st);
+    }
+
+    let step: RecordedManualStep | null = null;
+    const relTime = this.manualRecordingActive
+      ? Number(((performance.now() - this.manualRecordStartMs) / 1000).toFixed(2))
+      : Number(this.currentTime.toFixed(2));
+
+    switch (cmd.type) {
+      case 'walk_to': {
+        const from: [number, number, number] = st.pos
+          ? [...st.pos]
+          : [actor.root.position.x, actor.root.position.y, actor.root.position.z];
+        const dist = Math.hypot(cmd.x - from[0], cmd.z - from[2]);
+        st.walk = {
+          from,
+          to: [cmd.x, cmd.y, cmd.z],
+          t: 0,
+          dur: Math.max(0.35, Math.min(4.0, dist / 2.2)),
+        };
+        st.posture = 'stand';
+        step = { time: relTime, actor: actorId, action: 'walk_to', args: { target: [cmd.x, cmd.y, cmd.z] } };
+        break;
+      }
+      case 'look_at': {
+        st.lookTarget = cmd.target;
+        step = { time: relTime, actor: actorId, action: 'look_at', args: { target: cmd.target } };
+        break;
+      }
+      case 'sit': {
+        st.posture = 'sit';
+        st.walk = undefined;
+        step = { time: relTime, actor: actorId, action: 'sit', args: {} };
+        break;
+      }
+      case 'stand': {
+        st.posture = 'stand';
+        step = { time: relTime, actor: actorId, action: 'stand', args: {} };
+        break;
+      }
+      case 'jump': {
+        st.jump = { t: 0, dur: 0.6 };
+        st.posture = 'stand';
+        step = { time: relTime, actor: actorId, action: 'jump', args: {} };
+        break;
+      }
+      case 'turn': {
+        const from = typeof st.rotY === 'number' ? st.rotY : actor.root.rotation.y;
+        const deltaRad = (cmd.deltaDeg * Math.PI) / 180;
+        st.turn = { from, to: from + deltaRad, t: 0, dur: 0.35 };
+        step = { time: relTime, actor: actorId, action: 'turn', args: { angleDeg: cmd.deltaDeg } };
+        break;
+      }
+      case 'emote': {
+        st.emote = { id: cmd.emoteId, mirror: cmd.mirror, speed: cmd.speed ?? 1, t: 0, dur: 2.4 };
+        void emoteLibraryStore.ensureEmoteLoaded(cmd.emoteId);
+        step = {
+          time: relTime,
+          actor: actorId,
+          action: 'emote',
+          args: { name: cmd.emoteId, mirror: cmd.mirror, speed: cmd.speed ?? 1 },
+        };
+        break;
+      }
+      case 'expression': {
+        st.expression = cmd.expression;
+        step = { time: relTime, actor: actorId, action: 'expression', args: { name: cmd.expression } };
+        break;
+      }
+      case 'hold_prop': {
+        st.heldItemId = cmd.itemId;
+        st.heldHand = cmd.hand;
+        step = {
+          time: relTime,
+          actor: actorId,
+          action: 'pick_up',
+          args: { item: cmd.itemId, hand: cmd.hand },
+        };
+        break;
+      }
+      case 'clear_prop': {
+        st.heldItemId = null;
+        st.heldHand = null;
+        step = { time: relTime, actor: actorId, action: 'put_down', args: {} };
+        break;
+      }
+    }
+
+    if (this.manualRecordingActive && step) {
+      this.recordedManualSteps.push(step);
+    }
+
+    this.evaluateTimeline(this.currentTime, 0, false);
+    this.renderFrameToCanvases();
+    this.emitSnapshot(true);
+    return step;
+  }
 
   public dispose(): void {
     this.disposed = true;

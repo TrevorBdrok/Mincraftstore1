@@ -19,6 +19,13 @@ import type { DirectorAutoFixResult } from '../camera-director/directorReview';
 import { EmotesPanel } from './EmotesPanel';
 import { ReferencesPanel } from './ReferencesPanel';
 import { CatalogPanel } from './CatalogPanel';
+import { ActorsPanel } from './ActorsPanel';
+import type {
+  ActorSummary,
+  ManualActorCommand,
+  ManualInteractionMode,
+  RecordedManualStep,
+} from '../actors/actorControlTypes';
 import type { ScenePropAuditReport } from '../catalog/scenePropAudit';
 import type { ReferenceFrameEntry, ReferenceLabel, ReferenceReason } from '../camera-director/referencesStore';
 import { ThreeLevelReportView } from './ThreeLevelReportView';
@@ -120,6 +127,19 @@ interface ScenarioPanelProps {
   onPlayEmote: (emoteId: string, mirror: boolean, speed?: number) => Promise<void> | void;
   onAuditSceneProps?: () => ScenePropAuditReport | null;
   onSnapSceneProps?: () => number;
+  actors?: ActorSummary[];
+  selectedActorId?: string | null;
+  manualMode?: ManualInteractionMode;
+  scenePropIds?: string[];
+  manualRecordingActive?: boolean;
+  recordedManualSteps?: RecordedManualStep[];
+  onSelectActor?: (actorId: string) => void;
+  onChangeManualMode?: (mode: ManualInteractionMode) => void;
+  onActorCommand?: (actorId: string, cmd: ManualActorCommand) => void;
+  onClearActorOverrides?: () => void;
+  onToggleManualRecording?: (active: boolean) => void;
+  onClearRecordedSteps?: () => void;
+  onInsertRecordedSteps?: (steps: RecordedManualStep[]) => void;
 }
 
 const ISSUE_KIND_LABEL: Record<string, string> = {
@@ -217,9 +237,42 @@ export function ScenarioPanel({
   onPlayEmote,
   onAuditSceneProps,
   onSnapSceneProps,
+  actors = [],
+  selectedActorId = null,
+  manualMode = 'none',
+  scenePropIds = [],
+  manualRecordingActive = false,
+  recordedManualSteps = [],
+  onSelectActor,
+  onChangeManualMode,
+  onActorCommand,
+  onClearActorOverrides,
+  onToggleManualRecording,
+  onClearRecordedSteps,
+  onInsertRecordedSteps,
 }: ScenarioPanelProps) {
   const issueCount = selfCheck.issues.length;
   const totalWarnCount = warnings.length + slotWarnings.length;
+
+  const actorsPanelNode =
+    onSelectActor && onChangeManualMode && onActorCommand && onClearActorOverrides && onToggleManualRecording && onClearRecordedSteps && onInsertRecordedSteps ? (
+      <ActorsPanel
+        actors={actors}
+        selectedActorId={selectedActorId}
+        interactionMode={manualMode}
+        scenePropIds={scenePropIds}
+        recordingActive={manualRecordingActive}
+        recordedSteps={recordedManualSteps}
+        onSelectActor={onSelectActor}
+        onChangeInteractionMode={onChangeManualMode}
+        onActorCommand={onActorCommand}
+        onClearOverrides={onClearActorOverrides}
+        onToggleRecording={onToggleManualRecording}
+        onClearRecorded={onClearRecordedSteps}
+        onInsertRecordedIntoScenario={onInsertRecordedSteps}
+        onNotice={onNotice}
+      />
+    ) : null;
 
   return (
     <aside className="flex flex-col bg-[#14171e] border border-[#232833] rounded-md overflow-hidden lg:h-[calc(100vh-116px)] lg:min-h-[540px]">
@@ -232,7 +285,7 @@ export function ScenarioPanel({
               ['camera', 'Камера'],
               ['references', 'Эталоны'],
               ['emotes', 'Эмоции'],
-              ['catalog', 'Каталог'],
+              ['catalog', 'Библиотека'],
               ['tests', 'Тесты'],
               ['showcase', 'Витрина'],
               ['grips', 'Хваты'],
@@ -286,6 +339,7 @@ export function ScenarioPanel({
           popupBlockedNotice={popupBlockedNotice}
           onDiagnosePart={onDiagnoseStoryPart}
           onNotice={onNotice}
+          actorsPanelNode={actorsPanelNode}
         />
       )}
 
@@ -333,6 +387,7 @@ export function ScenarioPanel({
       {/* Test Scenes Tab (T1-T9, L1-L4) */}
       {tab === 'tests' && (
         <div className="flex-1 flex flex-col min-h-0">
+          {actorsPanelNode}
           <div className="p-3 border-b border-[#232833] space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-[#9ca3af]">

@@ -16,10 +16,23 @@ import {
   type PropCatalogFile,
 } from './src/catalog/types.js';
 
+import {
+  MAX_BOXES_PER_MODULE,
+  type AssetKind,
+  type AssetLibraryFile,
+  type LibraryAssetEntry,
+} from './src/catalog/libraryTypes.js';
+import {
+  isDuplicateAssetId,
+  propToLibraryAsset,
+  searchLibraryAssets,
+} from './src/catalog/assetLibrary.js';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = __dirname;
 const CATALOG_PATH = path.resolve(ROOT_DIR, 'public/catalog/props.json');
+const LIBRARY_PATH = path.resolve(ROOT_DIR, 'public/catalog/library.json');
 const DIST_DIR = path.resolve(ROOT_DIR, 'dist');
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
@@ -72,6 +85,32 @@ function readCatalogFile(): PropCatalogFile {
 function writeCatalogFile(data: PropCatalogFile): void {
   fs.mkdirSync(path.dirname(CATALOG_PATH), { recursive: true });
   fs.writeFileSync(CATALOG_PATH, `${JSON.stringify(data, null, 2)}\n`, 'utf-8');
+}
+
+function readLibraryFile(): AssetLibraryFile {
+  if (!fs.existsSync(LIBRARY_PATH)) {
+    return { version: 1, updatedAt: new Date().toISOString(), maxBoxesPerModule: MAX_BOXES_PER_MODULE, assets: [] };
+  }
+  const raw = fs.readFileSync(LIBRARY_PATH, 'utf-8');
+  return JSON.parse(raw) as AssetLibraryFile;
+}
+
+function writeLibraryFile(data: AssetLibraryFile): void {
+  fs.mkdirSync(path.dirname(LIBRARY_PATH), { recursive: true });
+  fs.writeFileSync(LIBRARY_PATH, `${JSON.stringify(data, null, 2)}\n`, 'utf-8');
+}
+
+function getMergedLibraryAssets(): LibraryAssetEntry[] {
+  const byId = new Map<string, LibraryAssetEntry>();
+  try {
+    const props = readCatalogFile().props ?? [];
+    for (const p of props) byId.set(p.id, propToLibraryAsset(p));
+  } catch {
+    // ignore missing props file
+  }
+  const lib = readLibraryFile();
+  for (const a of lib.assets ?? []) byId.set(a.id, a);
+  return Array.from(byId.values());
 }
 
 function clampNum(v: unknown, min: number, max: number, fallback: number): number {
@@ -614,6 +653,219 @@ async function startServer() {
       }
 
       res.json({ ok: true, prop });
+    } catch (err) {
+      res.status(502).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Ошибка запроса к Gemini API.',
+      });
+    }
+  });
+
+  // --- Unified Asset Library endpoints (with mandatory search-first rule) ---
+  app.get('/api/library', (_req: Request, res: Response) => {
+    try {
+      res.json(readLibraryFile());
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Не удалось прочитать библиотеку library.json',
+      });
+    }
+  });
+
+  app.post('/api/library/search', (req: Request, res: Response) => {
+    try {
+      const body = (req.body ?? {}) as {
+        query?: string;
+        kind?: AssetKind | 'all';
+        tag?: string;
+        era_style?: 'sci_fi' | 'medieval' | 'modern' | 'fantasy' | 'universal' | 'all';
+      };
+      const all = getMergedLibraryAssets();
+      const matches = searchLibraryAssets(all, body.query ?? '', {
+        kind: body.kind ?? 'all',
+        tag: body.tag,
+        era_style: body.era_style ?? 'all',
+      });
+      res.json({ ok: true, total: all.length, matches });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Ошибка поиска по библиотеке.',
+      });
+    }
+  });
+
+  app.post('/api/library/save', (req: Request, res: Response) => {
+    try {
+      const asset = req.body?.asset as LibraryAssetEntry | undefined;
+      const allowOverwrite = Boolean(req.body?.allowOverwrite);
+      if (!asset || typeof asset !== 'object' || !asset.id || !asset.name_ru) {
+        res.status(400).json({ ok: false, error: 'Некорректный объект ассета (нужны id и name_ru).' });
+        return;
+      }
+      if (Array.isArray(asset.modules)) {
+        for (const m of asset.modules) {
+          if (!Array.isArray(m.boxes) || m.boxes.length > MAX_BOXES_PER_MODULE) {
+            res.status(400).json({
+              ok: false,
+              error: `Модуль «${m.id}» превышает лимит ${MAX_BOXES_PER_MODULE} кубов.`,
+            });
+            return;
+          }
+        }
+      } else if (Array.isArray(asset.boxes) && asset.boxes.length > MAX_BOXES_PER_MODULE) {
+        res.status(400).json({
+          ok: false,
+          error: `Простая модель превышает лимит ${MAX_BOXES_PER_MODULE} кубов — разбейте на modules.`,
+        });
+        return;
+      }
+
+      const lib = readLibraryFile();
+      const all = getMergedLibraryAssets();
+      if (!allowOverwrite) {
+        const dup = isDuplicateAssetId(asset.id, all, asset.parent?.id ?? null);
+        if (dup.duplicate) {
+          res.status(409).json({ ok: false, error: dup.reason, conflictId: dup.conflictId });
+          return;
+        }
+      }
+
+      if (!asset.parent && !asset.createdReason) {
+        asset.createdReason = 'Создано вручную в библиотеке.';
+      }
+
+      const idx = lib.assets.findIndex((a) => a.id === asset.id);
+      if (idx >= 0) lib.assets[idx] = asset;
+      else lib.assets.push(asset);
+      lib.updatedAt = new Date().toISOString();
+      writeLibraryFile(lib);
+      res.json({ ok: true, asset, total: lib.assets.length });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Не удалось сохранить ассет в библиотеку.',
+      });
+    }
+  });
+
+  app.post('/api/library/generate', async (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as {
+      query?: string;
+      description?: string;
+      kind?: AssetKind;
+      tags?: string[];
+      parentId?: string;
+      forceNew?: boolean;
+      createdReason?: string;
+      dimensionsBlocks?: [number, number, number];
+    };
+    const query = String(body.query ?? body.description ?? '').trim();
+    if (!query) {
+      res.status(400).json({ ok: false, error: 'Укажите название или описание ассета.' });
+      return;
+    }
+
+    // Rule #2: ALWAYS SEARCH FIRST before creating a new asset with Gemini!
+    const all = getMergedLibraryAssets();
+    const tagMatches = searchLibraryAssets(all, `${query} ${(body.tags ?? []).join(' ')}`, {
+      kind: body.kind ?? 'all',
+    });
+
+    const strongHit = tagMatches.find((m) => m.score >= 0.72);
+    if (strongHit && !body.forceNew && !body.parentId) {
+      res.json({
+        ok: true,
+        action: strongHit.score >= 0.9 ? 'reused' : 'variant_suggested',
+        searchedCount: all.length,
+        match: strongHit,
+        candidates: tagMatches.slice(0, 5),
+        message:
+          strongHit.score >= 0.9
+            ? `Найден точный ассет «${strongHit.asset.name_ru}» (${strongHit.asset.id}) — переиспользуем вместо создания дубля.`
+            : `Найден похожий ассет «${strongHit.asset.name_ru}» (${strongHit.asset.id}, ${Math.round(strongHit.score * 100)}%). Рекомендуется сделать вариант (parent: ${strongHit.asset.id}).`,
+      });
+      return;
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || !apiKey.trim()) {
+      res.status(503).json({
+        ok: false,
+        searchedCount: all.length,
+        candidates: tagMatches.slice(0, 5),
+        error:
+          'Поиск по библиотеке выполнен (точных совпадений нет), но GEMINI_API_KEY не настроен — создание нового ассета через Gemini недоступно.',
+      });
+      return;
+    }
+
+    const reason =
+      body.createdReason?.trim() ||
+      (body.parentId
+        ? `Вариант ассета ${body.parentId}: ${query}`
+        : `В библиотеке (${all.length} ассетов) не найдено подходящего совпадения для «${query}».`);
+
+    try {
+      const ai = new GoogleGenAI({ apiKey });
+      const prompt = [
+        `Create a strictly cubic Minecraft-style asset JSON for: "${query}".`,
+        `Asset kind: ${body.kind ?? 'prop'}.`,
+        body.parentId ? `Base it as a variant of parent asset id "${body.parentId}".` : '',
+        body.tags?.length ? `Tags: ${body.tags.join(', ')}.` : '',
+        `Max ${MAX_BOXES_PER_MODULE} cubes per module. Strictly BoxGeometry axis-aligned cubes.`,
+        `Return JSON with id (no _1/_new/_copy suffixes), name_ru, name_en, synonyms, description, dimensionsBlocks, boxes (array of {x,y,z,w,h,d,color,emissive?}), and tags.`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        input: prompt,
+        system_instruction:
+          'You are a voxel asset modeler. Output strictly valid JSON describing a cubic Minecraft model (<= 64 boxes per module). No cylinders or spheres.',
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: GENERATED_PROP_SCHEMA,
+        },
+      } as Parameters<typeof ai.interactions.create>[0]);
+
+      const outputText = (interaction as { output_text?: string }).output_text ?? '';
+      const parsed = JSON.parse(outputText) as Record<string, unknown>;
+      const { prop, error } = sanitizePropEntry(parsed, { description: query, dimensionsBlocks: body.dimensionsBlocks });
+      if (!prop || error) {
+        res.status(502).json({ ok: false, error: error || 'Не удалось разобрать ответ Gemini.' });
+        return;
+      }
+
+      const dup = isDuplicateAssetId(prop.id, all, body.parentId ?? null);
+      if (dup.duplicate) {
+        res.status(409).json({
+          ok: false,
+          error: dup.reason,
+          conflictId: dup.conflictId,
+          candidates: tagMatches.slice(0, 5),
+        });
+        return;
+      }
+
+      const entry: LibraryAssetEntry = {
+        ...propToLibraryAsset(prop),
+        kind: body.kind ?? 'prop',
+        parent: body.parentId ? { id: body.parentId, changes: query } : null,
+        status: 'draft',
+        createdReason: reason,
+      };
+      res.json({
+        ok: true,
+        action: 'created',
+        searchedCount: all.length,
+        createdReason: reason,
+        asset: entry,
+      });
     } catch (err) {
       res.status(502).json({
         ok: false,

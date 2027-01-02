@@ -1,7 +1,13 @@
 import JSZip from 'jszip';
+import { ArrayBufferTarget, Muxer } from 'webm-muxer';
 import type { StoryPartFile } from '../story/storyTypes';
 import { formatPartFilename } from '../story/storyLoader';
 import { OFFLINE_FPS, QUALITY_PRESETS, type VideoQuality } from './offlineRecorder';
+import type {
+  RenderWorkerTimingsSummary,
+  WorkerEncodedChunkPacket,
+  WorkerOutboundMessage,
+} from './renderWorker';
 
 export type WorkerPartStatus = 'queued' | 'opening' | 'rendering' | 'done' | 'error';
 
@@ -18,6 +24,7 @@ export interface WorkerPartState {
   wallSec: number;
   sizeBytes: number;
   filename: string;
+  timings?: RenderWorkerTimingsSummary;
   error?: string;
 }
 
@@ -26,6 +33,7 @@ export interface ParallelRenderSnapshot {
   cancelled: boolean;
   mode: 'parallel' | 'sequential_fallback';
   popupBlocked: boolean;
+  fallbackReason?: string;
   quality: VideoQuality;
   concurrency: number;
   totalParts: number;
@@ -42,50 +50,49 @@ export interface ParallelRenderResult {
   cancelled: boolean;
   mode: 'parallel' | 'sequential_fallback';
   popupBlocked: boolean;
+  fallbackReason?: string;
   zipFilename: string;
   zipBlob: Blob | null;
   combinedFilename: string;
   combinedBlob: Blob | null;
   totalWallSec: number;
+  sumPartWallSec: number;
+  speedup: number;
+  bottleneck: string;
   completedParts: number[];
   failedParts: Array<{ part: number; error: string }>;
   error: string | null;
 }
 
-export type WorkerMessage =
-  | { type: 'ready'; partId: string; worker: number }
-  | {
-      type: 'progress';
-      partId: string;
-      worker: number;
-      frameIndex: number;
-      totalFrames: number;
-      percent: number;
-      encoder: string;
-      elapsedWallSec: number;
-    }
-  | {
-      type: 'done';
-      partId: string;
-      worker: number;
-      filename: string;
-      mimeType: string;
-      sizeBytes: number;
-      frameCount: number;
-      recordedDurationSec: number;
-      renderWallSec: number;
-      encoder: string;
-      opfsFilename?: string;
-      buffer?: ArrayBuffer;
-    }
-  | {
-      type: 'error';
-      partId: string;
-      worker: number;
-      error: string;
-    };
+export interface WorkerMessage {
+  type: 'ready' | 'progress' | 'done' | 'error';
+  partId: string;
+  worker: number;
+  frameIndex?: number;
+  totalFrames?: number;
+  percent?: number;
+  encoder?: string;
+  elapsedWallSec?: number;
+  filename?: string;
+  mimeType?: string;
+  sizeBytes?: number;
+  frameCount?: number;
+  recordedDurationSec?: number;
+  renderWallSec?: number;
+  opfsFilename?: string;
+  buffer?: ArrayBuffer;
+  error?: string;
+}
 
-/** Writes a WebM Blob into OPFS (when supported) to avoid huge BroadcastChannel copies. */
+export function canUseWorkerOffscreenRender(): { ok: boolean; reason?: string } {
+  if (typeof Worker === 'undefined') return { ok: false, reason: 'Web Workers недоступны в этом браузере.' };
+  if (typeof OffscreenCanvas === 'undefined') return { ok: false, reason: 'OffscreenCanvas недоступен в этом браузере.' };
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
+    return { ok: false, reason: 'WebCodecs VideoEncoder недоступен в этом браузере.' };
+  }
+  return { ok: true };
+}
+
 export async function saveBlobToOpfs(filename: string, blob: Blob): Promise<string | null> {
   try {
     if (typeof navigator === 'undefined' || !navigator.storage?.getDirectory) return null;
@@ -105,8 +112,7 @@ export async function readBlobFromOpfs(filename: string): Promise<Blob | null> {
     if (typeof navigator === 'undefined' || !navigator.storage?.getDirectory) return null;
     const root = await navigator.storage.getDirectory();
     const fileHandle = await root.getFileHandle(filename);
-    const file = await fileHandle.getFile();
-    return file;
+    return await fileHandle.getFile();
   } catch {
     return null;
   }
@@ -118,67 +124,182 @@ export async function deleteFileFromOpfs(filename: string): Promise<void> {
     const root = await navigator.storage.getDirectory();
     await root.removeEntry(filename);
   } catch {
-    // ignore cleanup error
+    // ignore
   }
 }
 
+interface CompletedPartEntry {
+  part: number;
+  partId: string;
+  title: string;
+  filename: string;
+  blob: Blob;
+  frameCount: number;
+  durationSec: number;
+  renderWallSec: number;
+  encoder: string;
+  muxerCodec: 'V_VP9' | 'V_VP8';
+  rawChunks?: WorkerEncodedChunkPacket[];
+  timings?: RenderWorkerTimingsSummary;
+}
+
 /**
- * Simple ordered WebM concatenation helper:
- * Note: For true single-container monotonic timestamps, re-muxing in main thread or using
- * media segments works best. Here we try WebM byte concat with clear fallback to ZIP order.
- * If browser supports MediaSource / WebCodecs decoder, callers get a valid combined WebM when
- * produced by sequential dual-muxing; in parallel window mode we also package a combined file
- * created by appending binary blobs cleanly ONLY when single part, or provide ordered parts +
- * concat playlist inside ZIP AND a combined `.webm` assembled via `<video>`/`MediaRecorder`?
- * Actually, to guarantee valid seekable WebM playback without corrupting EBML headers,
- * we re-pack via VideoDecoder + webm-muxer when WebCodecs VideoDecoder is available, or
- * fall back cleanly to keeping ordered WebM files inside parts/.
+ * Remuxes ordered raw VP8/VP9 WebCodecs packets from multiple workers into ONE single
+ * valid seekable WebM with monotonic timestamps and ZERO re-encoding.
  */
+function remuxCombinedWebmFromChunks(
+  entries: CompletedPartEntry[],
+  width: number,
+  height: number,
+  fps: number
+): Blob | null {
+  if (entries.length === 0) return null;
+  if (entries.length === 1) return entries[0].blob;
+
+  const firstCodec = entries[0].muxerCodec;
+  const allHaveChunks = entries.every((e) => Array.isArray(e.rawChunks) && e.rawChunks.length > 0 && e.muxerCodec === firstCodec);
+  if (!allHaveChunks) return null;
+
+  try {
+    const target = new ArrayBufferTarget();
+    const muxer = new Muxer({
+      target,
+      video: {
+        codec: firstCodec,
+        width,
+        height,
+        frameRate: fps,
+      },
+    });
+
+    const frameDurUs = Math.round(1_000_000 / fps);
+    let tsOffsetUs = 0;
+
+    for (const entry of entries) {
+      const chunks = entry.rawChunks!;
+      for (let i = 0; i < chunks.length; i++) {
+        const ch = chunks[i];
+        const shiftedTs = tsOffsetUs + ch.timestamp;
+        const meta: EncodedVideoChunkMetadata | undefined =
+          ch.description && ch.codec
+            ? {
+                decoderConfig: {
+                  codec: ch.codec,
+                  codedWidth: width,
+                  codedHeight: height,
+                  description: ch.description,
+                },
+              }
+            : undefined;
+        muxer.addVideoChunkRaw(new Uint8Array(ch.data), ch.type, shiftedTs, meta);
+      }
+      tsOffsetUs += entry.frameCount * frameDurUs;
+    }
+
+    muxer.finalize();
+    return new Blob([target.buffer], { type: 'video/webm' });
+  } catch {
+    return null;
+  }
+}
+
+function summarizeBottleneck(entries: CompletedPartEntry[]): {
+  bottleneck: string;
+  avgEvalMs: number;
+  avgWebglMs: number;
+  avgCompositeMs: number;
+  avgEncodeMs: number;
+} {
+  let evalSum = 0;
+  let webglSum = 0;
+  let compSum = 0;
+  let encSum = 0;
+  let weight = 0;
+
+  for (const e of entries) {
+    if (!e.timings || e.timings.totalFrames <= 0) continue;
+    const f = e.timings.totalFrames;
+    evalSum += e.timings.evalMsAvg * f;
+    webglSum += e.timings.webglRenderMsAvg * f;
+    compSum += e.timings.compositeMsAvg * f;
+    encSum += e.timings.encodeMsAvg * f;
+    weight += f;
+  }
+
+  if (weight === 0) {
+    return {
+      bottleneck: 'не определено (нет замеров)',
+      avgEvalMs: 0,
+      avgWebglMs: 0,
+      avgCompositeMs: 0,
+      avgEncodeMs: 0,
+    };
+  }
+
+  const avgEvalMs = Number((evalSum / weight).toFixed(2));
+  const avgWebglMs = Number((webglSum / weight).toFixed(2));
+  const avgCompositeMs = Number((compSum / weight).toFixed(2));
+  const avgEncodeMs = Number((encSum / weight).toFixed(2));
+
+  const stages: Array<[string, number]> = [
+    ['GPU / WebGL рендер', avgWebglMs],
+    ['CPU оценка сцены и анимаций', avgEvalMs],
+    ['Кодирование WebCodecs (encode)', avgEncodeMs],
+    ['Композитинг 2D + субтитры (drawImage)', avgCompositeMs],
+  ];
+  stages.sort((a, b) => b[1] - a[1]);
+
+  return {
+    bottleneck: `${stages[0][0]} (${stages[0][1].toFixed(2)} мс/кадр)`,
+    avgEvalMs,
+    avgWebglMs,
+    avgCompositeMs,
+    avgEncodeMs,
+  };
+}
+
 export async function buildCombinedZipFromPartBlobs(
-  entries: Array<{
-    part: number;
-    partId: string;
-    title: string;
-    filename: string;
-    blob: Blob;
-    frameCount: number;
-    durationSec: number;
-    renderWallSec: number;
-    encoder: string;
-  }>,
+  entries: CompletedPartEntry[],
   archiveBaseName: string,
   quality: VideoQuality,
   mode: 'parallel' | 'sequential_fallback',
   totalWallSec: number
-): Promise<{ zipFilename: string; zipBlob: Blob; combinedFilename: string; combinedBlob: Blob | null }> {
+): Promise<{
+  zipFilename: string;
+  zipBlob: Blob;
+  combinedFilename: string;
+  combinedBlob: Blob | null;
+  sumPartWallSec: number;
+  speedup: number;
+  bottleneck: string;
+}> {
   const sorted = [...entries].sort((a, b) => a.part - b.part);
+  const preset = QUALITY_PRESETS[quality];
   const zip = new JSZip();
   let totalFrames = 0;
   let totalDuration = 0;
+  let sumPartWallSec = 0;
 
   for (const e of sorted) {
     zip.file(`parts/${e.filename}`, e.blob);
     totalFrames += e.frameCount;
     totalDuration += e.durationSec;
+    sumPartWallSec += e.renderWallSec;
   }
 
-  let combinedBlob: Blob | null = null;
-  let combinedFilename = '';
-  if (sorted.length === 1) {
-    combinedBlob = sorted[0].blob;
-    combinedFilename = `${archiveBaseName}_full_${totalDuration.toFixed(2)}s_${totalFrames}f.webm`;
+  const combinedFilename = `${archiveBaseName}_full_${totalDuration.toFixed(2)}s_${totalFrames}f.webm`;
+  const combinedBlob = remuxCombinedWebmFromChunks(sorted, preset.width, preset.height, OFFLINE_FPS);
+  if (combinedBlob) {
     zip.file(combinedFilename, combinedBlob);
   } else if (sorted.length > 1) {
-    // Provide an ordered concatenation manifest (ffmpeg-ready) and attempt safe Blob join fallback?
-    // Never write a corrupt multi-EBML header .webm pretending to be seekable; instead expose a
-    // ffmpeg concat list + note in report.json when re-muxing isn't run in-browser.
     const concatList = sorted.map((e) => `file 'parts/${e.filename}'`).join('\n') + '\n';
     zip.file('concat.txt', concatList);
     zip.file('merge_ffmpeg.sh', '#!/bin/sh\nffmpeg -f concat -safe 0 -i concat.txt -c copy combined.webm\n');
-    combinedFilename = `${archiveBaseName}_full_${totalDuration.toFixed(2)}s_${totalFrames}f.webm`;
   }
 
-  const preset = QUALITY_PRESETS[quality];
+  const speedup = totalWallSec > 0 ? Number((sumPartWallSec / totalWallSec).toFixed(2)) : 1;
+  const bn = summarizeBottleneck(sorted);
+
   zip.file(
     'report.json',
     JSON.stringify(
@@ -186,17 +307,25 @@ export async function buildCombinedZipFromPartBlobs(
         generatedAt: new Date().toISOString(),
         archive: archiveBaseName,
         mode,
+        renderer: mode === 'parallel' ? 'WebWorker + OffscreenCanvas + WebCodecs' : 'MainThread sequential fallback',
         quality,
         resolution: `${preset.width}x${preset.height}`,
         fps: OFFLINE_FPS,
         totalWallSec: Number(totalWallSec.toFixed(2)),
+        sumPartWallSec: Number(sumPartWallSec.toFixed(2)),
+        speedup,
+        bottleneck: bn.bottleneck,
+        avgFrameTimingsMs: {
+          evalCpu: bn.avgEvalMs,
+          webglGpu: bn.avgWebglMs,
+          composite2d: bn.avgCompositeMs,
+          webcodecsEncode: bn.avgEncodeMs,
+        },
         totalParts: sorted.length,
         totalFrames,
         totalDurationSec: Number(totalDuration.toFixed(2)),
-        combinedNote:
-          sorted.length > 1
-            ? 'Части сохранены в parts/ в точном порядке. Для склейки без перекодирования приложены concat.txt и merge_ffmpeg.sh.'
-            : 'Единый файл сохранён напрямую.',
+        combinedIncluded: Boolean(combinedBlob),
+        combinedFilename: combinedBlob ? combinedFilename : null,
         parts: sorted.map((e) => ({
           part: e.part,
           id: e.partId,
@@ -207,6 +336,7 @@ export async function buildCombinedZipFromPartBlobs(
           sizeBytes: e.blob.size,
           renderWallSec: Number(e.renderWallSec.toFixed(2)),
           encoder: e.encoder,
+          timings: e.timings,
         })),
       },
       null,
@@ -216,7 +346,7 @@ export async function buildCombinedZipFromPartBlobs(
 
   const zipBlob = await zip.generateAsync({ type: 'blob' });
   const zipFilename = `${archiveBaseName}_${quality}_${sorted.length}parts_${totalWallSec.toFixed(1)}s.zip`;
-  return { zipFilename, zipBlob, combinedFilename, combinedBlob };
+  return { zipFilename, zipBlob, combinedFilename, combinedBlob, sumPartWallSec, speedup, bottleneck: bn.bottleneck };
 }
 
 export interface ParallelQueueControllerOptions {
@@ -226,7 +356,7 @@ export interface ParallelQueueControllerOptions {
   archiveBaseName: string;
   onSnapshot: (snap: ParallelRenderSnapshot) => void;
   shouldCancel: () => boolean;
-  /** Sequential in-tab fallback invoked when popups are blocked by browser */
+  /** Sequential in-tab fallback invoked when Web Workers / OffscreenCanvas / WebCodecs are unavailable */
   runSequentialFallback: (
     parts: StoryPartFile[],
     quality: VideoQuality,
@@ -244,8 +374,9 @@ export interface ParallelQueueControllerOptions {
 }
 
 /**
- * Coordinates N separate popup renderer windows communicating via BroadcastChannel + OPFS.
- * Automatically falls back to sequential in-tab rendering if browser blocks popups.
+ * Coordinates N background Web Workers (OffscreenCanvas + WebCodecs VideoEncoder)
+ * INSIDE the current tab — strictly ZERO window.open() popups.
+ * Automatically falls back to sequential main-thread rendering if workers/OffscreenCanvas are unavailable.
  */
 export async function runParallelRenderQueue(
   opts: ParallelQueueControllerOptions
@@ -265,15 +396,17 @@ export async function runParallelRenderQueue(
       combinedFilename: '',
       combinedBlob: null,
       totalWallSec: 0,
+      sumPartWallSec: 0,
+      speedup: 1,
+      bottleneck: '',
       completedParts: [],
       failedParts: [],
       error: 'Нет частей для параллельной записи.',
     };
   }
 
+  const preset = QUALITY_PRESETS[quality] ?? QUALITY_PRESETS['720p'];
   const wallStart = performance.now();
-  const channelId = `msp_render_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
-  const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(channelId) : null;
 
   const states: WorkerPartState[] = sortedParts.map((p) => {
     const partId = formatPartFilename(p.part).replace(/\.json$/, '');
@@ -293,22 +426,11 @@ export async function runParallelRenderQueue(
     };
   });
 
-  const collected = new Map<
-    string,
-    {
-      part: number;
-      partId: string;
-      title: string;
-      filename: string;
-      blob: Blob;
-      frameCount: number;
-      durationSec: number;
-      renderWallSec: number;
-      encoder: string;
-    }
-  >();
-
-  const emitSnapshot = (running: boolean, mode: 'parallel' | 'sequential_fallback', popupBlocked: boolean) => {
+  const emitSnapshot = (
+    running: boolean,
+    mode: 'parallel' | 'sequential_fallback',
+    fallbackReason?: string
+  ) => {
     const doneParts = states.filter((s) => s.status === 'done').length;
     const errorParts = states.filter((s) => s.status === 'error').length;
     const sumPct = states.reduce((acc, s) => acc + (s.status === 'done' ? 100 : s.percent), 0);
@@ -321,7 +443,8 @@ export async function runParallelRenderQueue(
       running,
       cancelled: shouldCancel(),
       mode,
-      popupBlocked,
+      popupBlocked: false,
+      fallbackReason,
       quality,
       concurrency,
       totalParts: states.length,
@@ -334,105 +457,110 @@ export async function runParallelRenderQueue(
     });
   };
 
-  if (!channel || typeof window === 'undefined' || typeof window.open !== 'function') {
-    emitSnapshot(true, 'sequential_fallback', true);
+  const cap = canUseWorkerOffscreenRender();
+  if (!cap.ok) {
+    emitSnapshot(true, 'sequential_fallback', cap.reason);
     const seq = await runSequentialFallback(sortedParts, quality, archiveBaseName);
-    channel?.close();
     const totalWallSec = (performance.now() - wallStart) / 1000;
-    emitSnapshot(false, 'sequential_fallback', true);
+    emitSnapshot(false, 'sequential_fallback', cap.reason);
     return {
       ok: Boolean(seq?.ok),
       cancelled: Boolean(seq?.cancelled),
       mode: 'sequential_fallback',
-      popupBlocked: true,
+      popupBlocked: false,
+      fallbackReason: cap.reason,
       zipFilename: seq?.zipFilename ?? '',
       zipBlob: seq?.zipBlob ?? null,
       combinedFilename: seq?.combinedFilename ?? '',
       combinedBlob: seq?.combinedBlob ?? null,
       totalWallSec,
+      sumPartWallSec: totalWallSec,
+      speedup: 1,
+      bottleneck: 'sequential fallback',
       completedParts: seq?.ok ? sortedParts.map((p) => p.part) : [],
       failedParts: [],
       error: seq?.error ?? null,
     };
   }
 
-  let popupBlocked = false;
-  const openWindows = new Map<number, Window>();
-  const activeTimers = new Map<string, number>();
+  const collected = new Map<string, CompletedPartEntry>();
+  const activeWorkers = new Map<number, Worker>();
 
-  const cleanupWindows = () => {
-    for (const win of openWindows.values()) {
-      try {
-        if (!win.closed) win.close();
-      } catch {
-        // ignore
-      }
-    }
-    openWindows.clear();
-    for (const timer of activeTimers.values()) {
-      window.clearInterval(timer);
-    }
-    activeTimers.clear();
-  };
-
-  const runSingleWorkerWindow = (partIdx: number, workerSlot: number): Promise<'done' | 'blocked' | 'error' | 'cancelled'> => {
-    return new Promise((resolve) => {
-      const st = states[partIdx];
-      st.workerSlot = workerSlot;
-      st.status = 'opening';
-      emitSnapshot(true, 'parallel', false);
-
-      const url = new URL(window.location.href);
-      url.search = '';
-      url.searchParams.set('render', st.partId);
-      url.searchParams.set('auto', '1');
-      url.searchParams.set('quality', quality);
-      url.searchParams.set('worker', String(workerSlot));
-      url.searchParams.set('channel', channelId);
-
-      const win = window.open(
-        url.toString(),
-        `msp_render_w${workerSlot}_${st.partId}`,
-        'width=680,height=440,menubar=no,toolbar=no,location=no,status=no'
-      );
-
-      if (!win) {
-        st.status = 'error';
-        st.error = 'Всплывающее окно заблокировано браузером.';
-        popupBlocked = true;
-        emitSnapshot(true, 'parallel', true);
-        resolve('blocked');
-        return;
-      }
-
-      openWindows.set(workerSlot, win);
-      let settled = false;
-
-      const finish = (outcome: 'done' | 'error' | 'cancelled') => {
-        if (settled) return;
-        settled = true;
-        const pollId = activeTimers.get(st.partId);
-        if (pollId !== undefined) {
-          window.clearInterval(pollId);
-          activeTimers.delete(st.partId);
-        }
-        channel.removeEventListener('message', onMsg);
-        openWindows.delete(workerSlot);
+  const cancelPoll = setInterval(() => {
+    if (shouldCancel()) {
+      for (const w of activeWorkers.values()) {
         try {
-          if (!win.closed) win.close();
+          w.postMessage({ type: 'cancel' });
         } catch {
           // ignore
         }
-        resolve(outcome);
+      }
+    }
+  }, 200);
+
+  const runSinglePartInWorker = (
+    partIdx: number,
+    workerSlot: number,
+    reuseWorker?: Worker
+  ): Promise<{ outcome: 'done' | 'error' | 'cancelled'; worker: Worker | null; fatalWorkerInit?: boolean }> => {
+    return new Promise((resolve) => {
+      const partObj = sortedParts[partIdx];
+      const st = states[partIdx];
+      st.workerSlot = workerSlot;
+      st.status = 'opening';
+      emitSnapshot(true, 'parallel');
+
+      let worker: Worker;
+      try {
+        worker =
+          reuseWorker ??
+          new Worker(new URL('./renderWorker.ts', import.meta.url), {
+            type: 'module',
+            name: `msp_render_worker_${workerSlot}`,
+          });
+      } catch (err) {
+        st.status = 'error';
+        st.error = err instanceof Error ? err.message : 'Не удалось создать Web Worker.';
+        emitSnapshot(true, 'parallel');
+        resolve({ outcome: 'error', worker: null, fatalWorkerInit: true });
+        return;
+      }
+
+      activeWorkers.set(workerSlot, worker);
+      let settled = false;
+
+      const finish = (outcome: 'done' | 'error' | 'cancelled', fatalWorkerInit = false) => {
+        if (settled) return;
+        settled = true;
+        worker.removeEventListener('message', onMsg);
+        worker.removeEventListener('error', onErr);
+        if (outcome === 'error' || outcome === 'cancelled') {
+          try {
+            worker.terminate();
+          } catch {
+            // ignore
+          }
+          activeWorkers.delete(workerSlot);
+          resolve({ outcome, worker: null, fatalWorkerInit });
+        } else {
+          resolve({ outcome, worker });
+        }
       };
 
-      const onMsg = async (ev: MessageEvent<WorkerMessage>) => {
+      const onErr = (ev: ErrorEvent) => {
+        st.status = 'error';
+        st.error = ev.message || 'Критическая ошибка воркера.';
+        emitSnapshot(true, 'parallel');
+        finish('error', st.frameIndex === 0);
+      };
+
+      const onMsg = async (ev: MessageEvent<WorkerOutboundMessage>) => {
         const msg = ev.data;
         if (!msg || msg.partId !== st.partId) return;
 
         if (msg.type === 'ready') {
           st.status = 'rendering';
-          emitSnapshot(true, 'parallel', false);
+          emitSnapshot(true, 'parallel');
         } else if (msg.type === 'progress') {
           st.status = 'rendering';
           st.frameIndex = msg.frameIndex;
@@ -440,7 +568,7 @@ export async function runParallelRenderQueue(
           st.percent = msg.percent;
           st.encoder = msg.encoder;
           st.wallSec = msg.elapsedWallSec;
-          emitSnapshot(true, 'parallel', false);
+          emitSnapshot(true, 'parallel');
         } else if (msg.type === 'done') {
           let blob: Blob | null = null;
           if (msg.opfsFilename) {
@@ -459,6 +587,7 @@ export async function runParallelRenderQueue(
             st.filename = msg.filename;
             st.wallSec = msg.renderWallSec;
             st.encoder = msg.encoder;
+            st.timings = msg.timings;
             collected.set(st.partId, {
               part: st.part,
               partId: st.partId,
@@ -469,86 +598,118 @@ export async function runParallelRenderQueue(
               durationSec: msg.recordedDurationSec,
               renderWallSec: msg.renderWallSec,
               encoder: msg.encoder,
+              muxerCodec: msg.muxerCodec,
+              rawChunks: msg.rawChunks,
+              timings: msg.timings,
             });
-            emitSnapshot(true, 'parallel', false);
+            emitSnapshot(true, 'parallel');
             finish('done');
           } else {
             st.status = 'error';
-            st.error = 'Пустой файл от окна-рендерера.';
-            emitSnapshot(true, 'parallel', false);
+            st.error = 'Пустой файл от Web Worker.';
+            emitSnapshot(true, 'parallel');
             finish('error');
           }
         } else if (msg.type === 'error') {
-          st.status = 'error';
-          st.error = msg.error;
-          emitSnapshot(true, 'parallel', false);
-          finish('error');
+          if (msg.error === 'CANCELLED' || shouldCancel()) {
+            st.status = 'error';
+            st.error = 'Отменено пользователем.';
+            finish('cancelled');
+          } else {
+            st.status = 'error';
+            st.error = msg.error;
+            emitSnapshot(true, 'parallel');
+            finish('error');
+          }
         }
       };
 
-      channel.addEventListener('message', onMsg);
+      worker.addEventListener('message', onMsg);
+      worker.addEventListener('error', onErr);
 
-      const pollId = window.setInterval(() => {
-        if (shouldCancel()) {
-          finish('cancelled');
-          return;
-        }
-        if (win.closed && !settled) {
-          st.status = 'error';
-          st.error = 'Окно рендера закрыто до завершения.';
-          emitSnapshot(true, 'parallel', false);
-          finish('error');
-        }
-      }, 450);
-      activeTimers.set(st.partId, pollId);
+      worker.postMessage({
+        type: 'render_part',
+        partId: st.partId,
+        title: st.title,
+        partJson: JSON.stringify(partObj),
+        quality,
+        width: preset.width,
+        height: preset.height,
+        fps: OFFLINE_FPS,
+        bitrate: preset.bitrate,
+        workerSlot,
+        useOpfs: false, // zero-copy ArrayBuffer transfer avoids extra disk IO for fast bundling
+        includeRawChunks: sortedParts.length > 1,
+      });
     });
   };
 
   let nextIdx = 0;
+  let fatalInitReason: string | null = null;
   const slotCount = Math.min(concurrency, sortedParts.length);
-  let abortForPopup = false;
 
   const workerLoop = async (slot: number) => {
-    while (nextIdx < sortedParts.length && !shouldCancel() && !abortForPopup) {
+    let reusable: Worker | undefined;
+    while (nextIdx < sortedParts.length && !shouldCancel() && !fatalInitReason) {
       const idx = nextIdx++;
-      let outcome = await runSingleWorkerWindow(idx, slot);
-      if (outcome === 'blocked') {
-        abortForPopup = true;
+      let res = await runSinglePartInWorker(idx, slot, reusable);
+      reusable = res.worker ?? undefined;
+
+      if (res.fatalWorkerInit && collected.size === 0) {
+        fatalInitReason = states[idx].error || 'Ошибка инициализации Web Worker / OffscreenCanvas.';
         break;
       }
-      // Automatic single retry for transient worker failures
-      if (outcome === 'error' && !shouldCancel() && !abortForPopup) {
+
+      // Single automatic retry on transient error
+      if (res.outcome === 'error' && !shouldCancel() && !fatalInitReason) {
         states[idx].error = undefined;
         states[idx].percent = 0;
         states[idx].frameIndex = 0;
-        outcome = await runSingleWorkerWindow(idx, slot);
-        if (outcome === 'blocked') {
-          abortForPopup = true;
-          break;
-        }
+        res = await runSinglePartInWorker(idx, slot, undefined);
+        reusable = res.worker ?? undefined;
       }
+    }
+    if (reusable) {
+      try {
+        reusable.terminate();
+      } catch {
+        // ignore
+      }
+      activeWorkers.delete(slot);
     }
   };
 
   await Promise.all(Array.from({ length: slotCount }, (_, i) => workerLoop(i + 1)));
-  cleanupWindows();
-  channel.close();
+  clearInterval(cancelPoll);
+  for (const w of activeWorkers.values()) {
+    try {
+      w.terminate();
+    } catch {
+      // ignore
+    }
+  }
+  activeWorkers.clear();
 
-  if (abortForPopup || popupBlocked) {
-    emitSnapshot(true, 'sequential_fallback', true);
+  // If workers couldn't initialize at all, fall back automatically to sequential main-thread render
+  if (fatalInitReason && collected.size === 0 && !shouldCancel()) {
+    emitSnapshot(true, 'sequential_fallback', fatalInitReason);
     const seq = await runSequentialFallback(sortedParts, quality, archiveBaseName);
     const totalWallSec = (performance.now() - wallStart) / 1000;
-    emitSnapshot(false, 'sequential_fallback', true);
+    emitSnapshot(false, 'sequential_fallback', fatalInitReason);
     return {
       ok: Boolean(seq?.ok),
       cancelled: Boolean(seq?.cancelled),
       mode: 'sequential_fallback',
-      popupBlocked: true,
+      popupBlocked: false,
+      fallbackReason: fatalInitReason,
       zipFilename: seq?.zipFilename ?? '',
       zipBlob: seq?.zipBlob ?? null,
       combinedFilename: seq?.combinedFilename ?? '',
       combinedBlob: seq?.combinedBlob ?? null,
       totalWallSec,
+      sumPartWallSec: totalWallSec,
+      speedup: 1,
+      bottleneck: 'sequential fallback',
       completedParts: seq?.ok ? sortedParts.map((p) => p.part) : [],
       failedParts: [],
       error: seq?.error ?? null,
@@ -562,7 +723,7 @@ export async function runParallelRenderQueue(
     .map((s) => ({ part: s.part, error: s.error || 'Неизвестная ошибка' }));
 
   if (entries.length === 0) {
-    emitSnapshot(false, 'parallel', false);
+    emitSnapshot(false, 'parallel');
     return {
       ok: false,
       cancelled: shouldCancel(),
@@ -573,14 +734,17 @@ export async function runParallelRenderQueue(
       combinedFilename: '',
       combinedBlob: null,
       totalWallSec,
+      sumPartWallSec: 0,
+      speedup: 1,
+      bottleneck: '',
       completedParts: [],
       failedParts,
-      error: shouldCancel() ? 'Параллельная запись отменена.' : 'Ни одно окно не завершило запись.',
+      error: shouldCancel() ? 'Параллельная запись отменена.' : 'Ни один воркер не завершил запись.',
     };
   }
 
   const bundled = await buildCombinedZipFromPartBlobs(entries, archiveBaseName, quality, 'parallel', totalWallSec);
-  emitSnapshot(false, 'parallel', false);
+  emitSnapshot(false, 'parallel');
   return {
     ok: true,
     cancelled: false,
@@ -591,6 +755,9 @@ export async function runParallelRenderQueue(
     combinedFilename: bundled.combinedFilename,
     combinedBlob: bundled.combinedBlob,
     totalWallSec,
+    sumPartWallSec: bundled.sumPartWallSec,
+    speedup: bundled.speedup,
+    bottleneck: bundled.bottleneck,
     completedParts: entries.map((e) => e.part),
     failedParts,
     error: null,

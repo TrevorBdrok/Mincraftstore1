@@ -30,13 +30,15 @@ import {
   type CatalogPropEntry,
 } from '../catalog/types';
 
+import { LibraryView } from './LibraryView';
+
 interface CatalogPanelProps {
   onAuditSceneProps?: () => ScenePropAuditReport | null;
   onSnapSceneProps?: () => number;
   onNotice?: (msg: string) => void;
 }
 
-type CatalogSubMode = 'browse' | 'create';
+type CatalogSubMode = 'library' | 'browse' | 'create';
 
 const MATCH_BADGE: Record<string, { label: string; cls: string }> = {
   exact: { label: 'точное', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
@@ -539,27 +541,38 @@ export function CatalogPanel({ onAuditSceneProps, onSnapSceneProps, onNotice }: 
         <div className="flex items-center gap-1 bg-[#0e1014] p-0.5 rounded-sm">
           <button
             type="button"
+            onClick={() => setSubMode('library')}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs cursor-pointer ${
+              subMode === 'library'
+                ? 'bg-sky-500/20 text-sky-200 font-medium'
+                : 'text-[#9ca3af] hover:text-[#e5e7eb]'
+            }`}
+          >
+            <span>Библиотека</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setSubMode('browse')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs cursor-pointer ${
               subMode === 'browse'
                 ? 'bg-[#252b38] text-[#f3f4f6] font-medium'
                 : 'text-[#9ca3af] hover:text-[#e5e7eb]'
             }`}
           >
             <Box className="w-3.5 h-3.5" />
-            <span>Каталог ({propsList.length})</span>
+            <span>Предметы ({propsList.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setSubMode('create')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs cursor-pointer ${
               subMode === 'create'
                 ? 'bg-amber-500/20 text-amber-200 font-medium'
                 : 'text-[#9ca3af] hover:text-[#e5e7eb]'
             }`}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Создать модель</span>
+            <span>Создать</span>
           </button>
         </div>
 
@@ -573,6 +586,10 @@ export function CatalogPanel({ onAuditSceneProps, onSnapSceneProps, onNotice }: 
           <span>Сцена</span>
         </button>
       </div>
+
+      {subMode === 'library' && (
+        <LibraryView propsList={propsList} onNotice={onNotice} />
+      )}
 
       {subMode === 'browse' && (
         <div className="flex-1 flex flex-col min-h-0 overflow-y-auto p-3 space-y-3">

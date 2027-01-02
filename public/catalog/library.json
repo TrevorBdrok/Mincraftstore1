@@ -1,0 +1,754 @@
+{
+  "version": 1,
+  "updatedAt": "2027-01-01T00:00:00.000Z",
+  "maxBoxesPerModule": 64,
+  "assets": [
+    {
+      "id": "shuttle_space",
+      "name_ru": "Космический шаттл",
+      "name_en": "Space Shuttle",
+      "kind": "vehicle",
+      "synonyms": ["корабль", "шаттл", "капсула", "звездолет", "ship", "shuttle", "spaceship"],
+      "description": "Модульный кубический шаттл для межстанционных перелётов с обзорным окном, двумя креслами и двигателями.",
+      "tags": {
+        "standard": {
+          "type": "transport",
+          "era_style": "sci_fi",
+          "size": "large",
+          "mood": ["calm", "tension", "mystery"],
+          "placement": "both",
+          "holdable": false,
+          "emissive": true
+        },
+        "free": ["space", "cabin", "modular", "dual_seat", "treadmill_ready"]
+      },
+      "parent": null,
+      "params": {
+        "seats": 2,
+        "windowCount": 3,
+        "primaryColor": "#64748b",
+        "accentColor": "#38bdf8",
+        "engineGlow": "#60efff"
+      },
+      "dimensionsBlocks": [4.2, 2.4, 5.2],
+      "modules": [
+        {
+          "id": "hull_base",
+          "role": "hull",
+          "position": [0, 0, 0],
+          "boxes": [
+            { "x": 0, "y": 0.12, "z": 0, "w": 3.4, "h": 0.24, "d": 4.2, "color": "#475569" },
+            { "x": 0, "y": 0.24, "z": 2.35, "w": 2.6, "h": 0.24, "d": 0.5, "color": "#64748b" },
+            { "x": 0, "y": 0.35, "z": -2.25, "w": 3.0, "h": 0.45, "d": 0.55, "color": "#334155" }
+          ]
+        },
+        {
+          "id": "cabin_walls",
+          "role": "cabin",
+          "position": [0, 0, 0],
+          "boxes": [
+            { "x": -1.62, "y": 0.9, "z": 0, "w": 0.22, "h": 1.35, "d": 4.0, "color": "#64748b" },
+            { "x": 1.62, "y": 0.9, "z": 0, "w": 0.22, "h": 1.35, "d": 4.0, "color": "#64748b" },
+            { "x": 0, "y": 0.85, "z": 1.95, "w": 3.4, "h": 0.85, "d": 0.22, "color": "#334155" }
+          ]
+        },
+        {
+          "id": "window_strip",
+          "role": "window",
+          "position": [0, 1.55, 1.95],
+          "boxes": [
+            { "x": -0.95, "y": 0, "z": 0, "w": 0.9, "h": 0.65, "d": 0.1, "color": "#7dd3fc", "emissive": true },
+            { "x": 0, "y": 0, "z": 0, "w": 0.9, "h": 0.65, "d": 0.1, "color": "#7dd3fc", "emissive": true },
+            { "x": 0.95, "y": 0, "z": 0, "w": 0.9, "h": 0.65, "d": 0.1, "color": "#7dd3fc", "emissive": true }
+          ]
+        },
+        {
+          "id": "roof_panel",
+          "role": "roof",
+          "position": [0, 2.08, -0.1],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 3.55, "h": 0.22, "d": 4.2, "color": "#94a3b8" },
+            { "x": 0, "y": 0.2, "z": -1.4, "w": 0.26, "h": 0.4, "d": 1.2, "color": "#38bdf8" }
+          ]
+        },
+        {
+          "id": "engine_left",
+          "role": "engine",
+          "position": [-2.05, 0.75, -1.65],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 0.65, "h": 0.65, "d": 1.6, "color": "#334155" },
+            { "x": 0, "y": 0, "z": -0.84, "w": 0.46, "h": 0.46, "d": 0.14, "color": "#38bdf8", "emissive": true }
+          ]
+        },
+        {
+          "id": "engine_right",
+          "role": "engine",
+          "position": [2.05, 0.75, -1.65],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 0.65, "h": 0.65, "d": 1.6, "color": "#334155" },
+            { "x": 0, "y": 0, "z": -0.84, "w": 0.46, "h": 0.46, "d": 0.14, "color": "#38bdf8", "emissive": true }
+          ]
+        },
+        {
+          "id": "door_hatch",
+          "role": "door",
+          "position": [0, 1.0, -2.02],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 1.15, "h": 1.55, "d": 0.18, "color": "#1e293b" },
+            { "x": 0.38, "y": 0, "z": -0.1, "w": 0.12, "h": 0.24, "d": 0.08, "color": "#f59e0b", "emissive": true }
+          ]
+        }
+      ],
+      "status": "verified",
+      "usageHistory": [
+        { "part": "dual_theme_space", "scene": "transit_silence", "with": ["mark", "oldman"] }
+      ]
+    },
+    {
+      "id": "shuttle_space_cargo",
+      "name_ru": "Грузовой шаттл (вариант)",
+      "name_en": "Cargo Space Shuttle",
+      "kind": "vehicle",
+      "synonyms": ["грузовой корабль", "баржа", "cargo ship"],
+      "description": "Вариант базового шаттла с усиленной янтарной раскраской и грузовым контейнером вместо части окон.",
+      "tags": {
+        "standard": {
+          "type": "transport",
+          "era_style": "sci_fi",
+          "size": "large",
+          "mood": ["industrial", "calm"],
+          "placement": "both",
+          "holdable": false,
+          "emissive": true
+        },
+        "free": ["cargo", "modular", "variant"]
+      },
+      "parent": { "id": "shuttle_space", "changes": "янтарный корпус, уменьшено число окон до 1, добавлен контейнер на крыше" },
+      "params": {
+        "seats": 2,
+        "windowCount": 1,
+        "primaryColor": "#78716c",
+        "accentColor": "#d97706"
+      },
+      "dimensionsBlocks": [4.2, 2.9, 5.2],
+      "modules": [
+        {
+          "id": "hull_base",
+          "role": "hull",
+          "position": [0, 0, 0],
+          "boxes": [
+            { "x": 0, "y": 0.12, "z": 0, "w": 3.4, "h": 0.24, "d": 4.2, "color": "#57534e" },
+            { "x": 0, "y": 0.24, "z": 2.35, "w": 2.6, "h": 0.24, "d": 0.5, "color": "#d97706" }
+          ]
+        },
+        {
+          "id": "cargo_pod",
+          "role": "roof",
+          "position": [0, 2.45, -0.35],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 2.6, "h": 0.72, "d": 2.4, "color": "#b45309" },
+            { "x": -0.95, "y": 0, "z": 0, "w": 0.14, "h": 0.78, "d": 2.46, "color": "#44403c" },
+            { "x": 0.95, "y": 0, "z": 0, "w": 0.14, "h": 0.78, "d": 2.46, "color": "#44403c" }
+          ]
+        },
+        {
+          "id": "engine_pair",
+          "role": "engine",
+          "position": [0, 0.75, -1.7],
+          "boxes": [
+            { "x": -2.0, "y": 0, "z": 0, "w": 0.7, "h": 0.7, "d": 1.6, "color": "#292524" },
+            { "x": -2.0, "y": 0, "z": -0.85, "w": 0.48, "h": 0.48, "d": 0.14, "color": "#fbbf24", "emissive": true },
+            { "x": 2.0, "y": 0, "z": 0, "w": 0.7, "h": 0.7, "d": 1.6, "color": "#292524" },
+            { "x": 2.0, "y": 0, "z": -0.85, "w": 0.48, "h": 0.48, "d": 0.14, "color": "#fbbf24", "emissive": true }
+          ]
+        }
+      ],
+      "status": "verified",
+      "usageHistory": []
+    },
+    {
+      "id": "carriage_medieval",
+      "name_ru": "Средневековая карета",
+      "name_en": "Medieval Carriage",
+      "kind": "vehicle",
+      "synonyms": ["карета", "повозка", "дилижанс", "экипаж", "carriage", "wagon", "coach"],
+      "description": "Деревянная кубическая карета с четырьмя колёсами, арочной крышей, дверью и тёплыми фонарями.",
+      "tags": {
+        "standard": {
+          "type": "transport",
+          "era_style": "medieval",
+          "size": "large",
+          "mood": ["warm", "calm", "mystery"],
+          "placement": "outside",
+          "holdable": false,
+          "emissive": true
+        },
+        "free": ["wood", "wheels", "modular", "dual_seat", "treadmill_ready"]
+      },
+      "parent": null,
+      "params": {
+        "seats": 2,
+        "wheelCount": 4,
+        "primaryColor": "#6b4423",
+        "accentColor": "#d9a05b"
+      },
+      "dimensionsBlocks": [3.8, 2.75, 4.6],
+      "modules": [
+        {
+          "id": "chassis",
+          "role": "hull",
+          "position": [0, 0.52, 0],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 3.0, "h": 0.22, "d": 3.8, "color": "#4a2e16" },
+            { "x": -0.9, "y": 0.02, "z": 2.15, "w": 0.14, "h": 0.14, "d": 0.9, "color": "#5c3a1e" },
+            { "x": 0.9, "y": 0.02, "z": 2.15, "w": 0.14, "h": 0.14, "d": 0.9, "color": "#5c3a1e" }
+          ]
+        },
+        {
+          "id": "cabin",
+          "role": "cabin",
+          "position": [0, 1.35, -0.1],
+          "boxes": [
+            { "x": -1.42, "y": 0, "z": 0, "w": 0.2, "h": 1.35, "d": 3.4, "color": "#6b4423" },
+            { "x": 1.42, "y": 0, "z": 0, "w": 0.2, "h": 1.35, "d": 3.4, "color": "#6b4423" },
+            { "x": 0, "y": -0.22, "z": 1.65, "w": 2.8, "h": 0.85, "d": 0.2, "color": "#7c4f28" }
+          ]
+        },
+        {
+          "id": "roof_arch",
+          "role": "roof",
+          "position": [0, 2.22, -0.1],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 3.15, "h": 0.24, "d": 3.65, "color": "#3d2512" },
+            { "x": 0, "y": 0.2, "z": 0, "w": 2.45, "h": 0.2, "d": 3.2, "color": "#4f3119" }
+          ]
+        },
+        {
+          "id": "door_side",
+          "role": "door",
+          "position": [0, 1.25, -1.78],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 1.1, "h": 1.35, "d": 0.16, "color": "#523319" },
+            { "x": 0.35, "y": 0, "z": -0.1, "w": 0.12, "h": 0.16, "d": 0.08, "color": "#d9a05b" }
+          ]
+        },
+        {
+          "id": "window_front",
+          "role": "window",
+          "position": [0, 1.75, 1.65],
+          "boxes": [
+            { "x": -0.75, "y": 0, "z": 0, "w": 0.72, "h": 0.56, "d": 0.1, "color": "#fde68a", "emissive": true },
+            { "x": 0.75, "y": 0, "z": 0, "w": 0.72, "h": 0.56, "d": 0.1, "color": "#fde68a", "emissive": true }
+          ]
+        },
+        {
+          "id": "wheel_fl",
+          "role": "wheel",
+          "position": [-1.72, 0.48, 1.15],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 0.22, "h": 0.92, "d": 0.92, "color": "#3d2512" },
+            { "x": 0, "y": 0, "z": 0, "w": 0.26, "h": 0.3, "d": 0.3, "color": "#9ca3af" }
+          ]
+        },
+        {
+          "id": "wheel_fr",
+          "role": "wheel",
+          "position": [1.72, 0.48, 1.15],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 0.22, "h": 0.92, "d": 0.92, "color": "#3d2512" },
+            { "x": 0, "y": 0, "z": 0, "w": 0.26, "h": 0.3, "d": 0.3, "color": "#9ca3af" }
+          ]
+        },
+        {
+          "id": "wheel_bl",
+          "role": "wheel",
+          "position": [-1.72, 0.54, -1.15],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 0.22, "h": 1.04, "d": 1.04, "color": "#3d2512" },
+            { "x": 0, "y": 0, "z": 0, "w": 0.26, "h": 0.34, "d": 0.34, "color": "#9ca3af" }
+          ]
+        },
+        {
+          "id": "wheel_br",
+          "role": "wheel",
+          "position": [1.72, 0.54, -1.15],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 0.22, "h": 1.04, "d": 1.04, "color": "#3d2512" },
+            { "x": 0, "y": 0, "z": 0, "w": 0.26, "h": 0.34, "d": 0.34, "color": "#9ca3af" }
+          ]
+        },
+        {
+          "id": "lantern_front",
+          "role": "custom",
+          "position": [1.45, 1.65, 1.85],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 0.22, "h": 0.32, "d": 0.22, "color": "#ffb74d", "emissive": true },
+            { "x": 0, "y": 0.2, "z": 0, "w": 0.26, "h": 0.08, "d": 0.26, "color": "#27272a" }
+          ]
+        }
+      ],
+      "status": "verified",
+      "usageHistory": [
+        { "part": "dual_theme_medieval", "scene": "transit_silence", "with": ["mark", "oldman"] }
+      ]
+    },
+    {
+      "id": "bg_star_cluster",
+      "name_ru": "Кубическая звезда",
+      "name_en": "Cubic Star Cluster",
+      "kind": "background",
+      "synonyms": ["звезда", "звезды", "star"],
+      "description": "Светящийся кубический маркер звезды для фона космической беговой дорожки.",
+      "tags": {
+        "standard": {
+          "type": "celestial",
+          "era_style": "sci_fi",
+          "size": "small",
+          "mood": ["calm", "mystery"],
+          "placement": "outside",
+          "holdable": false,
+          "emissive": true
+        },
+        "free": ["star", "space", "treadmill"]
+      },
+      "parent": null,
+      "params": { "color": "#e0f2fe" },
+      "dimensionsBlocks": [0.45, 0.45, 0.45],
+      "boxes": [
+        { "x": 0, "y": 0, "z": 0, "w": 0.32, "h": 0.32, "d": 0.32, "color": "#f8fafc", "emissive": true },
+        { "x": 0, "y": 0, "z": 0, "w": 0.46, "h": 0.14, "d": 0.14, "color": "#bae6fd", "emissive": true }
+      ],
+      "status": "verified",
+      "usageHistory": [{ "part": "dual_theme_space", "scene": "transit_silence" }]
+    },
+    {
+      "id": "bg_station_pylon",
+      "name_ru": "Маяк космического коридора",
+      "name_en": "Space Corridor Pylon",
+      "kind": "background",
+      "synonyms": ["буй", "маяк", "столб", "pylon", "beacon"],
+      "description": "Кубический навигационный маяк вдоль космического курса.",
+      "tags": {
+        "standard": {
+          "type": "marker",
+          "era_style": "sci_fi",
+          "size": "large",
+          "mood": ["industrial", "tension"],
+          "placement": "outside",
+          "holdable": false,
+          "emissive": true
+        },
+        "free": ["space", "treadmill", "corridor"]
+      },
+      "parent": null,
+      "params": { "height": 3.4 },
+      "dimensionsBlocks": [0.7, 3.4, 0.7],
+      "boxes": [
+        { "x": 0, "y": 0.4, "z": 0, "w": 0.65, "h": 0.8, "d": 0.65, "color": "#334155" },
+        { "x": 0, "y": 1.6, "z": 0, "w": 0.36, "h": 1.8, "d": 0.36, "color": "#64748b" },
+        { "x": 0, "y": 2.95, "z": 0, "w": 0.44, "h": 0.44, "d": 0.44, "color": "#38bdf8", "emissive": true }
+      ],
+      "status": "verified",
+      "usageHistory": [{ "part": "dual_theme_space", "scene": "transit_silence" }]
+    },
+    {
+      "id": "bg_oak_tree",
+      "name_ru": "Кубический дуб",
+      "name_en": "Cubic Oak Tree",
+      "kind": "background",
+      "synonyms": ["дерево", "дуб", "oak", "tree"],
+      "description": "Классическое кубическое дерево со стволом и многослойной кроной.",
+      "tags": {
+        "standard": {
+          "type": "foliage",
+          "era_style": "medieval",
+          "size": "large",
+          "mood": ["warm", "calm"],
+          "placement": "outside",
+          "holdable": false,
+          "emissive": false
+        },
+        "free": ["forest", "treadmill", "minecraft"]
+      },
+      "parent": null,
+      "params": { "height": 4.2 },
+      "dimensionsBlocks": [2.4, 4.2, 2.4],
+      "modules": [
+        {
+          "id": "trunk",
+          "role": "trunk",
+          "position": [0, 0, 0],
+          "boxes": [
+            { "x": 0, "y": 1.15, "z": 0, "w": 0.62, "h": 2.3, "d": 0.62, "color": "#6b4423" }
+          ]
+        },
+        {
+          "id": "canopy",
+          "role": "canopy",
+          "position": [0, 2.65, 0],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 2.3, "h": 1.1, "d": 2.3, "color": "#3f7d3a" },
+            { "x": 0, "y": 0.85, "z": 0, "w": 1.65, "h": 0.85, "d": 1.65, "color": "#4f9448" },
+            { "x": 0, "y": 1.45, "z": 0, "w": 0.9, "h": 0.55, "d": 0.9, "color": "#62a85b" }
+          ]
+        }
+      ],
+      "status": "verified",
+      "usageHistory": [{ "part": "dual_theme_medieval", "scene": "transit_silence" }]
+    },
+    {
+      "id": "bg_village_house",
+      "name_ru": "Деревенский дом",
+      "name_en": "Village House",
+      "kind": "background",
+      "synonyms": ["дом", "изба", "хижина", "house", "cottage"],
+      "description": "Модульный кубический домик для фона средневековой дороги.",
+      "tags": {
+        "standard": {
+          "type": "building",
+          "era_style": "medieval",
+          "size": "huge",
+          "mood": ["warm", "calm"],
+          "placement": "outside",
+          "holdable": false,
+          "emissive": true
+        },
+        "free": ["village", "treadmill", "minecraft"]
+      },
+      "parent": null,
+      "params": { "windowCount": 2 },
+      "dimensionsBlocks": [3.4, 3.6, 3.0],
+      "modules": [
+        {
+          "id": "walls",
+          "role": "walls",
+          "position": [0, 1.0, 0],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 3.0, "h": 2.0, "d": 2.6, "color": "#d6ccb2" },
+            { "x": -1.45, "y": 0, "z": -1.25, "w": 0.3, "h": 2.0, "d": 0.3, "color": "#6b4423" },
+            { "x": 1.45, "y": 0, "z": -1.25, "w": 0.3, "h": 2.0, "d": 0.3, "color": "#6b4423" },
+            { "x": -1.45, "y": 0, "z": 1.25, "w": 0.3, "h": 2.0, "d": 0.3, "color": "#6b4423" },
+            { "x": 1.45, "y": 0, "z": 1.25, "w": 0.3, "h": 2.0, "d": 0.3, "color": "#6b4423" }
+          ]
+        },
+        {
+          "id": "roof",
+          "role": "roof",
+          "position": [0, 2.3, 0],
+          "boxes": [
+            { "x": 0, "y": 0, "z": 0, "w": 3.4, "h": 0.55, "d": 3.0, "color": "#7c3f2c" },
+            { "x": 0, "y": 0.48, "z": 0, "w": 2.4, "h": 0.48, "d": 2.8, "color": "#944c36" },
+            { "x": 0, "y": 0.88, "z": 0, "w": 1.3, "h": 0.38, "d": 2.7, "color": "#a85a42" }
+          ]
+        },
+        {
+          "id": "window_door",
+          "role": "window",
+          "position": [0, 1.0, 1.34],
+          "boxes": [
+            { "x": -0.75, "y": 0.15, "z": 0, "w": 0.52, "h": 0.52, "d": 0.08, "color": "#fde68a", "emissive": true },
+            { "x": 0.75, "y": 0.15, "z": 0, "w": 0.52, "h": 0.52, "d": 0.08, "color": "#fde68a", "emissive": true },
+            { "x": 0, "y": -0.35, "z": 0, "w": 0.65, "h": 1.18, "d": 0.12, "color": "#523319" }
+          ]
+        }
+      ],
+      "status": "verified",
+      "usageHistory": [{ "part": "dual_theme_medieval", "scene": "transit_silence" }]
+    },
+    {
+      "id": "bg_lantern_post",
+      "name_ru": "Фонарный столб",
+      "name_en": "Lantern Post",
+      "kind": "background",
+      "synonyms": ["столб", "фонарь", "уличный фонарь", "lamp post"],
+      "description": "Придорожный столб с подвесным кубическим фонарём.",
+      "tags": {
+        "standard": {
+          "type": "light_post",
+          "era_style": "medieval",
+          "size": "large",
+          "mood": ["warm", "cozy"],
+          "placement": "outside",
+          "holdable": false,
+          "emissive": true
+        },
+        "free": ["road", "treadmill", "light"]
+      },
+      "parent": null,
+      "params": { "lightLevel": 12 },
+      "dimensionsBlocks": [0.9, 3.2, 0.5],
+      "boxes": [
+        { "x": 0, "y": 1.4, "z": 0, "w": 0.24, "h": 2.8, "d": 0.24, "color": "#4a2e16" },
+        { "x": 0.35, "y": 2.75, "z": 0, "w": 0.72, "h": 0.18, "d": 0.18, "color": "#4a2e16" },
+        { "x": 0.62, "y": 2.45, "z": 0, "w": 0.3, "h": 0.38, "d": 0.3, "color": "#fbbf24", "emissive": true }
+      ],
+      "status": "verified",
+      "usageHistory": [{ "part": "dual_theme_medieval", "scene": "transit_silence" }]
+    },
+    {
+      "id": "sign_oak",
+      "name_ru": "Табличка с текстом",
+      "name_en": "Oak Sign",
+      "kind": "prop",
+      "synonyms": ["табличка", "указатель", "вывеска", "sign"],
+      "description": "Кубический носитель текста (Minecraft табличка на стойке).",
+      "tags": {
+        "standard": { "type": "text_carrier", "era_style": "universal", "size": "small", "mood": ["neutral"], "placement": "both", "holdable": true, "emissive": false },
+        "free": ["text", "minecraft", "sign"]
+      },
+      "parent": null,
+      "params": { "supportsText": true },
+      "dimensionsBlocks": [0.75, 0.9, 0.14],
+      "boxes": [
+        { "x": 0, "y": 0.24, "z": 0, "w": 0.1, "h": 0.48, "d": 0.1, "color": "#6b4423" },
+        { "x": 0, "y": 0.62, "z": 0, "w": 0.72, "h": 0.38, "d": 0.08, "color": "#b0844e" }
+      ],
+      "status": "verified",
+      "usageHistory": []
+    },
+    {
+      "id": "book_lectern",
+      "name_ru": "Книга на пюпитре",
+      "name_en": "Book on Lectern",
+      "kind": "prop",
+      "synonyms": ["книга", "фолиант", "пюпитр", "book", "lectern"],
+      "description": "Носитель текста: раскрытая книга с обложкой и страницами.",
+      "tags": {
+        "standard": { "type": "text_carrier", "era_style": "universal", "size": "small", "mood": ["calm", "mystery"], "placement": "inside", "holdable": true, "emissive": false },
+        "free": ["text", "read", "minecraft"]
+      },
+      "parent": null,
+      "params": { "supportsText": true },
+      "dimensionsBlocks": [0.46, 0.22, 0.34],
+      "boxes": [
+        { "x": 0, "y": 0, "z": 0, "w": 0.44, "h": 0.06, "d": 0.32, "color": "#7c2d12" },
+        { "x": -0.1, "y": 0.06, "z": 0, "w": 0.19, "h": 0.05, "d": 0.28, "color": "#fef3c7" },
+        { "x": 0.1, "y": 0.06, "z": 0, "w": 0.19, "h": 0.05, "d": 0.28, "color": "#fffbeb" }
+      ],
+      "status": "verified",
+      "usageHistory": []
+    },
+    {
+      "id": "item_frame",
+      "name_ru": "Рамка для предмета",
+      "name_en": "Item Frame",
+      "kind": "prop",
+      "synonyms": ["рамка", "frame", "item_frame"],
+      "description": "Настенная квадратная рамка с текстовым/символьным фоном.",
+      "tags": {
+        "standard": { "type": "text_carrier", "era_style": "universal", "size": "small", "mood": ["neutral"], "placement": "inside", "holdable": false, "emissive": false },
+        "free": ["text", "wall", "minecraft"]
+      },
+      "parent": null,
+      "params": { "supportsText": true },
+      "dimensionsBlocks": [0.65, 0.65, 0.08],
+      "boxes": [
+        { "x": 0, "y": 0, "z": 0, "w": 0.64, "h": 0.64, "d": 0.06, "color": "#92400e" },
+        { "x": 0, "y": 0, "z": 0.03, "w": 0.48, "h": 0.48, "d": 0.04, "color": "#d6b888" }
+      ],
+      "status": "verified",
+      "usageHistory": []
+    },
+    {
+      "id": "banner_cloth",
+      "name_ru": "Тканевый баннер",
+      "name_en": "Banner",
+      "kind": "prop",
+      "synonyms": ["баннер", "флаг", "стяг", "banner"],
+      "description": "Высокий вертикальный баннер с эмблемой и древком.",
+      "tags": {
+        "standard": { "type": "text_carrier", "era_style": "medieval", "size": "medium", "mood": ["warm", "tension"], "placement": "both", "holdable": false, "emissive": false },
+        "free": ["text", "emblem", "minecraft"]
+      },
+      "parent": null,
+      "params": { "supportsText": true },
+      "dimensionsBlocks": [0.65, 1.85, 0.14],
+      "boxes": [
+        { "x": 0, "y": 0.9, "z": 0, "w": 0.1, "h": 1.8, "d": 0.1, "color": "#6b4423" },
+        { "x": 0, "y": 1.25, "z": 0.08, "w": 0.62, "h": 1.15, "d": 0.05, "color": "#991b1b" },
+        { "x": 0, "y": 1.32, "z": 0.11, "w": 0.28, "h": 0.42, "d": 0.02, "color": "#fbbf24" }
+      ],
+      "status": "verified",
+      "usageHistory": []
+    },
+    {
+      "id": "skin_mark_mechanic",
+      "name_ru": "Скин Марка (механик)",
+      "name_en": "Mark Mechanic Skin",
+      "kind": "clothing",
+      "synonyms": ["марк", "костюм механика", "mark skin"],
+      "description": "Зафиксированная внешность Марка: тёмно-синяя куртка #2f5d7a, медный акцент #c97b36, графитовые штаны #2c313c.",
+      "tags": {
+        "standard": { "type": "outfit", "era_style": "sci_fi", "size": "medium", "mood": ["calm", "industrial"], "placement": "both", "holdable": false, "emissive": false },
+        "free": ["locked", "bible", "mark"]
+      },
+      "parent": null,
+      "params": { "shirt": "#2f5d7a", "accent": "#c97b36", "pants": "#2c313c", "boots": "#3b2b20" },
+      "dimensionsBlocks": [0.5, 1.8, 0.3],
+      "boxes": [
+        { "x": 0, "y": 1.55, "z": 0, "w": 0.44, "h": 0.44, "d": 0.44, "color": "#d9b391" },
+        { "x": 0, "y": 1.02, "z": 0, "w": 0.44, "h": 0.66, "d": 0.24, "color": "#2f5d7a" },
+        { "x": 0, "y": 0.42, "z": 0, "w": 0.42, "h": 0.56, "d": 0.22, "color": "#2c313c" }
+      ],
+      "status": "verified",
+      "usageHistory": [{ "part": "parts_01_24", "scene": "all", "with": ["mark"] }]
+    },
+    {
+      "id": "fx_campfire",
+      "name_ru": "Костёр (кубический огонь)",
+      "name_en": "Campfire Effect",
+      "kind": "effect",
+      "synonyms": ["костер", "огонь", "campfire", "fire"],
+      "description": "Поленница с кубическим светящимся пламенем и искрами.",
+      "tags": {
+        "standard": { "type": "fire", "era_style": "medieval", "size": "small", "mood": ["warm", "cozy"], "placement": "outside", "holdable": false, "emissive": true },
+        "free": ["minecraft", "light", "particles"]
+      },
+      "parent": null,
+      "params": { "lightLevel": 15, "particles": "sparks" },
+      "dimensionsBlocks": [0.9, 0.75, 0.9],
+      "boxes": [
+        { "x": 0, "y": 0.1, "z": 0, "w": 0.85, "h": 0.18, "d": 0.24, "color": "#5c3a1e" },
+        { "x": 0, "y": 0.1, "z": 0, "w": 0.24, "h": 0.18, "d": 0.85, "color": "#4a2e16" },
+        { "x": 0, "y": 0.36, "z": 0, "w": 0.42, "h": 0.42, "d": 0.42, "color": "#f97316", "emissive": true },
+        { "x": 0, "y": 0.58, "z": 0, "w": 0.22, "h": 0.24, "d": 0.22, "color": "#fde047", "emissive": true }
+      ],
+      "status": "verified",
+      "usageHistory": []
+    },
+    {
+      "id": "fx_portal_vortex",
+      "name_ru": "Кубический портал",
+      "name_en": "Portal Effect",
+      "kind": "effect",
+      "synonyms": ["портал", "врата", "portal"],
+      "description": "Вертикальная рамка с фиолетовым светящимся кубическим полем.",
+      "tags": {
+        "standard": { "type": "portal", "era_style": "fantasy", "size": "large", "mood": ["mystery", "magic"], "placement": "both", "holdable": false, "emissive": true },
+        "free": ["minecraft", "magic", "glow"]
+      },
+      "parent": null,
+      "params": { "lightLevel": 11 },
+      "dimensionsBlocks": [2.2, 3.0, 0.45],
+      "boxes": [
+        { "x": -0.95, "y": 1.5, "z": 0, "w": 0.32, "h": 3.0, "d": 0.4, "color": "#1e1b2e" },
+        { "x": 0.95, "y": 1.5, "z": 0, "w": 0.32, "h": 3.0, "d": 0.4, "color": "#1e1b2e" },
+        { "x": 0, "y": 2.85, "z": 0, "w": 2.2, "h": 0.32, "d": 0.4, "color": "#1e1b2e" },
+        { "x": 0, "y": 1.4, "z": 0, "w": 1.56, "h": 2.55, "d": 0.14, "color": "#a855f7", "emissive": true }
+      ],
+      "status": "verified",
+      "usageHistory": []
+    },
+    {
+      "id": "tpl_interior_room",
+      "name_ru": "Шаблон: Комната (interior_room)",
+      "name_en": "Template: Interior Room",
+      "kind": "location_template",
+      "synonyms": ["комната", "зал", "interior_room"],
+      "description": "Сюжетный шаблон закрытой комнаты с зонами, метками и свободным коридором камеры.",
+      "tags": {
+        "standard": { "type": "template", "era_style": "universal", "size": "huge", "mood": ["calm", "tension", "warm"], "placement": "inside", "holdable": false, "emissive": false },
+        "free": ["interior_room", "zones", "anchors"]
+      },
+      "parent": null,
+      "params": { "templateId": "interior_room", "travel": false },
+      "dimensionsBlocks": [7, 3.4, 6],
+      "boxes": [
+        { "x": 0, "y": 0.1, "z": 0, "w": 7, "h": 0.2, "d": 6, "color": "#64748b" },
+        { "x": 0, "y": 1.7, "z": -2.9, "w": 7, "h": 3.2, "d": 0.2, "color": "#475569" }
+      ],
+      "status": "verified",
+      "usageHistory": [{ "part": "parts_01_10", "scene": "station_dining" }]
+    },
+    {
+      "id": "tpl_path",
+      "name_ru": "Шаблон: Путь / дорога (path)",
+      "name_en": "Template: Path Treadmill",
+      "kind": "location_template",
+      "synonyms": ["дорога", "путь", "коридор", "курс", "path"],
+      "description": "Сюжетный шаблон беговой дорожки: транспорт стоит на месте, фон движется навстречу вне коридора камеры.",
+      "tags": {
+        "standard": { "type": "template", "era_style": "universal", "size": "huge", "mood": ["calm", "tension", "mystery"], "placement": "outside", "holdable": false, "emissive": false },
+        "free": ["path", "treadmill", "vehicle"]
+      },
+      "parent": null,
+      "params": { "templateId": "path", "travel": true, "safeCorridorHalfWidth": 3.6 },
+      "dimensionsBlocks": [12, 3.0, 24],
+      "boxes": [
+        { "x": 0, "y": 0.08, "z": 0, "w": 5.5, "h": 0.16, "d": 12, "color": "#78716c" },
+        { "x": 0, "y": 0.85, "z": 0, "w": 2.4, "h": 1.2, "d": 3.2, "color": "#38bdf8" }
+      ],
+      "status": "verified",
+      "usageHistory": [
+        { "part": "dual_theme_space", "scene": "transit_silence" },
+        { "part": "dual_theme_medieval", "scene": "transit_silence" }
+      ]
+    },
+    {
+      "id": "tpl_open_area",
+      "name_ru": "Шаблон: Открытая площадка (open_area)",
+      "name_en": "Template: Open Area",
+      "kind": "location_template",
+      "synonyms": ["площадь", "поляна", "open_area"],
+      "description": "Сюжетный шаблон открытого пространства с круговыми якорями и фоном по периметру.",
+      "tags": {
+        "standard": { "type": "template", "era_style": "universal", "size": "huge", "mood": ["calm", "warm"], "placement": "outside", "holdable": false, "emissive": false },
+        "free": ["open_area", "outdoor"]
+      },
+      "parent": null,
+      "params": { "templateId": "open_area", "travel": false },
+      "dimensionsBlocks": [14, 4.0, 14],
+      "boxes": [
+        { "x": 0, "y": 0.1, "z": 0, "w": 12, "h": 0.2, "d": 12, "color": "#4f9448" }
+      ],
+      "status": "verified",
+      "usageHistory": []
+    },
+    {
+      "id": "tpl_window_view",
+      "name_ru": "Шаблон: Вид из окна (window_view)",
+      "name_en": "Template: Window View",
+      "kind": "location_template",
+      "synonyms": ["окно", "балкон", "window_view"],
+      "description": "Сюжетный шаблон интерьера с крупным обзором внешнего фона через окно.",
+      "tags": {
+        "standard": { "type": "template", "era_style": "universal", "size": "large", "mood": ["calm", "sadness", "warm"], "placement": "inside", "holdable": false, "emissive": false },
+        "free": ["window_view", "lookout"]
+      },
+      "parent": null,
+      "params": { "templateId": "window_view", "travel": false },
+      "dimensionsBlocks": [6, 3.2, 4],
+      "boxes": [
+        { "x": 0, "y": 0.1, "z": 0, "w": 6, "h": 0.2, "d": 4, "color": "#475569" },
+        { "x": 0, "y": 1.6, "z": -1.9, "w": 4.2, "h": 1.8, "d": 0.15, "color": "#7dd3fc", "emissive": true }
+      ],
+      "status": "verified",
+      "usageHistory": []
+    },
+    {
+      "id": "tpl_vehicle_interior",
+      "name_ru": "Шаблон: Салон транспорта (vehicle_interior)",
+      "name_en": "Template: Vehicle Interior",
+      "kind": "location_template",
+      "synonyms": ["салон", "кабина", "vehicle_interior"],
+      "description": "Сюжетный шаблон для диалога/молчания внутри едущего транспорта.",
+      "tags": {
+        "standard": { "type": "template", "era_style": "universal", "size": "large", "mood": ["calm", "tension", "warm"], "placement": "inside", "holdable": false, "emissive": true },
+        "free": ["vehicle_interior", "dual_seat", "treadmill"]
+      },
+      "parent": null,
+      "params": { "templateId": "vehicle_interior", "travel": true },
+      "dimensionsBlocks": [4.0, 2.5, 4.6],
+      "boxes": [
+        { "x": 0, "y": 0.1, "z": 0, "w": 3.8, "h": 0.2, "d": 4.4, "color": "#334155" },
+        { "x": -0.9, "y": 0.6, "z": 0, "w": 0.8, "h": 0.9, "d": 0.8, "color": "#64748b" },
+        { "x": 0.9, "y": 0.6, "z": 0, "w": 0.8, "h": 0.9, "d": 0.8, "color": "#64748b" }
+      ],
+      "status": "verified",
+      "usageHistory": [
+        { "part": "dual_theme_space", "scene": "transit_silence" },
+        { "part": "dual_theme_medieval", "scene": "transit_silence" }
+      ]
+    }
+  ]
+}

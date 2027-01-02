@@ -234,6 +234,12 @@ export interface DirectionEvalInput {
   activeActionNames?: string[];
   /** Whether this shot is the opening shot of a scene */
   isSceneIntro?: boolean;
+  /** Actors explicitly participating in this step */
+  stepActorIds?: string[];
+  /** Explicit fade transition marker (suppresses black_frame check) */
+  fade?: 'in' | 'out';
+  /** Explicit shot marker including extreme_close (suppresses head > 60% check) */
+  shotTag?: string;
 }
 
 export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionEvaluation {
@@ -259,6 +265,9 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
     hasOpenSky = false,
     activeActionNames = [],
     isSceneIntro = false,
+    stepActorIds = [],
+    fade,
+    shotTag,
   } = input;
 
   const rules = directionRulesStore.get();
@@ -523,7 +532,36 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
 
   // 1b. Pixel-exact ID-pass checks (void, luminance, single object too large, table blocked by actor, back-of-head, foreground, head distance, reaction face visibility)
   if (idPass) {
-    // Check black void / missing wall (> 3% of frame)
+    // Check 1: Empty frame (no step actor visible >= 2% area for > 0.5s)
+    const stepActorCandidates = stepActorIds.filter((aid) => actors.has(aid));
+    const checkActors = stepActorCandidates.length > 0 ? stepActorCandidates : Array.from(actors.keys()).filter((aid) => actors.get(aid)?.root.visible);
+    if (checkActors.length > 0 && durationSec > 0.5) {
+      const anyActorVisible2Pct = checkActors.some((aid) => (idPass.objects[aid]?.areaPct ?? 0) >= 0.02);
+      if (!anyActorVisible2Pct) {
+        issues.push({
+          code: 'empty_frame',
+          severity: 'error',
+          stepIndex,
+          timeSec,
+          message: `шаг ${stepIndex}: пустой кадр — ни один актёр шага (${checkActors.join(', ')}) не виден ≥ 2% площади (${durationSec.toFixed(1)} с)`,
+          fixHint: 'Направьте камеру на актёра шага или расширьте план (medium/wide)',
+        });
+      }
+    }
+
+    // Check 2: Black frame (mean luminance < 0.06 for > 0.3s outside explicit {"fade":"in|out"})
+    if (!fade && durationSec > 0.3 && idPass.mainStats.meanLuminance < 0.06) {
+      issues.push({
+        code: 'black_frame',
+        severity: 'error',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: чёрный кадр (яркость ${(idPass.mainStats.meanLuminance * 100).toFixed(1)}% < 6%, ${durationSec.toFixed(1)} с) без {"fade":"in|out"}`,
+        fixHint: 'Добавьте свет в сцену или явно пометьте переход {"fade":"in"} / {"fade":"out"}',
+      });
+    }
+
+    // Check 5a: Black void / missing wall (> 3% of frame)
     if (idPass.mainStats.voidPct > 0.03) {
       issues.push({
         code: 'void_detected',
@@ -535,8 +573,33 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
       });
     }
 
-    // Check dark frame warning
-    if (idPass.mainStats.meanLuminance < 0.14) {
+    // Check 5b: Camera switched onto bare wall without actors
+    if (idPass.mainStats.wallOnlyFrame && durationSec > 0.3) {
+      issues.push({
+        code: 'wall_only_frame',
+        severity: 'error',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: камера смотрит на стену/пол (${(idPass.mainStats.worldPct * 100).toFixed(0)}%) без актёров`,
+        fixHint: 'Переставьте камеру в якорь с прямой видимостью актёров',
+      });
+    }
+
+    // Check 4 (pixel-exact from ID-pass): head height > 60% without {"shot":"extreme_close"}
+    if (shotTag !== 'extreme_close' && idPass.maxHeadHeightActorId && idPass.maxHeadHeightPct > 0.60) {
+      const hName = actorLabelRu(idPass.maxHeadHeightActorId);
+      issues.push({
+        code: 'head_too_tall',
+        severity: 'error',
+        stepIndex,
+        timeSec,
+        message: `шаг ${stepIndex}: голова «${hName}» (ID-проход) занимает ${Math.round(idPass.maxHeadHeightPct * 100)}% высоты кадра (> 60%) без {"shot":"extreme_close"}`,
+        fixHint: 'Отодвиньте камеру назад или явно укажите {"shot":"extreme_close"} в шаге',
+      });
+    }
+
+    // Check dark frame warning (dim but not fully black)
+    if (idPass.mainStats.meanLuminance >= 0.06 && idPass.mainStats.meanLuminance < 0.14) {
       issues.push({
         code: 'too_dark',
         severity: 'warn',
@@ -712,19 +775,22 @@ export function evaluateDirectionForFrame(input: DirectionEvalInput): DirectionE
   // Rule: rhythm & coverage rules (head height <= 60%, wide intro <= 4s, walk framing 20-35%, action readability >= 8%)
   const rr = rules.rhythmRules;
   if (rr) {
-    // Max head height in frame <= 60%
-    for (const box of frameEval.boxes) {
-      if (box.kind !== 'actor' || !box.inFront || !box.headVisible || box.visibility < 0.15) continue;
-      if (idPass && (idPass.objects[box.id]?.areaPct ?? 0) < 0.02) continue;
-      if (box.headHeightPct > rr.maxHeadHeightPct) {
-        issues.push({
-          code: 'head_too_tall',
-          severity: 'error',
-          stepIndex,
-          timeSec,
-          message: `шаг ${stepIndex}: голова «${box.label}» занимает ${Math.round(box.headHeightPct * 100)}% высоты кадра (> ${Math.round(rr.maxHeadHeightPct * 100)}%)`,
-          fixHint: 'Отодвиньте камеру назад (минимум 0.8 м от головы) или выберите средний план',
-        });
+    // Max head height in frame <= 60% (unless explicit {"shot":"extreme_close"} and not already flagged by ID-pass)
+    const alreadyHeadError = issues.some((i) => i.code === 'head_too_tall');
+    if (shotTag !== 'extreme_close' && !alreadyHeadError) {
+      for (const box of frameEval.boxes) {
+        if (box.kind !== 'actor' || !box.inFront || !box.headVisible || box.visibility < 0.15) continue;
+        if (idPass && (idPass.objects[box.id]?.areaPct ?? 0) < 0.02) continue;
+        if (box.headHeightPct > rr.maxHeadHeightPct) {
+          issues.push({
+            code: 'head_too_tall',
+            severity: 'error',
+            stepIndex,
+            timeSec,
+            message: `шаг ${stepIndex}: голова «${box.label}» занимает ${Math.round(box.headHeightPct * 100)}% высоты кадра (> ${Math.round(rr.maxHeadHeightPct * 100)}%)`,
+            fixHint: 'Отодвиньте камеру назад (минимум 0.8 м от головы) или выберите средний план',
+          });
+        }
       }
     }
 

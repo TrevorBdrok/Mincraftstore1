@@ -294,20 +294,20 @@
           "t": 24.5,
           "camera": {
             "mode": "static",
-            "x": 0.81,
-            "y": 1.68,
-            "z": 2.11,
-            "fov": 46,
+            "x": 3.65,
+            "y": 1.72,
+            "z": 5.45,
+            "fov": 54,
             "look_at": [
-              2.59,
-              1.23,
-              3.4
+              2.9,
+              1.2,
+              3.45
             ],
             "focus": [
               "oldman",
               "mark"
             ],
-            "mood": "calm",
+            "mood": "warmth",
             "shot": "medium"
           },
           "actor": "oldman",

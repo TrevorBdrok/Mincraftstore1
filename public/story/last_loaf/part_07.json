@@ -273,20 +273,21 @@
           "t": 20.5,
           "camera": {
             "mode": "static",
-            "x": 6.75,
-            "y": 1.56,
-            "z": 4.35,
-            "fov": 40,
+            "x": 3.35,
+            "y": 1.66,
+            "z": 1.65,
+            "fov": 52,
             "look_at": [
-              5.3,
-              1.26,
-              3.4
+              4.55,
+              1.28,
+              3.45
             ],
             "focus": [
-              "oldman"
+              "oldman",
+              "mark"
             ],
-            "mood": "emotion",
-            "shot": "close_up"
+            "mood": "tension",
+            "shot": "medium"
           },
           "actor": "oldman",
           "action": "emote",

@@ -1,0 +1,70 @@
+{
+  "title": "Тест тем (А): Космос — двое едут и молча переглядываются",
+  "silent": true,
+  "durationSec": 18,
+  "start_state": {
+    "actors": {
+      "mark": { "x": -0.82, "y": 0.55, "z": 0.1, "rotationY": 0.45, "seated": true },
+      "oldman": { "x": 0.82, "y": 0.55, "z": 0.1, "rotationY": -0.45, "seated": true }
+    }
+  },
+  "scenes": [
+    {
+      "id": "transit_silence",
+      "map": "path_space",
+      "time_of_day": "night",
+      "location": { "template": "path", "theme": "space_station", "time": "night", "weather": "clear" },
+      "spawn": [
+        { "asset": "shuttle_space", "slot": "transport" },
+        { "asset": "sign_oak", "slot": "prop_dash" }
+      ],
+      "background": { "theme": "space_station", "density": 1.0 },
+      "crowd": { "theme": "space_station", "count": 0 },
+      "steps": [
+        {
+          "t": 0,
+          "duration": 5,
+          "actor": "mark",
+          "action": "sit",
+          "camera": { "mode": "static", "x": 0, "y": 1.78, "z": 3.95, "look_at": [0, 1.4, 0.05], "fov": 52, "shot": "medium" },
+          "important": ["mark", "oldman"],
+          "mood": "calm",
+          "drama": 0.3
+        },
+        {
+          "t": 5,
+          "duration": 4,
+          "actor": "mark",
+          "action": "look_at",
+          "args": { "target": "oldman" },
+          "camera": { "mode": "static", "x": 0.45, "y": 1.72, "z": 2.35, "look_at": [-0.82, 1.52, 0.1], "fov": 44, "shot": "close_up" },
+          "important": ["mark"],
+          "mood": "tension",
+          "drama": 0.45
+        },
+        {
+          "t": 9,
+          "duration": 4,
+          "actor": "oldman",
+          "action": "look_at",
+          "args": { "target": "mark" },
+          "camera": { "mode": "static", "x": -0.45, "y": 1.72, "z": 2.35, "look_at": [0.82, 1.52, 0.1], "fov": 44, "shot": "close_up" },
+          "important": ["oldman"],
+          "mood": "tension",
+          "drama": 0.45
+        },
+        {
+          "t": 13,
+          "duration": 5,
+          "actor": "mark",
+          "action": "expression",
+          "args": { "type": "neutral" },
+          "camera": { "mode": "static", "x": 5.4, "y": 2.25, "z": 4.8, "look_at": [0, 1.35, 0], "fov": 56, "shot": "wide" },
+          "important": ["mark", "oldman"],
+          "mood": "calm",
+          "drama": 0.3
+        }
+      ]
+    }
+  ]
+}
